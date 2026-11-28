@@ -1,11 +1,11 @@
 from sqlalchemy import (
-    String, Integer, ForeignKey, DateTime,
+    Column, String, Integer, ForeignKey, DateTime,
     Text, UniqueConstraint
 )
 from sqlalchemy.orm import Mapped, mapped_column
 from datetime import datetime, timezone
 
-from ..database import Base
+from database import Base
 
 
 class Parent(Base):
@@ -17,6 +17,54 @@ class Parent(Base):
     )
     password_hash: Mapped[str] = mapped_column(
         String(255), nullable=False
+    )
+    failed_attempts: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False
+    )
+    locked_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+
+class AuthSession(Base):
+    __tablename__ = "auth_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    parent_id: Mapped[int] = mapped_column(
+        ForeignKey("parents.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+
+    session_token_hash: Mapped[str] = mapped_column(
+        String(64),
+        unique=True,
+        nullable=False
+    )
+
+    csrf_token_hash: Mapped[str] = mapped_column(
+        String(64),
+        nullable=False
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc)
+    )
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False
+    )
+
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
     )
 
 
@@ -70,11 +118,15 @@ class Policy(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
 
     policy_id: Mapped[str] = mapped_column(
-        String(100), unique=True, nullable=False
+        String(100), 
+        unique=True, 
+        nullable=False
     )
 
     child_id: Mapped[int] = mapped_column(
-        ForeignKey("children.id"), nullable=False
+        ForeignKey("children.id"), 
+        unique=True, 
+        nullable=False
     )
 
     version: Mapped[int] = mapped_column(
@@ -162,4 +214,85 @@ class Audit(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc)
+    )
+
+
+
+class EnrollmentCode(Base):
+    __tablename__ = "enrollment_codes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    code_hash: Mapped[str] = mapped_column(
+        String(64), unique=True, nullable=False
+    )
+
+    parent_id: Mapped[int] = mapped_column(
+        ForeignKey("parents.id"), nullable=False
+    )
+
+    child_id: Mapped[int] = mapped_column(
+        ForeignKey("children.id"), nullable=False
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+    used_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class ParentConsent(Base):
+    __tablename__ = "parent_consents"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    parent_id: Mapped[int] = mapped_column(
+        ForeignKey("parents.id"), nullable=False
+    )
+
+    child_id: Mapped[int] = mapped_column(
+        ForeignKey("children.id"), nullable=False
+    )
+
+    device_id: Mapped[int] = mapped_column(
+        ForeignKey("devices.id"), nullable=False
+    )
+
+    consented_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+
+class DeviceCredential(Base):
+    __tablename__ = "device_credentials"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    device_id: Mapped[int] = mapped_column(
+        ForeignKey("devices.id"),
+        unique=True,
+        nullable=False
+    )
+
+    refresh_token_hash: Mapped[str] = mapped_column(
+        String(64), nullable=False
+    )
+
+    device_secret_hash: Mapped[str] = mapped_column(
+        String(64), nullable=False
+    )
+
+    refresh_expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
