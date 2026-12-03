@@ -1,0 +1,5 @@
+/* OpenGuard Kids static stylesheet placeholder for responsive overrides (360px+) */
+@media (max-width: 400px) {
+  .topbar { padding: 10px 12px; }
+  .kpi-value { font-size: 22px; }
+}
