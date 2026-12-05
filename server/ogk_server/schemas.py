@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 # 1. Parent
@@ -134,3 +134,76 @@ class HeartbeatResponse(BaseModel):
     latest_policy_version: int
     needs_policy_update: bool
     pending_commands: list[dict] = []
+
+# 7. Device Commands (WS + Heartbeat fallback)
+class DeviceCommandCreate(BaseModel):
+    command_type: Literal["lock", "unlock", "add_time"]
+    minutes: int | None = Field(
+        default=None,
+        ge=1,
+        le=240,
+        description="Số phút cộng thêm khi command_type là add_time (ví dụ 15)"
+    )
+
+    @model_validator(mode="after")
+    def validate_add_time_minutes(self):
+        if self.command_type == "add_time" and self.minutes is None:
+            self.minutes = 15  # Mặc định +15 phút theo yêu cầu T08
+        if self.command_type != "add_time":
+            self.minutes = None
+        return self
+
+
+class DeviceCommandResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    device_id: int
+    issued_by: int
+    command_type: Literal["lock", "unlock", "add_time"]
+    payload: str
+    status: Literal["pending", "delivered", "acked"]
+    created_at: datetime
+    delivered_at: datetime | None = None
+    acked_at: datetime | None = None
+
+# 8. Child Requests (xin giờ / báo chặn nhầm)
+class ChildRequestCreate(BaseModel):
+    request_type: Literal["extra_time", "unblock_mistake"]
+    requested_minutes: int | None = Field(default=None, ge=1, le=240)
+    target: str | None = Field(default=None, max_length=255)
+    reason: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def validate_request_fields(self):
+        if self.request_type == "extra_time":
+            if self.requested_minutes is None:
+                self.requested_minutes = 15
+        elif self.request_type == "unblock_mistake":
+            if not self.target or not self.target.strip():
+                raise ValueError("Báo chặn nhầm bắt buộc phải có target (app/domain)")
+            self.target = self.target.strip()
+        return self
+
+
+class ChildRequestReview(BaseModel):
+    decision: Literal["approve", "reject"]
+    granted_minutes: int | None = Field(default=15, ge=1, le=240)
+    review_note: str | None = Field(default=None, max_length=500)
+
+
+class ChildRequestResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    child_id: int
+    device_id: int
+    request_type: Literal["extra_time", "unblock_mistake"]
+    requested_minutes: int | None = None
+    target: str | None = None
+    reason: str | None = None
+    status: Literal["pending", "approved", "rejected"]
+    reviewed_by: int | None = None
+    review_note: str | None = None
+    created_at: datetime
+    reviewed_at: datetime | None = None
