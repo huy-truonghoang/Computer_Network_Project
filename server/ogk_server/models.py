@@ -1,6 +1,6 @@
 from sqlalchemy import (
     Column, String, Integer, ForeignKey, DateTime,
-    Text, UniqueConstraint
+    Text, UniqueConstraint, CheckConstraint
 )
 from sqlalchemy.orm import Mapped, mapped_column
 from datetime import datetime, timezone
@@ -151,6 +151,72 @@ class Policy(Base):
     "unlock_request",
     "override_granted"
 }
+
+class ChildRequest(Base):
+    __tablename__ = "child_requests"
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True
+    )
+
+    child_id: Mapped[int] = mapped_column(
+        ForeignKey("children.id"),
+        nullable=False,
+        index=True
+    )
+
+    device_id: Mapped[int] = mapped_column(
+        ForeignKey("devices.id"),
+        nullable=False,
+        index=True
+    )
+
+    request_type: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False
+    )
+
+    requested_minutes: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    target: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True
+    )
+
+    reason: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="pending"
+    )
+
+    reviewed_by: Mapped[int | None] = mapped_column(
+        ForeignKey("parents.id"),
+        nullable=True
+    )
+
+    review_note: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc)
+    )
+
+    reviewed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
 class Event(Base):
     __tablename__ = "events"
 
@@ -295,4 +361,65 @@ class DeviceCredential(Base):
 
     revoked_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+
+
+class DeviceCommand(Base):
+    __tablename__ = "device_commands"
+
+    __table_args__ = (
+        CheckConstraint(
+            "command_type IN ('lock', 'unlock', 'add_time')",
+            name="ck_device_command_type"
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'delivered', 'acked')",
+            name="ck_device_command_status"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+
+    device_id: Mapped[int] = mapped_column(
+        ForeignKey("devices.id"),
+        nullable=False,
+        index=True
+    )
+
+    issued_by: Mapped[int] = mapped_column(
+        ForeignKey("parents.id"),
+        nullable=False
+    )
+
+    command_type: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False
+    )
+
+    payload: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+        default="{}"
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="pending"
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc)
+    )
+
+    delivered_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    acked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
     )

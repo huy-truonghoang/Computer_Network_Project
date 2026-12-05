@@ -1,12 +1,24 @@
-from fastapi import FastAPI, Depends, HTTPException, Response, Cookie, Header, Request
+from fastapi import (
+    FastAPI, Depends, HTTPException, Response, Cookie, Header, Request, 
+    WebSocket, WebSocketDisconnect
+)
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 security_bearer = HTTPBearer(auto_error=False)
 from sqlalchemy.orm import Session
 from argon2 import PasswordHasher
 
 from database import Base, engine, SessionLocal
-from models import Parent, Child, Event, AuthSession, Device, ChildDevice, ParentConsent, DeviceCredential, EnrollmentCode, Policy, Audit
-from schemas import ParentCreate, ChildCreate, EventCreate, ParentLogin, EnrollmentCodeResponse, DeviceCreate, DeviceRefreshRequest, EnrollmentCodeRequest, PolicyDetailResponse, AuditLogItem, PolicyUpdateRequest, HeartbeatResponse, HeartbeatRequest
+from models import (
+    Parent, Child, Event, AuthSession, Device, ChildDevice, ParentConsent, 
+    DeviceCredential, EnrollmentCode, Policy, Audit, ChildRequest, DeviceCommand
+)
+from schemas import ( 
+    ParentCreate, ChildCreate, EventCreate, ParentLogin, EnrollmentCodeResponse,
+    DeviceCreate, DeviceRefreshRequest, EnrollmentCodeRequest, PolicyDetailResponse,
+    AuditLogItem, PolicyUpdateRequest, HeartbeatResponse, HeartbeatRequest,
+    DeviceCommandCreate, DeviceCommandResponse,
+    ChildRequestCreate, ChildRequestReview, ChildRequestResponse
+)
 
 from datetime import datetime, timezone, timedelta
 from argon2.exceptions import VerifyMismatchError
@@ -1200,13 +1212,32 @@ def device_heartbeat(
         # Nếu trẻ đã có policy thì lấy version hiện tại, chưa có thì báo 1 để Agent chủ động tải về
         latest_version = policy.version if policy is not None else 1
 
+    pending_cmds = (
+        db.query(DeviceCommand)
+        .filter(
+            DeviceCommand.device_id == device.id,
+            DeviceCommand.status == "pending"
+        )
+        .order_by(DeviceCommand.id.asc())
+        .all()
+    )
+    commands_out = []
+    for cmd in pending_cmds:
+        commands_out.append({
+            "command_id": cmd.id,
+            "command_type": cmd.command_type,
+            "payload": json.loads(cmd.payload or "{}"),
+            "created_at": cmd.created_at.isoformat()
+        })
+        cmd.status = "delivered"
+        cmd.delivered_at = now
     db.commit()
 
     return {
         "server_time": now,
         "latest_policy_version": latest_version,
         "needs_policy_update": latest_version > request.policy_version,
-        "pending_commands": []
+        "pending_commands": commands_out
     }
 
 @app.get("/devices/policy", response_model=PolicyDetailResponse)
@@ -1296,3 +1327,344 @@ def revoke_device(
         "message": "Đã thu hồi quyền thiết bị thành công",
         "device_id": device_id
     }
+
+class DeviceConnectionManager:
+    def __init__(self):
+        # Lưu kết nối WebSocket hiện tại của từng device_id
+        self.active_devices: dict[int, WebSocket] = {}
+
+    async def connect(self, device_id: int, websocket: WebSocket):
+        await websocket.accept()
+        # Nếu thiết bị reconnect trước khi socket cũ kịp đóng, đóng socket cũ để tránh rò rỉ
+        old_ws = self.active_devices.get(device_id)
+        if old_ws is not None and old_ws is not websocket:
+            try:
+                await old_ws.close(code=1000)
+            except Exception:
+                pass
+        self.active_devices[device_id] = websocket
+
+    def disconnect(self, device_id: int, websocket: WebSocket):
+        # Chỉ xóa nếu đúng websocket hiện tại (tránh xóa nhầm kết nối mới vừa reconnect)
+        if self.active_devices.get(device_id) is websocket:
+            self.active_devices.pop(device_id, None)
+
+    async def send_to_device(self, device_id: int, message: dict) -> bool:
+        ws = self.active_devices.get(device_id)
+        if ws is None:
+            return False
+        try:
+            await ws.send_json(message)
+            return True
+        except Exception:
+            self.disconnect(device_id, ws)
+            return False
+
+
+ws_manager = DeviceConnectionManager()
+
+def authenticate_device_ws(websocket: WebSocket) -> int | None:
+    # Ưu tiên lấy token từ query ?token=... hoặc header Authorization: Bearer ...
+    token = websocket.query_params.get("token")
+    if not token:
+        auth_header = websocket.headers.get("authorization", "")
+        if auth_header.lower().startswith("bearer "):
+            token = auth_header[7:].strip()
+
+    if not token:
+        return None
+
+    try:
+        device_id = verify_access_token(token)
+    except HTTPException:
+        return None
+
+    with SessionLocal() as db:
+        device = db.query(Device).filter(Device.id == device_id).first()
+        credential = db.query(DeviceCredential).filter(
+            DeviceCredential.device_id == device_id
+        ).first()
+        if device is None or credential is None or credential.revoked_at is not None:
+            return None
+
+    return device_id
+
+
+@app.websocket("/ws/device")
+async def device_websocket(websocket: WebSocket):
+    device_id = authenticate_device_ws(websocket)
+    if device_id is None:
+        await websocket.close(code=1008)  # Policy Violation (chưa xác thực / token hết hạn)
+        return
+
+    await ws_manager.connect(device_id, websocket)
+
+    # 1. Đẩy ngay các lệnh đang pending (nếu phụ huynh gửi lúc thiết bị offline)
+    now = datetime.now(timezone.utc)
+    with SessionLocal() as db:
+        pending_cmds = (
+            db.query(DeviceCommand)
+            .filter(
+                DeviceCommand.device_id == device_id,
+                DeviceCommand.status == "pending"
+            )
+            .order_by(DeviceCommand.id.asc())
+            .all()
+        )
+        for cmd in pending_cmds:
+            sent = await ws_manager.send_to_device(device_id, {
+                "type": "command",
+                "command_id": cmd.id,
+                "command_type": cmd.command_type,
+                "payload": json.loads(cmd.payload or "{}"),
+                "created_at": cmd.created_at.isoformat()
+            })
+            if sent:
+                cmd.status = "delivered"
+                cmd.delivered_at = now
+        db.commit()
+
+    # 2. Lắng nghe ping / ack từ thiết bị
+    try:
+        while True:
+            raw = await websocket.receive_text()
+            try:
+                msg = json.loads(raw)
+            except json.JSONDecodeError:
+                await websocket.send_json({"type": "error", "detail": "Invalid JSON"})
+                continue
+
+            msg_type = msg.get("type")
+
+            if msg_type == "ping":
+                await websocket.send_json({
+                    "type": "pong",
+                    "server_time": datetime.now(timezone.utc).isoformat()
+                })
+
+            elif msg_type == "ack":
+                cmd_id = msg.get("command_id")
+                if isinstance(cmd_id, int):
+                    with SessionLocal() as db:
+                        cmd = db.query(DeviceCommand).filter(
+                            DeviceCommand.id == cmd_id,
+                            DeviceCommand.device_id == device_id
+                        ).first()
+                        if cmd is not None and cmd.status != "acked":
+                            cmd.status = "acked"
+                            cmd.acked_at = datetime.now(timezone.utc)
+                            db.commit()
+                    await websocket.send_json({"type": "ack_ok", "command_id": cmd_id})
+
+    except WebSocketDisconnect:
+        ws_manager.disconnect(device_id, websocket)
+
+async def push_device_command(
+    db: Session,
+    device_id: int,
+    issued_by: int,
+    command_type: str,
+    payload_dict: dict
+) -> DeviceCommand:
+    cmd = DeviceCommand(
+        device_id=device_id,
+        issued_by=issued_by,
+        command_type=command_type,
+        payload=json.dumps(payload_dict, ensure_ascii=False),
+        status="pending"
+    )
+    db.add(cmd)
+    db.commit()
+    db.refresh(cmd)
+
+    # Nếu thiết bị đang online qua WebSocket -> đẩy ngay lập tức
+    sent = await ws_manager.send_to_device(device_id, {
+        "type": "command",
+        "command_id": cmd.id,
+        "command_type": cmd.command_type,
+        "payload": payload_dict,
+        "created_at": cmd.created_at.isoformat()
+    })
+    if sent:
+        cmd.status = "delivered"
+        cmd.delivered_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(cmd)
+
+    return cmd
+
+@app.post("/devices/{device_id}/commands", response_model=DeviceCommandResponse)
+async def send_device_command(
+    device_id: int,
+    body: DeviceCommandCreate,
+    http_request: Request,
+    current_parent: Parent = Depends(get_current_parent),
+    auth_session: AuthSession = Depends(verify_csrf),
+    db: Session = Depends(get_db)
+):
+    # 1. Kiểm tra IDOR: device phải thuộc con của current_parent
+    ownership = (
+        db.query(ChildDevice)
+        .join(Child, Child.id == ChildDevice.child_id)
+        .filter(
+            ChildDevice.device_id == device_id,
+            Child.parent_id == current_parent.id
+        )
+        .first()
+    )
+    if ownership is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy thiết bị hoặc bạn không có quyền")
+
+    device = db.query(Device).filter(Device.id == device_id).first()
+    if device is None:
+        raise HTTPException(status_code=404, detail="Thiết bị không tồn tại")
+
+    payload_dict = {"minutes": body.minutes} if body.command_type == "add_time" else {}
+
+    # 2. Ghi Audit trước khi commit lệnh
+    audit_entry = Audit(
+        actor_id=current_parent.id,
+        action=f"DEVICE_COMMAND_{body.command_type.upper()}",
+        target_type="device",
+        target_id=str(device_id),
+        ip_address=http_request.client.host if http_request.client else None,
+        before_value=json.dumps({"device_status": device.status}),
+        after_value=json.dumps({"command_type": body.command_type, "payload": payload_dict})
+    )
+    db.add(audit_entry)
+
+    # 3. Lưu DeviceCommand và đẩy qua WebSocket (nếu online)
+    return await push_device_command(
+        db=db,
+        device_id=device_id,
+        issued_by=current_parent.id,
+        command_type=body.command_type,
+        payload_dict=payload_dict
+    )
+
+@app.post("/devices/requests", response_model=ChildRequestResponse, status_code=201)
+def create_child_request(
+    body: ChildRequestCreate,
+    device: Device = Depends(get_current_device),
+    db: Session = Depends(get_db)
+):
+    child_device = db.query(ChildDevice).filter(
+        ChildDevice.device_id == device.id
+    ).first()
+    if child_device is None:
+        raise HTTPException(status_code=404, detail="Thiết bị chưa được gắn với trẻ nào")
+
+    req = ChildRequest(
+        child_id=child_device.child_id,
+        device_id=device.id,
+        request_type=body.request_type,
+        requested_minutes=body.requested_minutes if body.request_type == "extra_time" else None,
+        target=body.target if body.request_type == "unblock_mistake" else None,
+        reason=body.reason,
+        status="pending"
+    )
+    db.add(req)
+    db.commit()
+    db.refresh(req)
+    return req
+
+
+@app.get("/devices/requests", response_model=list[ChildRequestResponse])
+def list_device_requests(
+    device: Device = Depends(get_current_device),
+    db: Session = Depends(get_db)
+):
+    return (
+        db.query(ChildRequest)
+        .filter(ChildRequest.device_id == device.id)
+        .order_by(ChildRequest.created_at.desc(), ChildRequest.id.desc())
+        .all()
+    )
+
+@app.get("/children/{child_id}/requests", response_model=list[ChildRequestResponse])
+def list_child_requests_for_parent(
+    child_id: int,
+    status_filter: str | None = None,
+    current_parent: Parent = Depends(get_current_parent),
+    db: Session = Depends(get_db)
+):
+    child = db.query(Child).filter(
+        Child.id == child_id,
+        Child.parent_id == current_parent.id
+    ).first()
+    if child is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy trẻ hoặc bạn không có quyền")
+
+    query = db.query(ChildRequest).filter(ChildRequest.child_id == child_id)
+    if status_filter is not None:
+        query = query.filter(ChildRequest.status == status_filter)
+
+    return query.order_by(ChildRequest.created_at.desc(), ChildRequest.id.desc()).all()
+
+
+@app.post("/requests/{request_id}/review", response_model=ChildRequestResponse)
+async def review_child_request(
+    request_id: int,
+    body: ChildRequestReview,
+    http_request: Request,
+    current_parent: Parent = Depends(get_current_parent),
+    auth_session: AuthSession = Depends(verify_csrf),
+    db: Session = Depends(get_db)
+):
+    req = (
+        db.query(ChildRequest)
+        .join(Child, Child.id == ChildRequest.child_id)
+        .filter(
+            ChildRequest.id == request_id,
+            Child.parent_id == current_parent.id
+        )
+        .first()
+    )
+    if req is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy yêu cầu hoặc bạn không có quyền")
+
+    if req.status != "pending":
+        raise HTTPException(status_code=400, detail="Yêu cầu này đã được xử lý trước đó")
+
+    now = datetime.now(timezone.utc)
+    before_val = json.dumps({"status": req.status})
+
+    req.status = "approved" if body.decision == "approve" else "rejected"
+    req.reviewed_by = current_parent.id
+    req.review_note = body.review_note
+    req.reviewed_at = now
+
+    granted_minutes = None
+    if req.status == "approved" and req.request_type == "extra_time":
+        granted_minutes = body.granted_minutes or req.requested_minutes or 15
+
+    after_val = json.dumps({
+        "status": req.status,
+        "granted_minutes": granted_minutes,
+        "review_note": req.review_note
+    }, ensure_ascii=False)
+
+    db.add(Audit(
+        actor_id=current_parent.id,
+        action="APPROVE_CHILD_REQUEST" if req.status == "approved" else "REJECT_CHILD_REQUEST",
+        target_type="child_request",
+        target_id=str(req.id),
+        ip_address=http_request.client.host if http_request.client else None,
+        before_value=before_val,
+        after_value=after_val
+    ))
+    db.commit()
+    db.refresh(req)
+
+    # Nếu duyệt xin thêm giờ -> đẩy ngay lệnh add_time xuống thiết bị qua WebSocket
+    if req.status == "approved" and req.request_type == "extra_time":
+        await push_device_command(
+            db=db,
+            device_id=req.device_id,
+            issued_by=current_parent.id,
+            command_type="add_time",
+            payload_dict={"minutes": granted_minutes, "request_id": req.id}
+        )
+
+    return req
+
