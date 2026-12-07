@@ -1,8 +1,11 @@
 from datetime import datetime
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+<<<<<<< HEAD
 from contracts.app_rules import parse_app_rules
 from contracts.dns_rules import parse_dns_rules
+=======
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
 
 
 # 1. Parent
@@ -246,4 +249,8 @@ class ChildRequestResponse(BaseModel):
     reviewed_by: int | None = None
     review_note: str | None = None
     created_at: datetime
+<<<<<<< HEAD
     reviewed_at: datetime | None = None
+=======
+    reviewed_at: datetime | None = None
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb

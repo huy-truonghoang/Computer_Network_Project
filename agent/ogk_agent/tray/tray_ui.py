@@ -1,18 +1,24 @@
 from __future__ import annotations
 
 import json
+<<<<<<< HEAD
 import logging
 import threading
+=======
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
 import tkinter as tk
 from tkinter import messagebox, ttk
 from urllib.error import URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+<<<<<<< HEAD
 import pystray
 
 from agent.ogk_agent.tray.activity import AgentPoller, make_icon_image
 
+=======
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
 SERVER_URL = "http://127.0.0.1:8001"
 
 
@@ -71,6 +77,7 @@ def send_request(kind: str, minutes: int, subject: str, note: str) -> None:
         pass
 
 
+<<<<<<< HEAD
 def block_event_text(data: dict) -> str:
     event = data.get("last_block")
     if not isinstance(event, dict):
@@ -120,12 +127,15 @@ def agent_status_text(data: dict) -> tuple[str, str]:
     return status, detail
 
 
+=======
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
 class TrayCompanionApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("Người Bạn Đồng Hành — Tray UI")
         self.root.geometry("450x620")
 
+<<<<<<< HEAD
         self.status_var = tk.StringVar(value="Đang kết nối Agent…")
         self.block_var = tk.StringVar(value="")
         self.dashboard_var = tk.StringVar(value="")
@@ -142,6 +152,11 @@ class TrayCompanionApp:
         )
         self.icon = pystray.Icon("openguard", make_icon_image(), "OpenGuard Kids", menu)
         root.protocol("WM_DELETE_WINDOW", root.withdraw)
+=======
+        self.status_var = tk.StringVar(value="Đang kết nối tới máy chủ cục bộ...")
+        self.block_var = tk.StringVar(value="Chưa có thông báo chặn nào.")
+        self.feedback_var = tk.StringVar(value="")
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
 
         header = tk.Frame(root, bg="#2f7d73", padx=12, pady=10)
         header.pack(fill="x")
@@ -170,7 +185,11 @@ class TrayCompanionApp:
 
         notebook.add(self.tab_action, text="Lý do chặn & Xin giờ")
         notebook.add(self.tab_today, text="Hôm nay & Nhật ký")
+<<<<<<< HEAD
         notebook.add(self.tab_connect, text="Kết nối Dashboard demo")
+=======
+        notebook.add(self.tab_connect, text="Kết nối thiết bị")
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
         notebook.add(self.tab_about, text="Ghi nhận gì?")
 
         self._build_action_tab()
@@ -178,6 +197,7 @@ class TrayCompanionApp:
         self._build_connect_tab()
         self._build_about_tab()
 
+<<<<<<< HEAD
     def _show_icon(self, icon) -> None:
         try:
             icon.visible = True
@@ -230,6 +250,9 @@ class TrayCompanionApp:
                 except Exception:
                     logging.warning("Could not display quota warning")
         self.root.after(500, self.refresh_agent)
+=======
+        self.refresh_state()
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
 
     def _build_action_tab(self) -> None:
         ttk.Label(self.tab_action, text="Giải thích lý do chặn gần nhất (NT4):", font=("Arial", 9, "bold")).pack(anchor="w")
@@ -274,7 +297,10 @@ class TrayCompanionApp:
         ttk.Label(self.tab_action, textvariable=self.feedback_var, wraplength=400, font=("Arial", 9)).pack(anchor="w")
 
     def _build_today_tab(self) -> None:
+<<<<<<< HEAD
         ttk.Label(self.tab_today, textvariable=self.dashboard_var, wraplength=400).pack(anchor="w")
+=======
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
         ttk.Label(self.tab_today, text="Yêu cầu & phản hồi của Ba/Mẹ:", font=("Arial", 9, "bold")).pack(anchor="w")
         self.req_list = tk.Listbox(self.tab_today, height=9)
         self.req_list.pack(fill="x", pady=(4, 10))
@@ -351,6 +377,7 @@ class TrayCompanionApp:
     def refresh_state(self) -> None:
         try:
             data = fetch_state()
+<<<<<<< HEAD
         except (URLError, OSError, ValueError):
             self.dashboard_var.set("Dashboard demo chưa kết nối (cổng 8001)")
             return
@@ -364,6 +391,30 @@ class TrayCompanionApp:
                 f"Mục: {lb.get('subject', '-')}"
             )
         self.dashboard_var.set(dashboard_status)
+=======
+        except URLError:
+            self.status_var.set("Chưa kết nối được tới máy chủ cục bộ (cổng 8001)")
+            return
+
+        total_quota = data.get("daily_quota_min", 0) + data.get("bonus_min", 0)
+        rem = data.get("remaining_min", 0)
+        ver = data.get("policy_version", 1)
+
+        if total_quota == 0 and not data.get("connected"):
+            self.status_var.set(f"Chờ kết nối dữ liệu từ Agent  |  Luật v{ver}")
+        else:
+            self.status_var.set(f"Còn lại hôm nay: {rem} phút  |  Luật v{ver}")
+
+        lb = data.get("last_block")
+        if lb:
+            self.block_var.set(
+                f"Lý do: {lb.get('reason', 'Chưa có')}\n"
+                f"Ai đặt luật: {lb.get('set_by', 'Phụ huynh')}\n"
+                f"Mục: {lb.get('subject', '-')}"
+            )
+        else:
+            self.block_var.set("Chưa có thông báo chặn hoặc hết giờ nào.")
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
 
         self.req_list.delete(0, tk.END)
         for r in data.get("requests", []):
@@ -379,4 +430,10 @@ class TrayCompanionApp:
 
 
 if __name__ == "__main__":
+<<<<<<< HEAD
     TrayCompanionApp(tk.Tk()).run()
+=======
+    root = tk.Tk()
+    TrayCompanionApp(root)
+    root.mainloop()
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb

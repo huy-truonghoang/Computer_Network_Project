@@ -423,6 +423,7 @@ class DeviceCommand(Base):
         DateTime(timezone=True),
         nullable=True
     )
+<<<<<<< HEAD
 
 
 class DeviceCommandDelivery(Base):
@@ -435,3 +436,5 @@ class DeviceCommandDelivery(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     outcome: Mapped[str | None] = mapped_column(String(20), nullable=True)
     reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+=======
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb

@@ -1232,7 +1232,29 @@ def device_heartbeat(
         # Nếu trẻ đã có policy thì lấy version hiện tại, chưa có thì báo 1 để Agent chủ động tải về
         latest_version = policy.version if policy is not None else 1
 
+<<<<<<< HEAD
     commands_out = claim_due_commands(db, device.id, now)
+=======
+    pending_cmds = (
+        db.query(DeviceCommand)
+        .filter(
+            DeviceCommand.device_id == device.id,
+            DeviceCommand.status == "pending"
+        )
+        .order_by(DeviceCommand.id.asc())
+        .all()
+    )
+    commands_out = []
+    for cmd in pending_cmds:
+        commands_out.append({
+            "command_id": cmd.id,
+            "command_type": cmd.command_type,
+            "payload": json.loads(cmd.payload or "{}"),
+            "created_at": cmd.created_at.isoformat()
+        })
+        cmd.status = "delivered"
+        cmd.delivered_at = now
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
     db.commit()
 
     return {
@@ -1392,6 +1414,7 @@ def authenticate_device_ws(websocket: WebSocket) -> int | None:
     return device_id
 
 
+<<<<<<< HEAD
 async def dispatch_device_commands(device_id: int) -> None:
     if device_id not in ws_manager.active_devices:
         return
@@ -1403,6 +1426,8 @@ async def dispatch_device_commands(device_id: int) -> None:
             break
 
 
+=======
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
 @app.websocket("/ws/device")
 async def device_websocket(websocket: WebSocket):
     device_id = authenticate_device_ws(websocket)
@@ -1412,6 +1437,7 @@ async def device_websocket(websocket: WebSocket):
 
     await ws_manager.connect(device_id, websocket)
 
+<<<<<<< HEAD
     try:
         while ws_manager.active_devices.get(device_id) is websocket:
             await dispatch_device_commands(device_id)
@@ -1419,14 +1445,48 @@ async def device_websocket(websocket: WebSocket):
                 raw = await asyncio.wait_for(websocket.receive_text(), timeout=1.0)
             except TimeoutError:
                 continue
+=======
+    # 1. Đẩy ngay các lệnh đang pending (nếu phụ huynh gửi lúc thiết bị offline)
+    now = datetime.now(timezone.utc)
+    with SessionLocal() as db:
+        pending_cmds = (
+            db.query(DeviceCommand)
+            .filter(
+                DeviceCommand.device_id == device_id,
+                DeviceCommand.status == "pending"
+            )
+            .order_by(DeviceCommand.id.asc())
+            .all()
+        )
+        for cmd in pending_cmds:
+            sent = await ws_manager.send_to_device(device_id, {
+                "type": "command",
+                "command_id": cmd.id,
+                "command_type": cmd.command_type,
+                "payload": json.loads(cmd.payload or "{}"),
+                "created_at": cmd.created_at.isoformat()
+            })
+            if sent:
+                cmd.status = "delivered"
+                cmd.delivered_at = now
+        db.commit()
+
+    # 2. Lắng nghe ping / ack từ thiết bị
+    try:
+        while True:
+            raw = await websocket.receive_text()
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
             try:
                 msg = json.loads(raw)
             except json.JSONDecodeError:
                 await websocket.send_json({"type": "error", "detail": "Invalid JSON"})
                 continue
+<<<<<<< HEAD
             if not isinstance(msg, dict):
                 await websocket.send_json({"type": "error", "detail": "Expected a JSON object"})
                 continue
+=======
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
 
             msg_type = msg.get("type")
 
@@ -1436,6 +1496,7 @@ async def device_websocket(websocket: WebSocket):
                     "server_time": datetime.now(timezone.utc).isoformat()
                 })
 
+<<<<<<< HEAD
             elif msg_type in ("ack", "nack"):
                 try:
                     with SessionLocal() as db:
@@ -1457,6 +1518,25 @@ def report_device_command_result(
     return record_command_result(db, device.id, result)
 
 
+=======
+            elif msg_type == "ack":
+                cmd_id = msg.get("command_id")
+                if isinstance(cmd_id, int):
+                    with SessionLocal() as db:
+                        cmd = db.query(DeviceCommand).filter(
+                            DeviceCommand.id == cmd_id,
+                            DeviceCommand.device_id == device_id
+                        ).first()
+                        if cmd is not None and cmd.status != "acked":
+                            cmd.status = "acked"
+                            cmd.acked_at = datetime.now(timezone.utc)
+                            db.commit()
+                    await websocket.send_json({"type": "ack_ok", "command_id": cmd_id})
+
+    except WebSocketDisconnect:
+        ws_manager.disconnect(device_id, websocket)
+
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
 async def push_device_command(
     db: Session,
     device_id: int,
@@ -1464,10 +1544,38 @@ async def push_device_command(
     command_type: str,
     payload_dict: dict
 ) -> DeviceCommand:
+<<<<<<< HEAD
     cmd = queue_command(db, device_id, issued_by, command_type, payload_dict)
     db.commit()
     await dispatch_device_commands(device_id)
     db.refresh(cmd)
+=======
+    cmd = DeviceCommand(
+        device_id=device_id,
+        issued_by=issued_by,
+        command_type=command_type,
+        payload=json.dumps(payload_dict, ensure_ascii=False),
+        status="pending"
+    )
+    db.add(cmd)
+    db.commit()
+    db.refresh(cmd)
+
+    # Nếu thiết bị đang online qua WebSocket -> đẩy ngay lập tức
+    sent = await ws_manager.send_to_device(device_id, {
+        "type": "command",
+        "command_id": cmd.id,
+        "command_type": cmd.command_type,
+        "payload": payload_dict,
+        "created_at": cmd.created_at.isoformat()
+    })
+    if sent:
+        cmd.status = "delivered"
+        cmd.delivered_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(cmd)
+
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
     return cmd
 
 @app.post("/devices/{device_id}/commands", response_model=DeviceCommandResponse)
@@ -1630,8 +1738,16 @@ async def review_child_request(
         before_value=before_val,
         after_value=after_val
     ))
+<<<<<<< HEAD
     # Nếu duyệt xin thêm giờ -> đẩy ngay lệnh add_time xuống thiết bị qua WebSocket
     if granted_minutes is not None:
+=======
+    db.commit()
+    db.refresh(req)
+
+    # Nếu duyệt xin thêm giờ -> đẩy ngay lệnh add_time xuống thiết bị qua WebSocket
+    if req.status == "approved" and req.request_type == "extra_time":
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
         await push_device_command(
             db=db,
             device_id=req.device_id,
@@ -1639,9 +1755,12 @@ async def review_child_request(
             command_type="add_time",
             payload_dict={"minutes": granted_minutes, "request_id": req.id}
         )
+<<<<<<< HEAD
     else:
         db.commit()
     db.refresh(req)
+=======
+>>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
 
     return req
 
