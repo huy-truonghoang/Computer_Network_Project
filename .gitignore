@@ -15,8 +15,13 @@ dist/
 # Local configuration and secrets
 .env
 .env.*
+/data/local/service_config.json
+/data/local/benchmark_*.json
 !.env.example
 *.key
+*.dpapi
+/data/local/**/device-fingerprint
+/data/local/**/dns-runtime/
 *.pem
 *.p12
 *.pfx

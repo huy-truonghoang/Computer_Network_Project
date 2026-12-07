@@ -1,0 +1,162 @@
+{
+  "description": "Bộ miền kiểm thử công khai, an toàn và kết quả mong đợi (gồm 20 miền giáo dục kiểm chuẩn 0 false positive)",
+  "edu_fp_benchmark_count": 20,
+  "cases": [
+    {
+      "domain": "portal-truonghoc-01.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "portal-truonghoc-02.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "portal-truonghoc-03.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "portal-truonghoc-04.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "portal-truonghoc-05.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "portal-truonghoc-06.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "portal-truonghoc-07.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "portal-truonghoc-08.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "portal-truonghoc-09.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "portal-truonghoc-10.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "thuvien-so-11.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "thuvien-so-12.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "thuvien-so-13.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "thuvien-so-14.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "thuvien-so-15.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "hoctructuyen-16.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "hoctructuyen-17.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "hoctructuyen-18.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "hoctructuyen-19.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "hoctructuyen-20.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "thieunhi-video-01.example.org",
+      "expected_action": "quota_limited",
+      "group": "giai_tri",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "mangxahoi-demo-01.example.net",
+      "expected_action": "block",
+      "group": "mang_xa_hoi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "trochoi-demo-01.example.com",
+      "expected_action": "schedule_limited",
+      "group": "tro_choi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "khongphuhop-sim-01.example.org",
+      "expected_action": "block",
+      "group": "khong_phu_hop",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "chuaphanloai-01.example.info",
+      "expected_action": "warn_or_block",
+      "group": "chua_phan_loai",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "dns.google",
+      "expected_action": "block_doh",
+      "group": "doh_endpoint",
+      "is_fp_benchmark": false
+    }
+  ]
+}

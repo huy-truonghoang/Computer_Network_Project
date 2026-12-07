@@ -1,0 +1,17 @@
+{
+  "allowed_user_sid": "REPLACE_WITH_TRAY_ACCOUNT_SID",
+  "allowed_session_id": null,
+  "data_dir": "data/local/service",
+  "heartbeat_url": null,
+  "policy_url": null,
+  "api_access_token": null,
+  "dns": {
+    "enabled": false,
+    "upstream": "",
+    "port": 53,
+    "ipv6": true,
+    "manage_windows_dns": false,
+    "interface_index": 0,
+    "backup_dir": "data/local/service/dns-runtime"
+  }
+}

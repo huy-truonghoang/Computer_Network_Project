@@ -1,0 +1,6 @@
+pywin32==312
+pystray==0.19.5
+Pillow==10.4.0
+dnspython==2.9.2
+websockets==11.0.3
+psutil==7.1.3
