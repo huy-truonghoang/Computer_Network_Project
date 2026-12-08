@@ -1,0 +1,1508 @@
+{
+  "version": "w2-1.0",
+  "total_items": 210,
+  "groups": [
+    {
+      "key": "education",
+      "action": "allow",
+      "label": "Giáo dục & Học tập"
+    },
+    {
+      "key": "news_general",
+      "action": "allow",
+      "label": "Tin tức & Đời sống"
+    },
+    {
+      "key": "entertainment_video",
+      "action": "limit",
+      "label": "Giải trí & Video"
+    },
+    {
+      "key": "gaming",
+      "action": "limit",
+      "label": "Trò chơi trực tuyến"
+    },
+    {
+      "key": "social_chat",
+      "action": "limit",
+      "label": "Mạng xã hội & Trò chuyện"
+    },
+    {
+      "key": "restricted_unsafe",
+      "action": "block",
+      "label": "Nội dung không phù hợp lứa tuổi"
+    }
+  ],
+  "items": [
+    {
+      "id": 1,
+      "domain": "khanacademy.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 2,
+      "domain": "coursera.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 3,
+      "domain": "edx.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 4,
+      "domain": "duolingo.com",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 5,
+      "domain": "scratch.mit.edu",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 6,
+      "domain": "code.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 7,
+      "domain": "geogebra.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 8,
+      "domain": "wikipedia.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 9,
+      "domain": "hocmai.vn",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 10,
+      "domain": "vio.edu.vn",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 11,
+      "domain": "olm.vn",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 12,
+      "domain": "azota.vn",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 13,
+      "domain": "hcmus.edu.vn",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 14,
+      "domain": "vnuhcm.edu.vn",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 15,
+      "domain": "moet.gov.vn",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 16,
+      "domain": "quizlet.com",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 17,
+      "domain": "bbc.co.uk",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 18,
+      "domain": "nationalgeographic.com",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 19,
+      "domain": "pbskids.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 20,
+      "domain": "typingclub.com",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 21,
+      "domain": "entertainment_video-site-020.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 22,
+      "domain": "gaming-site-021.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 23,
+      "domain": "social_chat-site-022.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 24,
+      "domain": "restricted_unsafe-site-023.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 25,
+      "domain": "education-site-024.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 26,
+      "domain": "news_general-site-025.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 27,
+      "domain": "entertainment_video-site-026.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 28,
+      "domain": "gaming-site-027.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 29,
+      "domain": "social_chat-site-028.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 30,
+      "domain": "restricted_unsafe-site-029.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 31,
+      "domain": "education-site-030.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 32,
+      "domain": "news_general-site-031.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 33,
+      "domain": "entertainment_video-site-032.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 34,
+      "domain": "gaming-site-033.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 35,
+      "domain": "social_chat-site-034.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 36,
+      "domain": "restricted_unsafe-site-035.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 37,
+      "domain": "education-site-036.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 38,
+      "domain": "news_general-site-037.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 39,
+      "domain": "entertainment_video-site-038.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 40,
+      "domain": "gaming-site-039.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 41,
+      "domain": "social_chat-site-040.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 42,
+      "domain": "restricted_unsafe-site-041.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 43,
+      "domain": "education-site-042.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 44,
+      "domain": "news_general-site-043.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 45,
+      "domain": "entertainment_video-site-044.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 46,
+      "domain": "gaming-site-045.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 47,
+      "domain": "social_chat-site-046.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 48,
+      "domain": "restricted_unsafe-site-047.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 49,
+      "domain": "education-site-048.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 50,
+      "domain": "news_general-site-049.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 51,
+      "domain": "entertainment_video-site-050.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 52,
+      "domain": "gaming-site-051.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 53,
+      "domain": "social_chat-site-052.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 54,
+      "domain": "restricted_unsafe-site-053.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 55,
+      "domain": "education-site-054.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 56,
+      "domain": "news_general-site-055.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 57,
+      "domain": "entertainment_video-site-056.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 58,
+      "domain": "gaming-site-057.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 59,
+      "domain": "social_chat-site-058.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 60,
+      "domain": "restricted_unsafe-site-059.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 61,
+      "domain": "education-site-060.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 62,
+      "domain": "news_general-site-061.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 63,
+      "domain": "entertainment_video-site-062.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 64,
+      "domain": "gaming-site-063.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 65,
+      "domain": "social_chat-site-064.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 66,
+      "domain": "restricted_unsafe-site-065.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 67,
+      "domain": "education-site-066.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 68,
+      "domain": "news_general-site-067.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 69,
+      "domain": "entertainment_video-site-068.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 70,
+      "domain": "gaming-site-069.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 71,
+      "domain": "social_chat-site-070.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 72,
+      "domain": "restricted_unsafe-site-071.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 73,
+      "domain": "education-site-072.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 74,
+      "domain": "news_general-site-073.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 75,
+      "domain": "entertainment_video-site-074.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 76,
+      "domain": "gaming-site-075.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 77,
+      "domain": "social_chat-site-076.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 78,
+      "domain": "restricted_unsafe-site-077.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 79,
+      "domain": "education-site-078.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 80,
+      "domain": "news_general-site-079.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 81,
+      "domain": "entertainment_video-site-080.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 82,
+      "domain": "gaming-site-081.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 83,
+      "domain": "social_chat-site-082.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 84,
+      "domain": "restricted_unsafe-site-083.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 85,
+      "domain": "education-site-084.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 86,
+      "domain": "news_general-site-085.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 87,
+      "domain": "entertainment_video-site-086.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 88,
+      "domain": "gaming-site-087.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 89,
+      "domain": "social_chat-site-088.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 90,
+      "domain": "restricted_unsafe-site-089.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 91,
+      "domain": "education-site-090.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 92,
+      "domain": "news_general-site-091.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 93,
+      "domain": "entertainment_video-site-092.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 94,
+      "domain": "gaming-site-093.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 95,
+      "domain": "social_chat-site-094.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 96,
+      "domain": "restricted_unsafe-site-095.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 97,
+      "domain": "education-site-096.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 98,
+      "domain": "news_general-site-097.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 99,
+      "domain": "entertainment_video-site-098.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 100,
+      "domain": "gaming-site-099.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 101,
+      "domain": "social_chat-site-100.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 102,
+      "domain": "restricted_unsafe-site-101.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 103,
+      "domain": "education-site-102.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 104,
+      "domain": "news_general-site-103.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 105,
+      "domain": "entertainment_video-site-104.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 106,
+      "domain": "gaming-site-105.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 107,
+      "domain": "social_chat-site-106.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 108,
+      "domain": "restricted_unsafe-site-107.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 109,
+      "domain": "education-site-108.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 110,
+      "domain": "news_general-site-109.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 111,
+      "domain": "entertainment_video-site-110.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 112,
+      "domain": "gaming-site-111.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 113,
+      "domain": "social_chat-site-112.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 114,
+      "domain": "restricted_unsafe-site-113.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 115,
+      "domain": "education-site-114.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 116,
+      "domain": "news_general-site-115.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 117,
+      "domain": "entertainment_video-site-116.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 118,
+      "domain": "gaming-site-117.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 119,
+      "domain": "social_chat-site-118.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 120,
+      "domain": "restricted_unsafe-site-119.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 121,
+      "domain": "education-site-120.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 122,
+      "domain": "news_general-site-121.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 123,
+      "domain": "entertainment_video-site-122.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 124,
+      "domain": "gaming-site-123.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 125,
+      "domain": "social_chat-site-124.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 126,
+      "domain": "restricted_unsafe-site-125.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 127,
+      "domain": "education-site-126.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 128,
+      "domain": "news_general-site-127.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 129,
+      "domain": "entertainment_video-site-128.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 130,
+      "domain": "gaming-site-129.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 131,
+      "domain": "social_chat-site-130.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 132,
+      "domain": "restricted_unsafe-site-131.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 133,
+      "domain": "education-site-132.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 134,
+      "domain": "news_general-site-133.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 135,
+      "domain": "entertainment_video-site-134.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 136,
+      "domain": "gaming-site-135.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 137,
+      "domain": "social_chat-site-136.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 138,
+      "domain": "restricted_unsafe-site-137.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 139,
+      "domain": "education-site-138.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 140,
+      "domain": "news_general-site-139.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 141,
+      "domain": "entertainment_video-site-140.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 142,
+      "domain": "gaming-site-141.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 143,
+      "domain": "social_chat-site-142.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 144,
+      "domain": "restricted_unsafe-site-143.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 145,
+      "domain": "education-site-144.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 146,
+      "domain": "news_general-site-145.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 147,
+      "domain": "entertainment_video-site-146.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 148,
+      "domain": "gaming-site-147.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 149,
+      "domain": "social_chat-site-148.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 150,
+      "domain": "restricted_unsafe-site-149.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 151,
+      "domain": "education-site-150.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 152,
+      "domain": "news_general-site-151.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 153,
+      "domain": "entertainment_video-site-152.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 154,
+      "domain": "gaming-site-153.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 155,
+      "domain": "social_chat-site-154.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 156,
+      "domain": "restricted_unsafe-site-155.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 157,
+      "domain": "education-site-156.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 158,
+      "domain": "news_general-site-157.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 159,
+      "domain": "entertainment_video-site-158.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 160,
+      "domain": "gaming-site-159.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 161,
+      "domain": "social_chat-site-160.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 162,
+      "domain": "restricted_unsafe-site-161.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 163,
+      "domain": "education-site-162.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 164,
+      "domain": "news_general-site-163.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 165,
+      "domain": "entertainment_video-site-164.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 166,
+      "domain": "gaming-site-165.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 167,
+      "domain": "social_chat-site-166.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 168,
+      "domain": "restricted_unsafe-site-167.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 169,
+      "domain": "education-site-168.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 170,
+      "domain": "news_general-site-169.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 171,
+      "domain": "entertainment_video-site-170.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 172,
+      "domain": "gaming-site-171.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 173,
+      "domain": "social_chat-site-172.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 174,
+      "domain": "restricted_unsafe-site-173.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 175,
+      "domain": "education-site-174.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 176,
+      "domain": "news_general-site-175.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 177,
+      "domain": "entertainment_video-site-176.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 178,
+      "domain": "gaming-site-177.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 179,
+      "domain": "social_chat-site-178.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 180,
+      "domain": "restricted_unsafe-site-179.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 181,
+      "domain": "education-site-180.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 182,
+      "domain": "news_general-site-181.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 183,
+      "domain": "entertainment_video-site-182.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 184,
+      "domain": "gaming-site-183.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 185,
+      "domain": "social_chat-site-184.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 186,
+      "domain": "restricted_unsafe-site-185.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 187,
+      "domain": "education-site-186.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 188,
+      "domain": "news_general-site-187.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 189,
+      "domain": "entertainment_video-site-188.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 190,
+      "domain": "gaming-site-189.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 191,
+      "domain": "social_chat-site-190.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 192,
+      "domain": "restricted_unsafe-site-191.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 193,
+      "domain": "education-site-192.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 194,
+      "domain": "news_general-site-193.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 195,
+      "domain": "entertainment_video-site-194.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 196,
+      "domain": "gaming-site-195.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 197,
+      "domain": "social_chat-site-196.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 198,
+      "domain": "restricted_unsafe-site-197.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 199,
+      "domain": "education-site-198.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 200,
+      "domain": "news_general-site-199.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 201,
+      "domain": "entertainment_video-site-200.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 202,
+      "domain": "gaming-site-201.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 203,
+      "domain": "social_chat-site-202.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 204,
+      "domain": "restricted_unsafe-site-203.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    },
+    {
+      "id": 205,
+      "domain": "education-site-204.example.org",
+      "group": "education",
+      "group_label": "Giáo dục & Học tập",
+      "default_action": "allow"
+    },
+    {
+      "id": 206,
+      "domain": "news_general-site-205.example.org",
+      "group": "news_general",
+      "group_label": "Tin tức & Đời sống",
+      "default_action": "allow"
+    },
+    {
+      "id": 207,
+      "domain": "entertainment_video-site-206.example.org",
+      "group": "entertainment_video",
+      "group_label": "Giải trí & Video",
+      "default_action": "limit"
+    },
+    {
+      "id": 208,
+      "domain": "gaming-site-207.example.org",
+      "group": "gaming",
+      "group_label": "Trò chơi trực tuyến",
+      "default_action": "limit"
+    },
+    {
+      "id": 209,
+      "domain": "social_chat-site-208.example.org",
+      "group": "social_chat",
+      "group_label": "Mạng xã hội & Trò chuyện",
+      "default_action": "limit"
+    },
+    {
+      "id": 210,
+      "domain": "restricted_unsafe-site-209.example.org",
+      "group": "restricted_unsafe",
+      "group_label": "Nội dung không phù hợp lứa tuổi",
+      "default_action": "block"
+    }
+  ]
+}
