@@ -1,9 +1,12 @@
 from fastapi import (
-    FastAPI, Depends, HTTPException, Response, Cookie, Header, Request, 
+    FastAPI, Depends, HTTPException, Response, Cookie, Header, Request, Query,
     WebSocket, WebSocketDisconnect
 )
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 security_bearer = HTTPBearer(auto_error=False)
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from argon2 import PasswordHasher
 
@@ -13,14 +16,23 @@ from models import (
     DeviceCredential, EnrollmentCode, Policy, Audit, ChildRequest, DeviceCommand
 )
 from schemas import ( 
-    ParentCreate, ChildCreate, EventCreate, ParentLogin, EnrollmentCodeResponse,
+    ParentCreate, ChildCreate, EventCreate, EventBatchRequest, EventBatchResponse,
+    EventResponse, PaginatedResponse,
+    ParentLogin, EnrollmentCodeResponse,
     DeviceCreate, DeviceRefreshRequest, EnrollmentCodeRequest, PolicyDetailResponse,
     AuditLogItem, PolicyUpdateRequest, HeartbeatResponse, HeartbeatRequest,
     DeviceCommandCreate, DeviceCommandResponse,
-    ChildRequestCreate, ChildRequestReview, ChildRequestResponse
+    ChildRequestCreate, ChildRequestReview, ChildRequestResponse,
+    ChildReportResponse
 )
+from services.rate_limiter import SlidingWindowRateLimiter
+from services.report_service import DEFAULT_TIMEZONE, build_child_report
+from services.retention_service import DEFAULT_RETENTION_DAYS, purge_expired_activity_data
 
-from datetime import datetime, timezone, timedelta
+import asyncio
+from contextlib import asynccontextmanager
+from datetime import date, datetime, timezone, timedelta
+from typing import Literal
 from argon2.exceptions import VerifyMismatchError
 
 import secrets
@@ -30,7 +42,6 @@ import string
 import json
 import base64
 import os
-import secrets
 
 password_hasher = PasswordHasher()
 MAX_FAILED_ATTEMPTS = 5
@@ -43,12 +54,164 @@ ACCESS_TOKEN_EXPIRE_SECONDS = 15 * 60
 REFRESH_TOKEN_EXPIRE_DAYS = 30
 
 
+RETENTION_PURGE_INTERVAL_SECONDS = 24 * 60 * 60
+
+
+def _run_retention_purge_once():
+    with SessionLocal() as db:
+        purge_expired_activity_data(db, retention_days=DEFAULT_RETENTION_DAYS)
+
+
+async def _daily_retention_loop():
+    while True:
+        await asyncio.sleep(RETENTION_PURGE_INTERVAL_SECONDS)
+        try:
+            _run_retention_purge_once()
+        except Exception:
+            pass
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    try:
+        _run_retention_purge_once()
+    except Exception:
+        pass
+
+    retention_task = asyncio.create_task(_daily_retention_loop())
+    try:
+        yield
+    finally:
+        retention_task.cancel()
+        try:
+            await retention_task
+        except asyncio.CancelledError:
+            pass
+
+
 app = FastAPI(
     title="OGK Server",
-    version="0.1.0"
+    version="0.1.0",
+    lifespan=lifespan,
 )
 
+RATE_LIMIT_MAX_REQUESTS = int(os.environ.get("RATE_LIMIT_MAX_REQUESTS", "120"))
+RATE_LIMIT_WINDOW_SECONDS = int(os.environ.get("RATE_LIMIT_WINDOW_SECONDS", "60"))
+rate_limiter = SlidingWindowRateLimiter(
+    max_requests=RATE_LIMIT_MAX_REQUESTS,
+    window_seconds=RATE_LIMIT_WINDOW_SECONDS,
+)
+
+
+def _resolve_rate_limit_key(request: Request) -> str:
+    """Xác định khóa rate limit theo device_id, parent_id (nếu có) hoặc IP."""
+    auth_header = request.headers.get("authorization", "")
+    if auth_header.lower().startswith("bearer "):
+        token = auth_header[7:].strip()
+        if token:
+            try:
+                device_id = verify_access_token(token)
+                return f"device:{device_id}"
+            except Exception:
+                pass
+
+    session_id = request.cookies.get("session_id")
+    if session_id:
+        token_hash = hash_token(session_id)
+        with SessionLocal() as db:
+            auth_session = db.query(AuthSession.parent_id).filter(
+                AuthSession.session_token_hash == token_hash,
+                AuthSession.revoked_at.is_(None),
+            ).first()
+            if auth_session is not None:
+                return f"parent:{auth_session[0]}"
+
+    client_host = request.client.host if request.client else "unknown"
+    return f"ip:{client_host}"
+
+
+@app.middleware("http")
+async def rate_limit_middleware(request: Request, call_next):
+    if request.url.path in {"/health", "/docs", "/redoc", "/openapi.json"}:
+        return await call_next(request)
+
+    key = _resolve_rate_limit_key(request)
+    allowed, remaining, retry_after = rate_limiter.check(key)
+    if not allowed:
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "Quá nhiều yêu cầu, vui lòng thử lại sau"},
+            headers={
+                "Retry-After": str(retry_after),
+                "X-RateLimit-Limit": str(rate_limiter.max_requests),
+                "X-RateLimit-Remaining": "0",
+            },
+        )
+
+    response = await call_next(request)
+    response.headers["X-RateLimit-Limit"] = str(rate_limiter.max_requests)
+    response.headers["X-RateLimit-Remaining"] = str(remaining)
+    return response
+
 Base.metadata.create_all(bind=engine)
+
+
+def ensure_event_idempotency_schema():
+    """Bổ sung cột client_event_id và unique index (device_id, client_event_id) cho DB cũ."""
+    with engine.begin() as conn:
+        columns = conn.execute(text("PRAGMA table_info(events)")).fetchall()
+        column_names = {row[1] for row in columns}
+        if "client_event_id" not in column_names:
+            conn.execute(text("ALTER TABLE events ADD COLUMN client_event_id VARCHAR(128)"))
+        conn.execute(
+            text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_events_device_client_event "
+                "ON events(device_id, client_event_id)"
+            )
+        )
+
+
+ensure_event_idempotency_schema()
+
+
+def ensure_device_command_purge_schema():
+    """Cập nhật CheckConstraint cho device_commands trên DB SQLite cũ để hỗ trợ lệnh 'purge'."""
+    with engine.begin() as conn:
+        row = conn.execute(
+            text("SELECT sql FROM sqlite_master WHERE type='table' AND name='device_commands'")
+        ).fetchone()
+        if row is None or not row[0] or "'purge'" in row[0]:
+            return
+        conn.execute(text("""
+            CREATE TABLE device_commands_new (
+                id INTEGER NOT NULL PRIMARY KEY,
+                device_id INTEGER NOT NULL,
+                issued_by INTEGER NOT NULL,
+                command_type VARCHAR(30) NOT NULL,
+                payload TEXT NOT NULL,
+                status VARCHAR(20) NOT NULL,
+                created_at DATETIME NOT NULL,
+                delivered_at DATETIME,
+                acked_at DATETIME,
+                CONSTRAINT ck_device_command_type CHECK (command_type IN ('lock', 'unlock', 'add_time', 'purge')),
+                CONSTRAINT ck_device_command_status CHECK (status IN ('pending', 'delivered', 'acked')),
+                FOREIGN KEY(device_id) REFERENCES devices (id),
+                FOREIGN KEY(issued_by) REFERENCES parents (id)
+            )
+        """))
+        conn.execute(text("""
+            INSERT INTO device_commands_new
+                (id, device_id, issued_by, command_type, payload, status, created_at, delivered_at, acked_at)
+            SELECT
+                id, device_id, issued_by, command_type, payload, status, created_at, delivered_at, acked_at
+            FROM device_commands
+        """))
+        conn.execute(text("DROP TABLE device_commands"))
+        conn.execute(text("ALTER TABLE device_commands_new RENAME TO device_commands"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_device_commands_device_id ON device_commands (device_id)"))
+
+
+ensure_device_command_purge_schema()
 
 
 def base64url_encode(data: bytes) -> str:
@@ -574,10 +737,12 @@ def update_child_policy(
 
 @app.get(
     "/children/{child_id}/audits",
-    response_model=list[AuditLogItem]
+    response_model=PaginatedResponse[AuditLogItem]
 )
 def get_child_audits(
     child_id: int,
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
     current_parent: Parent = Depends(get_current_parent),
     db: Session = Depends(get_db)
 ):
@@ -593,23 +758,8 @@ def get_child_audits(
             detail="Không tìm thấy trẻ hoặc bạn không có quyền truy cập"
         )
 
-    # 2. Lấy lịch sử thay đổi Policy
-    audits = db.query(Audit).filter(
-        Audit.target_type == "child_policy",
-        Audit.target_id == str(child_id)
-    ).order_by(
-        Audit.created_at.desc(),
-        Audit.id.desc()
-    ).all()
-
-    # 3. Trả danh sách Audit Log
-    return [
-        AuditLogItem.model_validate(
-            audit,
-            from_attributes=True
-        )
-        for audit in audits
-    ]
+    # 2. Lấy lịch sử thay đổi Policy dùng chung với Child-view
+    return fetch_child_policy_audits(child_id, db, page=page, limit=limit)
 
 @app.post("/auth/login")
 def login(
@@ -825,14 +975,147 @@ def create_event(
             detail="Thiết bị không thuộc quyền quản lý của hồ sơ trẻ này"
         )
 
+    if request.client_event_id is not None:
+        existing = db.query(Event).filter(
+            Event.device_id == device.id,
+            Event.client_event_id == request.client_event_id
+        ).first()
+        if existing is not None:
+            return {
+                "message": "Event already recorded",
+                "event_id": existing.id,
+                "duplicate": True
+            }
+
     event = Event(**request.model_dump())
     db.add(event)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        if request.client_event_id is not None:
+            existing = db.query(Event).filter(
+                Event.device_id == device.id,
+                Event.client_event_id == request.client_event_id
+            ).first()
+            if existing is not None:
+                return {
+                    "message": "Event already recorded",
+                    "event_id": existing.id,
+                    "duplicate": True
+                }
+        raise
     db.refresh(event)
 
     return {
         "message": "Event received",
-        "event_id": event.id
+        "event_id": event.id,
+        "duplicate": False
+    }
+
+
+@app.post("/events/batch", response_model=EventBatchResponse, status_code=201)
+def create_events_batch(
+    request: EventBatchRequest,
+    device: Device = Depends(get_current_device),
+    db: Session = Depends(get_db)
+):
+    # 1. Kiểm tra tất cả event trong lô có đúng device_id đang xác thực không
+    for item in request.events:
+        if item.device_id != device.id:
+            raise HTTPException(
+                status_code=403,
+                detail="Không được phép gửi sự kiện thay cho thiết bị khác"
+            )
+
+    # 2. Kiểm tra quyền gắn với từng child_id xuất hiện trong lô
+    child_ids = {item.child_id for item in request.events}
+    linked_child_ids = {
+        row.child_id
+        for row in db.query(ChildDevice.child_id).filter(
+            ChildDevice.device_id == device.id,
+            ChildDevice.child_id.in_(child_ids)
+        ).all()
+    }
+    if child_ids - linked_child_ids:
+        raise HTTPException(
+            status_code=403,
+            detail="Thiết bị không thuộc quyền quản lý của hồ sơ trẻ này"
+        )
+
+    # 3. Tra cứu các client_event_id đã tồn tại của device này để chống trùng
+    client_ids = [
+        item.client_event_id
+        for item in request.events
+        if item.client_event_id is not None
+    ]
+    existing_map: dict[str, int] = {}
+    if client_ids:
+        existing_rows = db.query(Event.client_event_id, Event.id).filter(
+            Event.device_id == device.id,
+            Event.client_event_id.in_(set(client_ids))
+        ).all()
+        existing_map = {
+            cid: eid for cid, eid in existing_rows if cid is not None
+        }
+
+    # 4. Chèn từng event mới (dùng savepoint để an toàn nếu có request song song trùng)
+    inserted_events: list[Event] = []
+    seen_in_batch: set[str] = set()
+    event_ids: list[int] = []
+    acked_ids: list[str] = []
+    acked_set: set[str] = set()
+    skipped = 0
+
+    def _mark_acked(cid_val: str | None):
+        if cid_val is not None and cid_val not in acked_set:
+            acked_set.add(cid_val)
+            acked_ids.append(cid_val)
+
+    for item in request.events:
+        cid = item.client_event_id
+        if cid is not None:
+            if cid in existing_map:
+                skipped += 1
+                event_ids.append(existing_map[cid])
+                _mark_acked(cid)
+                continue
+            if cid in seen_in_batch:
+                skipped += 1
+                _mark_acked(cid)
+                continue
+
+        try:
+            with db.begin_nested():
+                event = Event(**item.model_dump())
+                db.add(event)
+                db.flush()
+            inserted_events.append(event)
+            event_ids.append(event.id)
+            if cid is not None:
+                seen_in_batch.add(cid)
+                existing_map[cid] = event.id
+                _mark_acked(cid)
+        except IntegrityError:
+            skipped += 1
+            if cid is not None:
+                existing = db.query(Event.id).filter(
+                    Event.device_id == device.id,
+                    Event.client_event_id == cid
+                ).first()
+                if existing is not None:
+                    existing_map[cid] = existing[0]
+                    event_ids.append(existing[0])
+                _mark_acked(cid)
+
+    db.commit()
+
+    return {
+        "received": len(request.events),
+        "inserted": len(inserted_events),
+        "skipped": skipped,
+        "acked_ids": acked_ids,
+        "event_ids": event_ids
     }
 
 
@@ -1569,22 +1852,142 @@ def create_child_request(
     return req
 
 
-@app.get("/devices/requests", response_model=list[ChildRequestResponse])
-def list_device_requests(
+def paginate_query(query, page: int, limit: int, item_schema=None) -> dict:
+    """Chuẩn hóa phân trang (items, total, page, limit, total_pages)."""
+    total = query.count()
+    total_pages = (total + limit - 1) // limit if total > 0 else 0
+    offset = (page - 1) * limit
+    rows = query.offset(offset).limit(limit).all()
+    items = (
+        [item_schema.model_validate(row, from_attributes=True) for row in rows]
+        if item_schema is not None
+        else rows
+    )
+    return {
+        "items": items,
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "total_pages": total_pages,
+    }
+
+
+def fetch_child_policy_audits(
+    child_id: int,
+    db: Session,
+    page: int = 1,
+    limit: int = 20,
+) -> dict:
+    """Lấy lịch sử thay đổi Policy của trẻ (dùng chung cho Parent và Child-view)."""
+    query = db.query(Audit).filter(
+        Audit.target_type == "child_policy",
+        Audit.target_id == str(child_id)
+    ).order_by(
+        Audit.created_at.desc(),
+        Audit.id.desc()
+    )
+    return paginate_query(query, page=page, limit=limit, item_schema=AuditLogItem)
+
+
+@app.get("/children/{child_id}/reports", response_model=ChildReportResponse)
+def get_child_reports_for_parent(
+    child_id: int,
+    period: Literal["day", "week"] = Query(default="day"),
+    target_date: date | None = Query(default=None, alias="date"),
+    tz: str = Query(default=DEFAULT_TIMEZONE, alias="timezone"),
+    current_parent: Parent = Depends(get_current_parent),
+    db: Session = Depends(get_db)
+):
+    child = db.query(Child).filter(
+        Child.id == child_id,
+        Child.parent_id == current_parent.id
+    ).first()
+    if child is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Không tìm thấy trẻ hoặc bạn không có quyền truy cập"
+        )
+
+    try:
+        return build_child_report(
+            db=db,
+            child_id=child_id,
+            period=period,
+            target_date=target_date,
+            tz_name=tz,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/devices/reports", response_model=ChildReportResponse)
+def get_device_reports_for_child(
+    period: Literal["day", "week"] = Query(default="day"),
+    target_date: date | None = Query(default=None, alias="date"),
+    tz: str = Query(default=DEFAULT_TIMEZONE, alias="timezone"),
     device: Device = Depends(get_current_device),
     db: Session = Depends(get_db)
 ):
-    return (
+    child_device = db.query(ChildDevice).filter(
+        ChildDevice.device_id == device.id
+    ).first()
+    if child_device is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Thiết bị chưa được gắn với hồ sơ trẻ nào"
+        )
+
+    try:
+        return build_child_report(
+            db=db,
+            child_id=child_device.child_id,
+            period=period,
+            target_date=target_date,
+            tz_name=tz,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.get("/devices/audits", response_model=PaginatedResponse[AuditLogItem])
+def get_device_audits_for_child(
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
+    device: Device = Depends(get_current_device),
+    db: Session = Depends(get_db)
+):
+    child_device = db.query(ChildDevice).filter(
+        ChildDevice.device_id == device.id
+    ).first()
+    if child_device is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Thiết bị chưa được gắn với hồ sơ trẻ nào"
+        )
+
+    return fetch_child_policy_audits(child_device.child_id, db, page=page, limit=limit)
+
+
+@app.get("/devices/requests", response_model=PaginatedResponse[ChildRequestResponse])
+def list_device_requests(
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
+    device: Device = Depends(get_current_device),
+    db: Session = Depends(get_db)
+):
+    query = (
         db.query(ChildRequest)
         .filter(ChildRequest.device_id == device.id)
         .order_by(ChildRequest.created_at.desc(), ChildRequest.id.desc())
-        .all()
     )
+    return paginate_query(query, page=page, limit=limit, item_schema=ChildRequestResponse)
 
-@app.get("/children/{child_id}/requests", response_model=list[ChildRequestResponse])
+@app.get("/children/{child_id}/requests", response_model=PaginatedResponse[ChildRequestResponse])
 def list_child_requests_for_parent(
     child_id: int,
     status_filter: str | None = None,
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
     current_parent: Parent = Depends(get_current_parent),
     db: Session = Depends(get_db)
 ):
@@ -1599,7 +2002,8 @@ def list_child_requests_for_parent(
     if status_filter is not None:
         query = query.filter(ChildRequest.status == status_filter)
 
-    return query.order_by(ChildRequest.created_at.desc(), ChildRequest.id.desc()).all()
+    query = query.order_by(ChildRequest.created_at.desc(), ChildRequest.id.desc())
+    return paginate_query(query, page=page, limit=limit, item_schema=ChildRequestResponse)
 
 
 @app.post("/requests/{request_id}/review", response_model=ChildRequestResponse)
@@ -1667,4 +2071,129 @@ async def review_child_request(
         )
 
     return req
+
+
+@app.get("/children/{child_id}/events", response_model=PaginatedResponse[EventResponse])
+def list_child_events_for_parent(
+    child_id: int,
+    event_type: str | None = None,
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
+    current_parent: Parent = Depends(get_current_parent),
+    db: Session = Depends(get_db)
+):
+    child = db.query(Child).filter(
+        Child.id == child_id,
+        Child.parent_id == current_parent.id
+    ).first()
+    if child is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy trẻ hoặc bạn không có quyền")
+
+    query = db.query(Event).filter(Event.child_id == child_id)
+    if event_type is not None:
+        query = query.filter(Event.type == event_type)
+
+    query = query.order_by(Event.ts.desc(), Event.id.desc())
+    return paginate_query(query, page=page, limit=limit, item_schema=EventResponse)
+
+
+@app.get("/devices/events", response_model=PaginatedResponse[EventResponse])
+def list_device_events_for_child(
+    event_type: str | None = None,
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
+    device: Device = Depends(get_current_device),
+    db: Session = Depends(get_db)
+):
+    child_device = db.query(ChildDevice).filter(
+        ChildDevice.device_id == device.id
+    ).first()
+    if child_device is None:
+        raise HTTPException(status_code=404, detail="Thiết bị chưa được gắn với hồ sơ trẻ nào")
+
+    query = db.query(Event).filter(Event.child_id == child_device.child_id)
+    if event_type is not None:
+        query = query.filter(Event.type == event_type)
+
+    query = query.order_by(Event.ts.desc(), Event.id.desc())
+    return paginate_query(query, page=page, limit=limit, item_schema=EventResponse)
+
+
+@app.delete("/children/{child_id}/data")
+async def purge_child_data(
+    child_id: int,
+    http_request: Request,
+    current_parent: Parent = Depends(get_current_parent),
+    auth_session: AuthSession = Depends(verify_csrf),
+    db: Session = Depends(get_db)
+):
+    child = db.query(Child).filter(
+        Child.id == child_id,
+        Child.parent_id == current_parent.id
+    ).first()
+    if child is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Không tìm thấy trẻ hoặc bạn không có quyền truy cập"
+        )
+
+    deleted_events = (
+        db.query(Event)
+        .filter(Event.child_id == child_id)
+        .delete(synchronize_session=False)
+    )
+    deleted_requests = (
+        db.query(ChildRequest)
+        .filter(ChildRequest.child_id == child_id)
+        .delete(synchronize_session=False)
+    )
+
+    before_val = json.dumps({
+        "events": deleted_events,
+        "requests": deleted_requests,
+    })
+    after_val = json.dumps({
+        "events": 0,
+        "requests": 0,
+        "deleted_events": deleted_events,
+        "deleted_requests": deleted_requests,
+    })
+
+    db.add(Audit(
+        actor_id=current_parent.id,
+        action="PURGE_CHILD_DATA",
+        target_type="child",
+        target_id=str(child_id),
+        ip_address=http_request.client.host if http_request.client else None,
+        before_value=before_val,
+        after_value=after_val,
+    ))
+    db.commit()
+
+    device_links = db.query(ChildDevice.device_id).filter(
+        ChildDevice.child_id == child_id
+    ).all()
+
+    purge_commands = []
+    for (dev_id,) in device_links:
+        cmd = await push_device_command(
+            db=db,
+            device_id=dev_id,
+            issued_by=current_parent.id,
+            command_type="purge",
+            payload_dict={"child_id": child_id},
+        )
+        purge_commands.append({
+            "device_id": dev_id,
+            "command_id": cmd.id,
+            "status": cmd.status,
+        })
+
+    return {
+        "message": "Đã xóa toàn bộ dữ liệu hoạt động của trẻ và gửi lệnh purge tới thiết bị",
+        "child_id": child_id,
+        "deleted_events": deleted_events,
+        "deleted_requests": deleted_requests,
+        "purge_commands": purge_commands,
+    }
 

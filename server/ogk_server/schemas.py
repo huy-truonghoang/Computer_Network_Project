@@ -1,6 +1,16 @@
 from datetime import datetime
-from typing import Literal
+from typing import Generic, Literal, TypeVar
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+T = TypeVar("T")
+
+
+class PaginatedResponse(BaseModel, Generic[T]):
+    items: list[T]
+    total: int
+    page: int
+    limit: int
+    total_pages: int
 
 
 # 1. Parent
@@ -73,6 +83,33 @@ class EventCreate(BaseModel):
     subject: str = Field(max_length=255)
     duration_sec: int = Field(ge=0)
     policy_id: str | None = None
+    client_event_id: str | None = Field(default=None, min_length=1, max_length=128)
+
+
+class EventBatchRequest(BaseModel):
+    events: list[EventCreate] = Field(min_length=1, max_length=500)
+
+
+class EventBatchResponse(BaseModel):
+    received: int
+    inserted: int
+    skipped: int
+    acked_ids: list[str]
+    event_ids: list[int]
+
+
+class EventResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    ts: datetime
+    device_id: int
+    child_id: int
+    type: str
+    subject: str
+    duration_sec: int
+    policy_id: str | None = None
+    client_event_id: str | None = None
 
 
 # 6. Audit
@@ -137,7 +174,7 @@ class HeartbeatResponse(BaseModel):
 
 # 7. Device Commands (WS + Heartbeat fallback)
 class DeviceCommandCreate(BaseModel):
-    command_type: Literal["lock", "unlock", "add_time"]
+    command_type: Literal["lock", "unlock", "add_time", "purge"]
     minutes: int | None = Field(
         default=None,
         ge=1,
@@ -160,7 +197,7 @@ class DeviceCommandResponse(BaseModel):
     id: int
     device_id: int
     issued_by: int
-    command_type: Literal["lock", "unlock", "add_time"]
+    command_type: Literal["lock", "unlock", "add_time", "purge"]
     payload: str
     status: Literal["pending", "delivered", "acked"]
     created_at: datetime
@@ -207,3 +244,51 @@ class ChildRequestResponse(BaseModel):
     review_note: str | None = None
     created_at: datetime
     reviewed_at: datetime | None = None
+
+
+# 9. Reports (Ngày / Tuần, Top 10, Block / Request)
+class ReportDailyBreakdownItem(BaseModel):
+    date: str
+    total_duration_sec: int
+    event_count: int
+    blocked_count: int
+
+
+class ReportTopUsageItem(BaseModel):
+    subject: str
+    duration_sec: int
+    count: int
+
+
+class ReportTopBlockedItem(BaseModel):
+    type: Literal["blocked_app", "blocked_domain"]
+    subject: str
+    count: int
+
+
+class ReportBlocksSummary(BaseModel):
+    total: int
+    blocked_app: int
+    blocked_domain: int
+    top_blocked: list[ReportTopBlockedItem]
+
+
+class ReportRequestsSummary(BaseModel):
+    total: int
+    pending: int
+    approved: int
+    rejected: int
+
+
+class ChildReportResponse(BaseModel):
+    child_id: int
+    period: Literal["day", "week"]
+    timezone: str
+    start_date: str
+    end_date: str
+    total_duration_sec: int
+    daily_breakdown: list[ReportDailyBreakdownItem]
+    top_apps: list[ReportTopUsageItem]
+    top_domains: list[ReportTopUsageItem]
+    blocks: ReportBlocksSummary
+    requests: ReportRequestsSummary

@@ -220,6 +220,14 @@ class ChildRequest(Base):
 class Event(Base):
     __tablename__ = "events"
 
+    __table_args__ = (
+        UniqueConstraint(
+            "device_id",
+            "client_event_id",
+            name="uq_events_device_client_event"
+        ),
+    )
+
     id: Mapped[int] = mapped_column(primary_key=True)
 
     ts: Mapped[datetime] = mapped_column(
@@ -248,6 +256,10 @@ class Event(Base):
 
     policy_id: Mapped[str | None] = mapped_column(
         String(100), nullable=True
+    )
+
+    client_event_id: Mapped[str | None] = mapped_column(
+        String(128), nullable=True
     )
 class Audit(Base):
     __tablename__ = "audits"
@@ -369,7 +381,7 @@ class DeviceCommand(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "command_type IN ('lock', 'unlock', 'add_time')",
+            "command_type IN ('lock', 'unlock', 'add_time', 'purge')",
             name="ck_device_command_type"
         ),
         CheckConstraint(
