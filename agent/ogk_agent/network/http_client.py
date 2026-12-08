@@ -1,0 +1,44 @@
+import json
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_opener = build_opener(NoRedirect())
+
+def request_json(
+    url: str, # địa chỉ API cần gọi
+    method: str = "GET",
+    payload: dict | None = None, # dữ liệu gửi đi
+    access_token: str | None = None, # thông tin xác thực
+) -> dict:
+    headers = {"Accept": "application/json"}
+    data = None
+    # Khi có dữ liệu gửi đi, chuyển dictionary thành JSON UTF-8.
+    if payload is not None:
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    # Token sẽ được cung cấp sau khi ghép phần đăng ký thiết bị của T05.
+    if access_token is not None:
+        headers["Authorization"] = f"Bearer {access_token}"
+
+    request = Request(
+        url=url,
+        data=data,
+        headers=headers,
+        method=method,
+    )
+    # Gửi HTTP; with tự đóng phản hồi sau khi đọc xong.
+    with _opener.open(request, timeout=5) as response:
+        body = response.read(65537)
+        if len(body) > 65536:
+            raise ValueError("Server response too large")
+        result = json.loads(body.decode("utf-8"))
+
+    if not isinstance(result, dict):
+        raise ValueError("Server response must be a JSON object")
+
+    return result

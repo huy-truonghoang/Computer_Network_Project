@@ -435,3 +435,15 @@ class DeviceCommand(Base):
         DateTime(timezone=True),
         nullable=True
     )
+
+
+class DeviceCommandDelivery(Base):
+    __tablename__ = "device_command_deliveries"
+
+    command_id: Mapped[int] = mapped_column(ForeignKey("device_commands.id"), primary_key=True)
+    key_tag: Mapped[str] = mapped_column(String(64), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    outcome: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    reason: Mapped[str | None] = mapped_column(String(32), nullable=True)

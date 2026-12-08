@@ -6,105 +6,45 @@ tray_demo.py - Tray UI mẫu cho OpenGuard Kids (phần của Nam Bảo), theo I
 - Cửa sổ tkinter hiển thị trạng thái; lỗi kết nối / timeout 3 giây được báo rõ
 
 Cài thư viện:  pip install pywin32 pystray pillow
-Chạy:          python tray_demo.py   (chạy Agent của Huy hoặc fake_service.py trước)
+Chạy từ gốc repo: python -m agent.ogk_agent.tray.tray_demo
 """
-import json
+import logging
 import threading
 import tkinter as tk
-from multiprocessing.connection import Client
 
+from agent.ogk_agent.service.workstation import (
+    configure_locking, is_locking_enabled,
+)
 import pystray
-from PIL import Image, ImageDraw
 
-PIPE_ADDRESS = r"\\.\pipe\ogk_agent"
-TIMEOUT_SEC = 3        # quá 3 giây không trả lời -> timeout
-POLL_SEC = 2           # chu kỳ hỏi Agent
+from agent.ogk_agent.tray.activity import (
+    AgentPoller, CONNECT_ERRORS, make_icon_image, send_command,
+)
+from agent.ogk_agent.tray.tray_ui import block_event_text
+
 UI_REFRESH_MS = 500    # chu kỳ cập nhật giao diện
-
-CONNECT_ERRORS = {
-    "agent_not_running": "Agent chưa chạy (không thấy pipe)",
-    "timeout": f"Agent không trả lời sau {TIMEOUT_SEC} giây",
-    "connection_lost": "Kết nối tới Agent bị ngắt giữa chừng",
-    "connect_error": "Không kết nối được tới Agent",
-    "bad_response": "Phản hồi của Agent không phải JSON hợp lệ",
-}
-
-
-# ---------------------------------------------------------------- IPC client
-def send_command(cmd_type: str):
-    """
-    Gửi {"type": cmd_type}. Trả về (response_dict, None) nếu có phản hồi JSON,
-    hoặc (None, mã_lỗi) nếu lỗi kết nối / timeout (khi đó Agent không trả JSON).
-    """
-    try:
-        conn = Client(PIPE_ADDRESS, family="AF_PIPE")
-    except FileNotFoundError:
-        return None, "agent_not_running"
-    except OSError:
-        return None, "connect_error"
-
-    try:
-        with conn:
-            conn.send_bytes(json.dumps({"type": cmd_type}).encode("utf-8"))
-            if not conn.poll(TIMEOUT_SEC):
-                return None, "timeout"
-            raw = conn.recv_bytes()
-        return json.loads(raw.decode("utf-8")), None
-    except (EOFError, OSError):
-        return None, "connection_lost"
-    except (UnicodeDecodeError, json.JSONDecodeError):
-        return None, "bad_response"
-
-
-class AgentPoller(threading.Thread):
-    """Luồng nền hỏi get_status định kỳ, giữ kết quả mới nhất cho giao diện đọc."""
-
-    def __init__(self) -> None:
-        super().__init__(daemon=True)
-        self._lock = threading.Lock()
-        self._latest = (None, "agent_not_running")
-        self._stop_event = threading.Event()
-
-    def run(self) -> None:
-        while not self._stop_event.is_set():
-            result = send_command("get_status")
-            with self._lock:
-                self._latest = result
-            self._stop_event.wait(POLL_SEC)
-
-    def latest(self):
-        with self._lock:
-            return self._latest
-
-    def stop(self) -> None:
-        self._stop_event.set()
-
-
-# ---------------------------------------------------------------- Icon
-def make_icon_image(color: str = "#2e8b57") -> Image.Image:
-    img = Image.new("RGB", (64, 64), "white")
-    draw = ImageDraw.Draw(img)
-    draw.ellipse((6, 6, 58, 58), fill=color)
-    draw.text((24, 22), "OG", fill="white")
-    return img
 
 
 # ---------------------------------------------------------------- App
 class TrayApp:
     def __init__(self) -> None:
-        self.poller = AgentPoller()
-
+        self._icon_ready = threading.Event()
+        self._icon_failed = threading.Event()
+        self.poller = AgentPoller(self._icon_ready)
+        self.last_warning_id:str|None= None
         self.root = tk.Tk()
         self.root.title("OpenGuard Kids")
-        self.root.geometry("360x190")
+        self.root.geometry("440x380")
         self.root.resizable(False, False)
         # bấm X chỉ ẩn cửa sổ, icon vẫn còn ở khay (NT1: luôn hiển thị)
         self.root.protocol("WM_DELETE_WINDOW", self.root.withdraw)
 
         self.title_label = tk.Label(self.root, text="...", font=("Segoe UI", 16, "bold"))
         self.title_label.pack(pady=(20, 8))
-        self.detail_label = tk.Label(self.root, text="", font=("Segoe UI", 10), justify="left")
+        self.detail_label = tk.Label(self.root, text="", font=("Segoe UI", 10), justify="left", wraplength=420)
         self.detail_label.pack()
+        self.warning_label=tk.Label(self.root, text="", fg="#b22222",  font=("Segoe UI", 10, "bold"),)
+        self.warning_label.pack(pady=(10,0))
 
         menu = pystray.Menu(
             pystray.MenuItem("Mở", self.on_open, default=True),
@@ -123,6 +63,7 @@ class TrayApp:
         threading.Thread(target=worker, daemon=True).start()
 
     def on_quit(self, icon=None, item=None) -> None:
+        self._icon_ready.clear()
         self.poller.stop()
         self.icon.stop()
         self.root.after(0, self.root.destroy)
@@ -133,22 +74,63 @@ class TrayApp:
 
     # ---- thông báo khi khởi động (NT1)
     def _setup(self, icon) -> None:
-        icon.visible = True
+        self._icon_ready.clear()
+        try:
+            icon.visible = True
+            if not icon.visible:
+                raise RuntimeError("Tray icon did not become visible")
+        except Exception:
+            logging.exception("Could not show Tray icon; stopping Tray")
+            self._icon_failed.set()
+            self.poller.stop()
+            return
+
+        # Chỉ phát tín hiệu sau khi thư viện đã bật icon thành công.
+        self._icon_ready.set()
         try:
             icon.notify(
                 "Ứng dụng đang hỗ trợ bạn quản lý thời gian dùng máy.",
                 "OpenGuard Kids đang chạy",
             )
         except Exception:
-            pass  # một số máy tắt thông báo, bỏ qua
-
+            # Thông báo có thể bị Windows tắt; icon vẫn đang hiển thị.
+            logging.warning("Could not display startup notification", exc_info=True)
+    def show_warning(self, warning: dict[str, object], remaining:float, )->None:
+        warning_id=warning.get("id")
+        minutes=warning.get("minutes")
+        # ID là chuỗi; số phút Agent gửi là số nguyên (10, 5 hoặc 1).
+        if not isinstance(warning_id, str) or not isinstance(minutes, int):
+            return
+        #cảnh báo này đã dược xử lý ở lần request trước
+        if warning_id == self.last_warning_id:
+            return
+        self.last_warning_id=warning_id
+        #không phát thông báo sắp hết giờ khi quota đã hết
+        if remaining <=0:
+            return
+        self.warning_label.config(text=f"Đã cảnh báo mốc {minutes} phút.")
+        try:
+           # Dùng thời gian hiện tại vì Tray có thể nhận cảnh báo hơi muộn.
+           self.icon.notify(
+                f"Còn khoảng {remaining:.0f} giây. Hãy lưu công việc của bạn.",
+                "OpenGuard Kids — sắp hết thời gian",
+           )
+        except Exception as exc:
+             # Giữ giao diện tiếp tục chạy nếu không gửi được thông báo.
+            print(f"[Tray] Không hiển thị được thông báo: {exc}")
     # ---- cập nhật giao diện từ kết quả mới nhất của luồng nền
     def refresh(self) -> None:
+        # Xử lý đóng cửa sổ ở luồng Tk khi callback tạo icon thất bại.
+        if self._icon_failed.is_set():
+            self.on_quit()
+            return
         response, err = self.poller.latest()
 
-        if err is not None:                       # lỗi kết nối / timeout
+        # Có thể chưa nhận được phản hồi; phải kiểm tra trước khi gọi .get().
+        if err is not None or response is None:
+            code = err or "bad_response"
             self.title_label.config(text="Chưa kết nối", fg="#b22222")
-            self.detail_label.config(text=CONNECT_ERRORS.get(err, err))
+            self.detail_label.config(text=CONNECT_ERRORS.get(code, code))
             self.icon.title = "OpenGuard Kids - mất kết nối Agent"
         elif not response.get("ok"):              # Agent trả lỗi (vd unknown_command)
             code = (response.get("error") or {}).get("code", "unknown")
@@ -160,23 +142,69 @@ class TrayApp:
             state = data.get("agent_state", "?")
             policy = data.get("policy_version")
             dns = data.get("dns_state", "?")
+            used= data.get("used_seconds", 0.0)
+            remaining=data.get("remaining_seconds", 0.0)
             self.title_label.config(text=f"Agent: {state}", fg="black")
+            # Tray đọc trạng thái đã được Agent tính và gửi qua IPC.
+            time_state = data.get("time_state", "active")
+            grace_remaining = data.get("grace_remaining_seconds", 0.0)
+            blocked_reason = data.get("blocked_reason")
+            is_idle =data.get("is_idle", False )
+            is_locked=data.get("is_locked", False)
+            if time_state == "grace":
+                time_text = f"Cho thêm: {grace_remaining:.1f} giây"
+            elif time_state == "blocked":
+                # Cùng trạng thái cần khóa nhưng có thể khác nguyên nhân.
+                if blocked_reason == "outside_schedule":
+                    time_text = "Ngoài lịch cho phép — cần khóa phiên"
+                elif blocked_reason == "emergency_lock":
+                    time_text = "Khóa khẩn theo lệnh phụ huynh"
+                else:
+                    time_text = "Hết ân hạn — cần khóa phiên"
+            elif is_locked:
+                time_text= "Đang tạm dừng tính giờ - phiên đang khóa"
+            elif is_idle:
+                time_text = "Tạm dừng tính giờ - Không có hoạt động trên màn hình"
+            else:
+                time_text = "Đang dùng quota"
+            if not is_locking_enabled():
+                time_text += "\nChế độ thử — không khóa màn hình"
+            event_text = block_event_text(data)
+            if event_text:
+                time_text += "\n" + event_text
             self.detail_label.config(
                 text=(
                     f"Policy version: {policy if policy is not None else 'chưa có'}\n"
-                    f"DNS proxy: {dns}"
+                    f"DNS proxy: {dns}\n"
+                    f"Đã dùng: {used:.1f} giây\n"
+                    f"Còn lại: {remaining:.1f} giây\n"
+                    f"{time_text}"
                 )
             )
             self.icon.title = f"OpenGuard Kids - Agent {state}"
+            warning = data.get("warning") or{}
+            self.show_warning(warning, remaining)
 
         self.root.after(UI_REFRESH_MS, self.refresh)
 
     def run(self) -> None:
-        self.poller.start()
-        self.icon.run_detached(setup=self._setup)   # icon chạy thread riêng
-        self.refresh()
-        self.root.mainloop()                        # Tk chạy ở thread chính
+        try:
+            self.poller.start()
+            self.icon.run_detached(setup=self._setup)
+            self.refresh()
+            self.root.mainloop()
+        finally:
+            # Kể cả lỗi khởi động, không tiếp tục gửi báo cáo sau khi đóng UI.
+            self._icon_ready.clear()
+            self.poller.stop()
+            self.icon.stop()
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description="OpenGuard Tray prototype")
+    parser.add_argument("--allow-workstation-lock", action="store_true",
+                        help="Enable REAL desktop locking; default is simulation")
+    options = parser.parse_args()
+    configure_locking(options.allow_workstation_lock)
     TrayApp().run()

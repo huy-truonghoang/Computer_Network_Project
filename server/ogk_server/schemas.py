@@ -1,6 +1,8 @@
 from datetime import datetime
 from typing import Generic, Literal, TypeVar
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from contracts.app_rules import parse_app_rules
+from contracts.dns_rules import parse_dns_rules
 
 T = TypeVar("T")
 
@@ -132,6 +134,37 @@ class DailyQuota(BaseModel):
     weekday: int = Field(ge=0, le=1440, description="Hạn mức ngày thường (phút)")
     weekend: int = Field(ge=0, le=1440, description="Hạn mức cuối tuần (phút)")
 
+class AppRuleModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    rule_id: str = Field(min_length=1, max_length=128)
+    sha256: str | None = None
+    process_name: str | None = None
+    set_by: str = Field(min_length=1, max_length=128)
+
+    @model_validator(mode="after")
+    def validate_rule(self):
+        parse_app_rules([self.model_dump()])
+        return self
+
+
+class DomainRuleModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    domain: str
+    rule_id: str
+    set_by: str
+
+
+class DnsRulesModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    whitelist: list[DomainRuleModel] = Field(default_factory=list, max_length=256)
+    blacklist: list[DomainRuleModel] = Field(default_factory=list, max_length=256)
+
+    @model_validator(mode="after")
+    def validate_rules(self):
+        parse_dns_rules(self.model_dump())
+        return self
+
+
 class PolicyContent(BaseModel):
     daily_quota_minutes: DailyQuota
     # schedule gồm 7 phần tử (Thứ 2 -> Chủ nhật), mỗi phần tử là mảng 48 số (0 hoặc 1)
@@ -139,6 +172,13 @@ class PolicyContent(BaseModel):
         description="Lịch 7 ngày x 48 khung giờ (0 hoặc 1)"
     )
     grace_period_sec: int = Field(default=60, ge=0, le=300)
+    app_rules: list[AppRuleModel] = Field(default_factory=list, max_length=256)
+    dns_rules: DnsRulesModel = Field(default_factory=DnsRulesModel)
+
+    @model_validator(mode="after")
+    def validate_app_rules(self):
+        parse_app_rules([rule.model_dump() for rule in self.app_rules])
+        return self
 
 class PolicyUpdateRequest(BaseModel):
     content: PolicyContent

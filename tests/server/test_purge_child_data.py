@@ -11,6 +11,8 @@ SERVER_DIR = Path(__file__).resolve().parents[2] / "server" / "ogk_server"
 sys.path.insert(0, str(SERVER_DIR))
 
 os.environ.setdefault("DEVICE_JWT_SECRET", "test-device-jwt-secret-for-purge")
+# Lệnh thiết bị được ký HMAC theo contracts/command_protocol (T07) -> cần master key 32 byte hex
+os.environ.setdefault("COMMAND_HMAC_MASTER_KEY", "11" * 32)
 
 from database import Base, SessionLocal, engine  # noqa: E402
 from main import app, create_access_token, hash_token  # noqa: E402

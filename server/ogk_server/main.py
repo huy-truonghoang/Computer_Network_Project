@@ -10,6 +10,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from argon2 import PasswordHasher
 
+from command_delivery import (
+    claim_due_commands, command_master, derive_command_key, queue_command, record_command_result,
+)
 from database import Base, engine, SessionLocal
 from models import (
     Parent, Child, Event, AuthSession, Device, ChildDevice, ParentConsent, 
@@ -494,7 +497,7 @@ def health():
 
 @app.get(
     "/children/{child_id}/policy",
-    response_model=PolicyDetailResponse
+    response_model=PolicyDetailResponse, response_model_exclude_unset=True
 )
 def get_child_policy(
     child_id: int,
@@ -625,7 +628,7 @@ def verify_child_policy(
 
 @app.put(
     "/children/{child_id}/policy",
-    response_model=PolicyDetailResponse
+    response_model=PolicyDetailResponse, response_model_exclude_unset=True
 )
 def update_child_policy(
     child_id: int,
@@ -689,6 +692,11 @@ def update_child_policy(
 
         # 6. Chuẩn hóa nội dung mới
         new_content_dict = request.content.model_dump()
+        for rule in new_content_dict["app_rules"]:
+            rule["set_by"] = f"parent:{current_parent.id}"
+        for entries in new_content_dict["dns_rules"].values():
+            for rule in entries:
+                rule["set_by"] = f"parent:{current_parent.id}"
 
         new_content = canonicalize_json(new_content_dict)
 
@@ -1212,8 +1220,15 @@ def create_enrollment_code(
 @app.post("/devices/enroll", status_code=201)
 def enroll_device(
     request: DeviceCreate,
+    http_request: Request,
+    response: Response,
     db: Session = Depends(get_db)
 ):
+    master = command_master()
+    if master is not None and http_request.url.scheme != "https":
+        if (http_request.client is None or http_request.client.host not in ("127.0.0.1", "::1")
+                or http_request.url.hostname not in ("127.0.0.1", "::1")):
+            raise HTTPException(403, "Command key enrollment requires HTTPS outside loopback")
     now = datetime.now(timezone.utc)
 
     # 1. Tìm Enrollment Code bằng hash
@@ -1364,7 +1379,7 @@ def enroll_device(
         # 10. Commit tất cả trong một transaction
         db.commit()
 
-        return {
+        enrollment_response = {
             "message": "Ghép thiết bị thành công",
 
             "device_id": device.id,
@@ -1385,6 +1400,10 @@ def enroll_device(
 
             "device_secret": device_secret
         }
+        if master is not None:
+            enrollment_response["command_key"] = derive_command_key(master, device.id, device_secret_hash).hex()
+        response.headers["Cache-Control"] = "no-store"
+        return enrollment_response
 
     except HTTPException:
         db.rollback()
@@ -1495,25 +1514,7 @@ def device_heartbeat(
         # Nếu trẻ đã có policy thì lấy version hiện tại, chưa có thì báo 1 để Agent chủ động tải về
         latest_version = policy.version if policy is not None else 1
 
-    pending_cmds = (
-        db.query(DeviceCommand)
-        .filter(
-            DeviceCommand.device_id == device.id,
-            DeviceCommand.status == "pending"
-        )
-        .order_by(DeviceCommand.id.asc())
-        .all()
-    )
-    commands_out = []
-    for cmd in pending_cmds:
-        commands_out.append({
-            "command_id": cmd.id,
-            "command_type": cmd.command_type,
-            "payload": json.loads(cmd.payload or "{}"),
-            "created_at": cmd.created_at.isoformat()
-        })
-        cmd.status = "delivered"
-        cmd.delivered_at = now
+    commands_out = claim_due_commands(db, device.id, now)
     db.commit()
 
     return {
@@ -1523,7 +1524,7 @@ def device_heartbeat(
         "pending_commands": commands_out
     }
 
-@app.get("/devices/policy", response_model=PolicyDetailResponse)
+@app.get("/devices/policy", response_model=PolicyDetailResponse, response_model_exclude_unset=True)
 def get_device_policy(
     device: Device = Depends(get_current_device),
     db: Session = Depends(get_db)
@@ -1673,6 +1674,17 @@ def authenticate_device_ws(websocket: WebSocket) -> int | None:
     return device_id
 
 
+async def dispatch_device_commands(device_id: int) -> None:
+    if device_id not in ws_manager.active_devices:
+        return
+    with SessionLocal() as db:
+        messages = claim_due_commands(db, device_id, datetime.now(timezone.utc))
+        db.commit()
+    for message in messages:
+        if not await ws_manager.send_to_device(device_id, message):
+            break
+
+
 @app.websocket("/ws/device")
 async def device_websocket(websocket: WebSocket):
     device_id = authenticate_device_ws(websocket)
@@ -1682,39 +1694,20 @@ async def device_websocket(websocket: WebSocket):
 
     await ws_manager.connect(device_id, websocket)
 
-    # 1. Đẩy ngay các lệnh đang pending (nếu phụ huynh gửi lúc thiết bị offline)
-    now = datetime.now(timezone.utc)
-    with SessionLocal() as db:
-        pending_cmds = (
-            db.query(DeviceCommand)
-            .filter(
-                DeviceCommand.device_id == device_id,
-                DeviceCommand.status == "pending"
-            )
-            .order_by(DeviceCommand.id.asc())
-            .all()
-        )
-        for cmd in pending_cmds:
-            sent = await ws_manager.send_to_device(device_id, {
-                "type": "command",
-                "command_id": cmd.id,
-                "command_type": cmd.command_type,
-                "payload": json.loads(cmd.payload or "{}"),
-                "created_at": cmd.created_at.isoformat()
-            })
-            if sent:
-                cmd.status = "delivered"
-                cmd.delivered_at = now
-        db.commit()
-
-    # 2. Lắng nghe ping / ack từ thiết bị
     try:
-        while True:
-            raw = await websocket.receive_text()
+        while ws_manager.active_devices.get(device_id) is websocket:
+            await dispatch_device_commands(device_id)
+            try:
+                raw = await asyncio.wait_for(websocket.receive_text(), timeout=1.0)
+            except TimeoutError:
+                continue
             try:
                 msg = json.loads(raw)
             except json.JSONDecodeError:
                 await websocket.send_json({"type": "error", "detail": "Invalid JSON"})
+                continue
+            if not isinstance(msg, dict):
+                await websocket.send_json({"type": "error", "detail": "Expected a JSON object"})
                 continue
 
             msg_type = msg.get("type")
@@ -1725,22 +1718,26 @@ async def device_websocket(websocket: WebSocket):
                     "server_time": datetime.now(timezone.utc).isoformat()
                 })
 
-            elif msg_type == "ack":
-                cmd_id = msg.get("command_id")
-                if isinstance(cmd_id, int):
+            elif msg_type in ("ack", "nack"):
+                try:
                     with SessionLocal() as db:
-                        cmd = db.query(DeviceCommand).filter(
-                            DeviceCommand.id == cmd_id,
-                            DeviceCommand.device_id == device_id
-                        ).first()
-                        if cmd is not None and cmd.status != "acked":
-                            cmd.status = "acked"
-                            cmd.acked_at = datetime.now(timezone.utc)
-                            db.commit()
-                    await websocket.send_json({"type": "ack_ok", "command_id": cmd_id})
+                        confirmation = record_command_result(db, device_id, msg)
+                except HTTPException as error:
+                    confirmation = {"type": "error", "detail": error.detail}
+                await websocket.send_json(confirmation)
 
     except WebSocketDisconnect:
+        pass
+    finally:
         ws_manager.disconnect(device_id, websocket)
+
+
+@app.post("/devices/commands/result")
+def report_device_command_result(
+    result: dict, device: Device = Depends(get_current_device), db: Session = Depends(get_db),
+):
+    return record_command_result(db, device.id, result)
+
 
 async def push_device_command(
     db: Session,
@@ -1749,31 +1746,10 @@ async def push_device_command(
     command_type: str,
     payload_dict: dict
 ) -> DeviceCommand:
-    cmd = DeviceCommand(
-        device_id=device_id,
-        issued_by=issued_by,
-        command_type=command_type,
-        payload=json.dumps(payload_dict, ensure_ascii=False),
-        status="pending"
-    )
-    db.add(cmd)
+    cmd = queue_command(db, device_id, issued_by, command_type, payload_dict)
     db.commit()
+    await dispatch_device_commands(device_id)
     db.refresh(cmd)
-
-    # Nếu thiết bị đang online qua WebSocket -> đẩy ngay lập tức
-    sent = await ws_manager.send_to_device(device_id, {
-        "type": "command",
-        "command_id": cmd.id,
-        "command_type": cmd.command_type,
-        "payload": payload_dict,
-        "created_at": cmd.created_at.isoformat()
-    })
-    if sent:
-        cmd.status = "delivered"
-        cmd.delivered_at = datetime.now(timezone.utc)
-        db.commit()
-        db.refresh(cmd)
-
     return cmd
 
 @app.post("/devices/{device_id}/commands", response_model=DeviceCommandResponse)
@@ -2057,11 +2033,8 @@ async def review_child_request(
         before_value=before_val,
         after_value=after_val
     ))
-    db.commit()
-    db.refresh(req)
-
     # Nếu duyệt xin thêm giờ -> đẩy ngay lệnh add_time xuống thiết bị qua WebSocket
-    if req.status == "approved" and req.request_type == "extra_time":
+    if granted_minutes is not None:
         await push_device_command(
             db=db,
             device_id=req.device_id,
@@ -2069,6 +2042,9 @@ async def review_child_request(
             command_type="add_time",
             payload_dict={"minutes": granted_minutes, "request_id": req.id}
         )
+    else:
+        db.commit()
+    db.refresh(req)
 
     return req
 
@@ -2176,13 +2152,26 @@ async def purge_child_data(
 
     purge_commands = []
     for (dev_id,) in device_links:
-        cmd = await push_device_command(
-            db=db,
-            device_id=dev_id,
-            issued_by=current_parent.id,
-            command_type="purge",
-            payload_dict={"child_id": child_id},
-        )
+        # Lệnh được ký HMAC qua command_delivery (T07). Dữ liệu server đã xóa xong ở trên,
+        # nên nếu thiết bị chưa có credential / server chưa cấu hình COMMAND_HMAC_MASTER_KEY
+        # thì chỉ báo trạng thái "unavailable" cho thiết bị đó thay vì làm hỏng cả request.
+        try:
+            cmd = await push_device_command(
+                db=db,
+                device_id=dev_id,
+                issued_by=current_parent.id,
+                command_type="purge",
+                payload_dict={"child_id": child_id},
+            )
+        except HTTPException as error:
+            db.rollback()
+            purge_commands.append({
+                "device_id": dev_id,
+                "command_id": None,
+                "status": "unavailable",
+                "detail": error.detail,
+            })
+            continue
         purge_commands.append({
             "device_id": dev_id,
             "command_id": cmd.id,

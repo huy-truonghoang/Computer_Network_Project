@@ -1,0 +1,1280 @@
+{
+  "version": "w2-w3-repo-1.0",
+  "total_items": 210,
+  "categories": [
+    "giao_duc",
+    "giai_tri",
+    "mang_xa_hoi",
+    "tro_choi",
+    "khong_phu_hop",
+    "chua_phan_loai",
+    "doh_endpoint"
+  ],
+  "nt6_permanent_allow": [
+    "Cổng thông tin trường học (*.edu.vn)",
+    "Tổng đài quốc gia bảo vệ trẻ em 111",
+    "Dịch vụ cứu hộ khẩn cấp"
+  ],
+  "items": [
+    {
+      "domain": "portal-truonghoc-01.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "portal-truonghoc-02.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "portal-truonghoc-03.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "portal-truonghoc-04.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "portal-truonghoc-05.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "portal-truonghoc-06.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "portal-truonghoc-07.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "portal-truonghoc-08.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "portal-truonghoc-09.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "portal-truonghoc-10.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "thuvien-so-11.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "thuvien-so-12.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "thuvien-so-13.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "thuvien-so-14.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "thuvien-so-15.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "hoctructuyen-16.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "hoctructuyen-17.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "hoctructuyen-18.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "hoctructuyen-19.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "hoctructuyen-20.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "hoctap-morong-01.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-02.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-03.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-04.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-05.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-06.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-07.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-08.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-09.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-10.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-11.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-12.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-13.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-14.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-15.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-16.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-17.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-18.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-19.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-20.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-21.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-22.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-23.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-24.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-25.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-26.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-27.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-28.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-29.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-30.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-31.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-32.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-33.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-34.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-35.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-36.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-37.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-38.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-39.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-40.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-41.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-42.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-43.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-44.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-45.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-46.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-47.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-48.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-49.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoctap-morong-50.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-01.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-02.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-03.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-04.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-05.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-06.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-07.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-08.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-09.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-10.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-11.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-12.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-13.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-14.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-15.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-16.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-17.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-18.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-19.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-20.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-21.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-22.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-23.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-24.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-25.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-26.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-27.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-28.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-29.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-30.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-31.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-32.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-33.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-34.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-35.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-36.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-37.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-38.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-39.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "thieunhi-video-40.example.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-01.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-02.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-03.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-04.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-05.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-06.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-07.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-08.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-09.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-10.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-11.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-12.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-13.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-14.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-15.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-16.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-17.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-18.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-19.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-20.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-21.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-22.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-23.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-24.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-25.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-26.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-27.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-28.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-29.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mangxahoi-demo-30.example.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-01.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-02.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-03.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-04.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-05.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-06.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-07.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-08.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-09.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-10.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-11.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-12.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-13.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-14.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-15.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-16.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-17.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-18.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-19.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-20.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-21.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-22.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-23.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-24.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-25.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-26.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-27.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-28.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-29.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "trochoi-demo-30.example.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-01.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-02.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-03.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-04.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-05.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-06.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-07.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-08.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-09.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-10.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-11.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-12.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-13.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-14.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-15.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-01.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-02.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-03.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-04.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-05.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-06.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-07.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-08.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-09.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-10.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-11.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-12.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-13.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-14.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-15.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-16.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-17.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-18.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-19.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chuaphanloai-20.example.info",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "dns.google",
+      "category": "doh_endpoint",
+      "default_action_6_11": "block_doh",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "cloudflare-dns.com",
+      "category": "doh_endpoint",
+      "default_action_6_11": "block_doh",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "dns.quad9.net",
+      "category": "doh_endpoint",
+      "default_action_6_11": "block_doh",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "doh.opendns.com",
+      "category": "doh_endpoint",
+      "default_action_6_11": "block_doh",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "dns.adguard-dns.com",
+      "category": "doh_endpoint",
+      "default_action_6_11": "block_doh",
+      "nt6_exempt": false
+    }
+  ]
+}
