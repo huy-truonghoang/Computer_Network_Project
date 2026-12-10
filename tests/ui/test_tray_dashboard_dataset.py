@@ -4,11 +4,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-<<<<<<< HEAD
 REPO_ROOT = Path(__file__).resolve().parents[2]
-=======
-REPO_ROOT = Path(__file__).resolve().parents[1]
->>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
 sys.path.insert(0, str(REPO_ROOT / "server" / "ogk_server" / "dashboard"))
 
 from dashboard_app import DATASET, STATE, TEST_DOMAINS, app, evaluate_domain  # noqa: E402

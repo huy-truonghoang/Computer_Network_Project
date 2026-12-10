@@ -18,11 +18,7 @@ app = FastAPI(title="OpenGuard Kids - Dashboard & Dataset (Tuần 2 & Tuần 3)"
 # Tự động dò đường dẫn templates & data dù chạy từ repo gốc hay thư mục dashboard
 HERE = Path(__file__).resolve().parent
 SERVER_DIR = HERE.parent
-<<<<<<< HEAD
 REPO_ROOT = SERVER_DIR.parent.parent
-=======
-REPO_ROOT = SERVER_DIR.parent
->>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
 
 TEMPLATES_DIR = SERVER_DIR / "templates"
 CLASSIFICATION_FILE = REPO_ROOT / "data" / "classification" / "domains_classification.json"
