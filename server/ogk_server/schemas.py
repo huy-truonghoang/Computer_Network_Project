@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Generic, Literal, TypeVar
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 from contracts.app_rules import parse_app_rules
 from contracts.dns_rules import parse_dns_rules
 
@@ -86,7 +86,12 @@ class EventCreate(BaseModel):
     duration_sec: int = Field(ge=0)
     policy_id: str | None = None
     client_event_id: str | None = Field(default=None, min_length=1, max_length=128)
-
+    @field_validator("ts")
+    @classmethod
+    def normalize_ts_to_utc(cls, value: datetime) -> datetime:
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
 
 class EventBatchRequest(BaseModel):
     events: list[EventCreate] = Field(min_length=1, max_length=500)
