@@ -1,5 +1,5 @@
 from __future__ import annotations
-
+from w4_report_sync import T12ReportWindow
 import json
 import logging
 import threading
