@@ -129,3 +129,9 @@ def make_icon_image(color: str = "#2e8b57") -> Image.Image:
     draw.ellipse((6, 6, 58, 58), fill=color)
     draw.text((24, 22), "OG", fill="white")
     return img
+
+def block_event_text(data: dict) -> str:
+    event = data.get("last_block_event")
+    if isinstance(event, dict) and event.get("reason"):
+        return f"Sự kiện: {event['reason']}"
+    return ""
