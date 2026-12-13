@@ -25,12 +25,12 @@ CONNECT_ERRORS = {
 
 
 # ---------------------------------------------------------------- IPC client
-def send_command(cmd_type: str, *, icon_ready: bool = False):
+def send_command(cmd_type: str, *, icon_ready: bool = False, payload: dict | None = None):
     """
     Gửi {"type": cmd_type}. Trả về (response_dict, None) nếu có phản hồi JSON,
     hoặc (None, mã_lỗi) nếu lỗi kết nối / timeout (khi đó Agent không trả JSON).
     """
-    request:dict[str, object]={"type":cmd_type}
+    request:dict[str, object]={**(payload or {}), "type":cmd_type}
     if cmd_type =="get_status":
         # Chỉ báo hoạt động sau khi callback tạo icon xác nhận sẵn sàng.
         if icon_ready is not True:
@@ -53,7 +53,7 @@ def send_command(cmd_type: str, *, icon_ready: bool = False):
     try:
         with conn:
             conn.send_bytes(json.dumps(request).encode("utf-8"))
-            if not conn.poll(TIMEOUT_SEC):
+            if not conn.poll(16 if cmd_type == "get_report" else TIMEOUT_SEC):
                 return None, "timeout"
             raw = conn.recv_bytes(65536)
         return json.loads(raw.decode("utf-8")), None

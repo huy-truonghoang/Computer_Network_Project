@@ -95,6 +95,7 @@ class EventCreate(BaseModel):
 
 class EventBatchRequest(BaseModel):
     events: list[EventCreate] = Field(min_length=1, max_length=500)
+    purge_epoch: int = Field(default=0, strict=True, ge=0, le=2**63 - 1)
 
 
 class EventBatchResponse(BaseModel):
@@ -103,6 +104,7 @@ class EventBatchResponse(BaseModel):
     skipped: int
     acked_ids: list[str]
     event_ids: list[int]
+    purge_epoch: int = Field(default=0, strict=True, ge=0, le=2**63 - 1)
 
 
 class EventResponse(BaseModel):
@@ -210,12 +212,17 @@ class HeartbeatRequest(BaseModel):
     status: Literal["online", "locked", "idle"]
     quota_used_sec: int = Field(ge=0)
     policy_version: int = Field(ge=0)
+    purge_child_id: int | None = Field(default=None, strict=True, gt=0, le=2**63 - 1)
+    purge_epoch: int = Field(default=0, strict=True, ge=0, le=2**63 - 1)
 
 class HeartbeatResponse(BaseModel):
     server_time: datetime
     latest_policy_version: int
     needs_policy_update: bool
     pending_commands: list[dict] = []
+    purge_child_id: int | None = None
+    purge_epoch: int = 0
+    purge_acked_epoch: int = 0
 
 # 7. Device Commands (WS + Heartbeat fallback)
 class DeviceCommandCreate(BaseModel):

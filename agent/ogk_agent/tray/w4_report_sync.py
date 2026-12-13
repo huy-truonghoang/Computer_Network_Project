@@ -1,138 +1,51 @@
 from __future__ import annotations
 
-import json
 import tkinter as tk
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from tkinter import messagebox, ttk
-from urllib.error import URLError
-from urllib.request import urlopen
 
-BASE_DIR = Path(__file__).resolve().parent
-SERVER_URL = "http://127.0.0.1:8001"
+from agent.ogk_agent.tray.activity import send_command
 
 
-def _load_w2_domain_sample() -> list[dict]:
-    """Đọc mẫu phân loại domain từ W2 nếu có trong thư mục."""
-    path = BASE_DIR / "data" / "domains_classification.json"
-    if not path.exists():
-        return []
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        return []
-
-    items: list[dict] = []
-    if isinstance(raw, dict):
-        for cat, domains in list(raw.items())[:4]:
-            if isinstance(domains, list) and domains:
-                items.append(
-                    {
-                        "name": str(domains[0]),
-                        "kind": f"domain ({cat})",
-                        "minutes": 10 if str(cat).lower() in ("edu", "giáo dục", "education") else 0,
-                        "blocked": str(cat).lower() not in ("edu", "giáo dục", "education"),
-                    }
-                )
-    elif isinstance(raw, list):
-        for row in raw[:4]:
-            if isinstance(row, dict) and row.get("domain"):
-                cat = str(row.get("category") or "general")
-                items.append(
-                    {
-                        "name": str(row["domain"]),
-                        "kind": f"domain ({cat})",
-                        "minutes": 10 if "edu" in cat.lower() else 0,
-                        "blocked": bool(row.get("blocked", False)),
-                    }
-                )
-    return items
+def request_rows(rows: list[dict]) -> list[dict]:
+    return [{
+        **row,
+        "kind": "time_extension" if row.get("request_type") == "extra_time" else "unblock",
+        "minutes": row.get("requested_minutes"),
+        "subject": row.get("target") or "Quota",
+        "note": row.get("reason"),
+        "parent_reply": row.get("review_note"),
+    } for row in rows]
 
 
 def build_synced_report(period: str = "today", tz_offset_hours: int = 7) -> dict:
-    """
-    Tạo một bộ dữ liệu báo cáo & audit thống nhất cho cả Parent view và Child view (F3.04).
-    Ưu tiên lấy từ /api/reports hoặc /api/state nếu server đang chạy; nếu không thì ghép từ dữ liệu W1-W3.
-    """
-    tz = timezone(timedelta(hours=tz_offset_hours))
-    now_local = datetime.now(tz)
-
-    live_state: dict | None = None
-    for endpoint in (f"{SERVER_URL}/api/reports?period={period}&tz={tz_offset_hours}", f"{SERVER_URL}/api/state"):
-        try:
-            with urlopen(endpoint, timeout=1.5) as resp:
-                parsed = json.loads(resp.read().decode("utf-8"))
-                if isinstance(parsed, dict):
-                    live_state = parsed
-                    break
-        except (URLError, OSError, ValueError):
-            continue
-
-    w2_items = _load_w2_domain_sample()
-    if not w2_items:
-        w2_items = [
-            {"name": "classroom.example.edu", "kind": "domain (giáo dục)", "minutes": 15, "blocked": False},
-            {"name": "editor.local.app", "kind": "app (học tập)", "minutes": 10, "blocked": False},
-        ]
-
-    if live_state and isinstance(live_state.get("top_items"), list):
-        top_items = live_state["top_items"]
-    else:
-        top_items = w2_items
-
-    if live_state and isinstance(live_state.get("audit_log"), list) and live_state["audit_log"]:
-        audit_log = live_state["audit_log"]
-    else:
-        audit_log = [
-            {
-                "policy_version": 2,
-                "action": "Đồng bộ chính sách từ W1-W3",
-                "old_val": "chưa cấu hình",
-                "new_val": "theo quy định hiện hành",
-                "actor": "Phụ huynh",
-                "ip": "127.0.0.1",
-                "at": now_local.strftime("%H:%M (%d/%m)"),
-            }
-        ]
-
-    if live_state and isinstance(live_state.get("requests"), list):
-        requests_list = live_state["requests"]
-    else:
-        requests_list = []
-
-    approved_min = int((live_state or {}).get("bonus_min") or 0)
-    rem_min = int((live_state or {}).get("remaining_min") or 0)
-    used_min = max(0, approved_min - rem_min) if approved_min > 0 else 0
-    if period == "week" and used_min == 0:
-        used_min = sum(int(x.get("minutes") or 0) for x in top_items)
-
-    blocks_list = []
-    if live_state and isinstance(live_state.get("last_block"), dict) and live_state["last_block"].get("reason"):
-        lb = live_state["last_block"]
-        blocks_list.append(
-            {
-                "subject": lb.get("subject") or "Nội dung",
-                "reason": lb.get("reason"),
-                "set_by": lb.get("set_by") or "Phụ huynh đặt",
-                "at": now_local.strftime("%H:%M"),
-            }
-        )
-
+    response, _ = send_command("get_report", payload={"period": "week" if period == "week" else "day", "tz_offset": tz_offset_hours})
+    live = bool(response and response.get("ok"))
+    data = response["data"] if live else {}
+    report = data.get("report", {})
+    now = datetime.now(timezone(timedelta(hours=tz_offset_hours)))
     return {
         "period": period,
         "tz_label": f"UTC{tz_offset_hours:+d}",
-        "generated_at": now_local.strftime("%H:%M:%S %d/%m/%Y"),
-        "is_live": live_state is not None,
-        "quota_status": "Đã cấp phút" if (approved_min > 0 and rem_min > 0) else "Chưa cấp phút",
+        "generated_at": now.strftime("%H:%M:%S %d/%m/%Y"),
+        "is_live": live,
+        "quota_status": "Đã đồng bộ" if live else "Chưa kết nối Agent",
         "summary": {
-            "used_minutes": used_min,
-            "blocks_count": len(blocks_list),
-            "requests_count": len(requests_list),
+            "used_minutes": report.get("total_duration_sec", 0) // 60,
+            "blocks_count": report.get("blocks", {}).get("total", 0),
+            "requests_count": report.get("requests", {}).get("total", 0),
         },
-        "top_items": top_items,
-        "blocks": blocks_list,
-        "requests": requests_list,
-        "audit_log": audit_log,
+        "top_items": [
+            {"name": row["subject"], "kind": kind, "minutes": row["duration_sec"] // 60}
+            for key, kind in (("top_apps", "app"), ("top_domains", "domain"))
+            for row in report.get(key, [])
+        ],
+        "blocks": [
+            {"subject": row["subject"], "reason": row["type"], "at": "", "set_by": ""}
+            for row in report.get("blocks", {}).get("top_blocked", [])
+        ],
+        "requests": request_rows(data.get("requests", [])),
+        "audit_log": [{**row, "at": row.get("created_at")} for row in data.get("audits", [])],
     }
 
 
@@ -221,7 +134,7 @@ class T12ReportWindow(tk.Toplevel):
     def reload_data(self) -> None:
         tz_hours = int(self.tz_var.get() or "+7")
         self.report_data = build_synced_report(self.period_var.get(), tz_hours)
-        src = "Server trực tiếp" if self.report_data.get("is_live") else "Dữ liệu đồng bộ W1-W3"
+        src = "Server trực tiếp" if self.report_data.get("is_live") else "Chưa tải được báo cáo"
         self.meta_var.set(f"{src} · {self.report_data.get('tz_label')} · {self.report_data.get('generated_at')}")
         self._render_content()
 

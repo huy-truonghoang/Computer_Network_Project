@@ -14,6 +14,9 @@ def request_json(
     method: str = "GET",
     payload: dict | None = None, # dữ liệu gửi đi
     access_token: str | None = None, # thông tin xác thực
+    *,
+    expected_status: int | None = None,
+    idempotency_key: str | None = None,
 ) -> dict:
     headers = {"Accept": "application/json"}
     data = None
@@ -24,6 +27,8 @@ def request_json(
     # Token sẽ được cung cấp sau khi ghép phần đăng ký thiết bị của T05.
     if access_token is not None:
         headers["Authorization"] = f"Bearer {access_token}"
+    if idempotency_key is not None:
+        headers["Idempotency-Key"] = idempotency_key
 
     request = Request(
         url=url,
@@ -33,6 +38,8 @@ def request_json(
     )
     # Gửi HTTP; with tự đóng phản hồi sau khi đọc xong.
     with _opener.open(request, timeout=5) as response:
+        if expected_status is not None and response.status != expected_status:
+            raise ValueError("Unexpected Server status")
         body = response.read(65537)
         if len(body) > 65536:
             raise ValueError("Server response too large")

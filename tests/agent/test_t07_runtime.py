@@ -21,7 +21,7 @@ from agent.ogk_agent.dns.runtime import DnsRuntime, DnsSettings, parse_dns_setti
 from agent.ogk_agent.dns.windows_config import WindowsDnsLease, restore_lease, watch_lease
 from contracts.dns_rules import parse_dns_rules
 from agent.ogk_agent.service import console
-from agent.ogk_agent.tray.tray_ui import agent_status_text
+from agent.ogk_agent.tray.tray_ui_custom import agent_status_text
 
 
 class T07RuntimeTests(unittest.TestCase):

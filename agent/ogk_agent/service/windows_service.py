@@ -15,11 +15,12 @@ import win32serviceutil
 
 from agent.ogk_agent.service import console
 from agent.ogk_agent.service.config import load_service_config
+from agent.ogk_agent.service.storage_location import SERVICE_NAME, program_data_dir, validate_managed_storage
 from agent.ogk_agent.network.device_client import PAIRING_FILE
 
 
 class OpenGuardAgentService(win32serviceutil.ServiceFramework):
-    _svc_name_ = "OpenGuardKidsAgent"
+    _svc_name_ = SERVICE_NAME
     _svc_display_name_ = "OpenGuard Kids Agent"
     _svc_description_ = "OpenGuard Kids Agent background service."
     # Chạy script bằng Python hiện tại, không phụ thuộc cwd của SCM.
@@ -31,6 +32,13 @@ class OpenGuardAgentService(win32serviceutil.ServiceFramework):
         try:
             config = load_service_config()
             folder = config["data_dir"]
+            managed = program_data_dir()
+            if folder.resolve().is_relative_to(managed.resolve()):
+                validate_managed_storage(managed)
+                dns = config.get("dns")
+                if dns is not None and dns.manage_windows_dns:
+                    if dns.backup_dir is None or not dns.backup_dir.is_relative_to(managed.resolve()):
+                        raise ValueError("Managed DNS backups must be inside OpenGuardKids storage")
             folder.mkdir(parents=True, exist_ok=True)
             handler = RotatingFileHandler(
                 folder / "agent.log", maxBytes=1_000_000, backupCount=3, encoding="utf-8"
@@ -46,7 +54,7 @@ class OpenGuardAgentService(win32serviceutil.ServiceFramework):
                 use_tray_activity=True, secure_pipe=True,
                 allowed_user_sid=config["allowed_user_sid"],
                 allowed_session_id=config["allowed_session_id"], data_dir=folder,
-                    dns_config=config.get("dns"),
+                dns_config=config.get("dns"),
             )
         except Exception:
             logging.exception("Service startup/runtime failed")

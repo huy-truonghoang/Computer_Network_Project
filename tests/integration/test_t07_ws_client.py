@@ -20,6 +20,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.error import HTTPError
+from uuid import uuid4
 
 import httpx
 import uvicorn
@@ -28,8 +29,12 @@ from websockets.sync.client import connect as ws_connect
 from agent.ogk_agent.network.device_client import DeviceClient, enroll
 from agent.ogk_agent.network import http_client
 from agent.ogk_agent.network.command_processor import CommandProcessor, CommandRejected
+from agent.ogk_agent.network.event_sync import event_sync_epoch
 from agent.ogk_agent.network.ws_client import DeviceWebSocketClient, parse_server_message
 from agent.ogk_agent.service import console
+from agent.ogk_agent.service.emergency_commands import EmergencyCommandController
+from agent.ogk_agent.storage.counter_store import CounterStore
+from agent.ogk_agent.storage.event_queue import EventQueue
 from contracts.command_protocol import sign_command
 from test_t04_t05 import ORIGIN, server_app
 
@@ -47,7 +52,8 @@ def _wait_until(predicate, timeout: float = 5.0, interval: float = 0.02) -> bool
 
 @contextmanager
 def live_t08_server(folder: Path, hmac_key: str):
-    modules = ("main", "database", "models", "schemas", "command_delivery")
+    modules = ("main", "database", "models", "schemas", "command_delivery",
+               "api.event_batch", "api.activity_purge", "api")
     previous = {name: sys.modules.pop(name) for name in modules if name in sys.modules}
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.bind(("127.0.0.1", 0))
@@ -74,7 +80,7 @@ def live_t08_server(folder: Path, hmac_key: str):
             uv_thread.start()
             if not _wait_until(lambda: uv_server.started, timeout=5.0):
                 raise RuntimeError("Uvicorn server failed to start in time")
-            with httpx.Client(base_url=origin, timeout=5.0) as http_api:
+            with httpx.Client(base_url=origin, timeout=5.0, trust_env=False) as http_api:
                 yield server, http_api, origin
         finally:
             if uv_server is not None:
@@ -140,6 +146,36 @@ class T07T08WebSocketIntegrationTests(_EnrollmentFixture, unittest.TestCase):
         self.server, self.api, self.origin = self.stack.enter_context(
             live_t08_server(self.folder, self.hmac_key)
         )
+
+    def test_purge_delivered_via_websocket_ack_opens_heartbeat_gate(self):
+        device, csrf = self._enroll_device()
+        assert device.command_key is not None
+        store = CounterStore(self.agent_dir / "purge-test.db")
+        queue = EventQueue(store.db_path, device.device_id, device.child_id)
+        controller = EmergencyCommandController(store, device.device_id, device.command_key, event_queue=queue)
+        queue.enqueue(queue.prepare("app_start", "offline.exe", policy_id=None))
+        path = f"/children/{device.child_id}/purges"
+        result = self.api.delete(path.replace("/purges", "/data"), headers={**csrf, "Idempotency-Key": str(uuid4())})
+        self.assertEqual(result.status_code, 202)
+
+        stop = threading.Event()
+        acked = threading.Event()
+        client = DeviceWebSocketClient(device, controller.process, signed_commands=True,
+                                       on_ack_ok=lambda _: acked.set(), recv_timeout=0.1)
+        worker = threading.Thread(target=client.run_forever, args=(stop,), daemon=True)
+        worker.start()
+        try:
+            self.assertTrue(acked.wait(5))
+            self.assertEqual(queue.current_epoch(), 1)
+            self.assertEqual(queue.read_pending(), [])
+            self.assertEqual(event_sync_epoch(
+                device, queue, lambda: {"status": "online", "quota_used_sec": 0, "policy_version": 0}, controller,
+            ), 1)
+            self.assertEqual(self.api.get(path + "/1").json()["status"], "complete")
+        finally:
+            stop.set()
+            worker.join(3)
+        self.assertFalse(worker.is_alive())
 
     def test_end_to_end_t08_commands_refresh_ping_and_reconnect(self):
         device, csrf = self._enroll_device(expired_access_token=True)

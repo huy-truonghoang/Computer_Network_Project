@@ -10,10 +10,10 @@ import re
 import sys
 
 from fastapi import HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
-from models import DeviceCommand, DeviceCommandDelivery, DeviceCredential
+from models import ActivityPurgeDevice, ChildDevice, DeviceCommand, DeviceCommandDelivery, DeviceCredential
 
 # T08 also starts as main:app with only server/ogk_server on sys.path.
 ROOT = str(Path(__file__).resolve().parents[2])
@@ -21,8 +21,9 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 from contracts.command_protocol import (  # noqa: E402
-    COMMAND_TTL, PERMANENT_REASONS, RETRYABLE_REASONS, sign_command, utc_text, valid_id,
+    COMMAND_TTL, PERMANENT_REASONS, PURGE_COMMAND, RETRYABLE_REASONS, sign_command, utc_text, valid_id,
 )
+from api.activity_purge import latest_purge  # noqa: E402
 
 
 RETRY_DELAYS = (5, 10, 20, 40, 60, 60)
@@ -53,12 +54,13 @@ def device_command_key(db: Session, device_id: int) -> bytes | None:
 
 
 def queue_command(
-    db: Session, device_id: int, issued_by: int, command_type: str, payload: dict,
+    db: Session, device_id: int, issued_by: int, command_type: str, payload: dict, *,
+    now: datetime | None = None,
 ) -> DeviceCommand:
     key = device_command_key(db, device_id)
     if key is None:
         raise HTTPException(503, "A paired device and command signing key are required")
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc) if now is None else now
     command = DeviceCommand(
         device_id=device_id, issued_by=issued_by, command_type=command_type,
         payload=json.dumps(payload, ensure_ascii=False, allow_nan=False), created_at=now,
@@ -85,7 +87,40 @@ def command_envelope(command: DeviceCommand, delivery: DeviceCommandDelivery, ke
     return {**message, "signature": sign_command(message, key)}
 
 
-def claim_due_commands(db: Session, device_id: int, now: datetime) -> list[dict]:
+def device_purge_key_tag(db: Session, device_id: int) -> str | None:
+    key = device_command_key(db, device_id)
+    return hashlib.sha256(key).hexdigest() if key is not None else None
+
+
+def _ensure_purge_delivery(db: Session, device_id: int, key_tag: str, now: datetime,
+                           local_purge: tuple[int, int] | None) -> None:
+    for child_id in db.scalars(select(ChildDevice.child_id).filter_by(device_id=device_id)):
+        job = latest_purge(db, child_id)
+        if job is None:
+            continue
+        epoch = job.purge_epoch
+        target = db.get(ActivityPurgeDevice, (child_id, device_id))
+        needs_recovery = local_purge is not None and local_purge[0] == child_id and local_purge[1] < epoch
+        if (target is not None and target.acked_epoch == epoch and target.acked_key_tag == key_tag
+                and not needs_recovery):
+            continue
+        attempt = db.get(DeviceCommandDelivery, target.command_id) if target and target.command_id else None
+        if attempt is not None and attempt.key_tag == key_tag:
+            command = db.get(DeviceCommand, attempt.command_id)
+            if (command is not None and json.loads(command.payload)["purge_epoch"] == epoch
+                    and attempt.outcome in (None, "nacked") and utc_text(attempt.expires_at) > utc_text(now)):
+                continue
+        command = queue_command(db, device_id, job.issued_by, PURGE_COMMAND,
+                                {"child_id": child_id, "purge_epoch": epoch}, now=now)
+        if target is None:
+            target = ActivityPurgeDevice(child_id=child_id, device_id=device_id)
+            db.add(target)
+        target.command_id = command.id
+        db.flush()
+
+
+def claim_due_commands(db: Session, device_id: int, now: datetime, *,
+                       local_purge: tuple[int, int] | None = None) -> list[dict]:
     key = device_command_key(db, device_id)
     if key is None:
         return []
@@ -100,6 +135,7 @@ def claim_due_commands(db: Session, device_id: int, now: datetime) -> list[dict]
         *scope, delivery.attempts >= len(RETRY_DELAYS), delivery.next_attempt_at <= now,
     ).values(outcome="exhausted"))
     tag = hashlib.sha256(key).hexdigest()
+    _ensure_purge_delivery(db, device_id, tag, now, local_purge)
     due = (
         delivery.outcome.is_(None), delivery.key_tag == tag,
         delivery.expires_at > now, delivery.next_attempt_at <= now,
@@ -108,7 +144,7 @@ def claim_due_commands(db: Session, device_id: int, now: datetime) -> list[dict]
     rows = db.execute(
         select(DeviceCommand, delivery).join(delivery)
         .where(DeviceCommand.device_id == device_id, *due)
-        .order_by(DeviceCommand.id).limit(16)
+        .order_by((DeviceCommand.command_type == PURGE_COMMAND).desc(), DeviceCommand.id).limit(16)
     )
     messages = []
     for command, attempt in rows:
@@ -141,6 +177,7 @@ def record_command_result(db: Session, device_id: int, result: dict) -> dict:
     ):
         raise HTTPException(422, "Invalid NACK reason")
 
+    db.execute(text("BEGIN IMMEDIATE"))
     key = device_command_key(db, device_id)
     if key is None:
         raise HTTPException(503, "Command signing is unavailable")
@@ -167,5 +204,13 @@ def record_command_result(db: Session, device_id: int, result: dict) -> dict:
         if not retryable and (saved.outcome != outcome or saved.reason != reason):
             raise HTTPException(409, "Command already has a different result")
 
+    if kind == "ack":
+        command = db.get(DeviceCommand, command_id)
+        if command is not None and command.command_type == PURGE_COMMAND:
+            payload = json.loads(command.payload)
+            target = db.get(ActivityPurgeDevice, (payload["child_id"], device_id))
+            if target is not None and payload["purge_epoch"] >= target.acked_epoch:
+                target.acked_epoch = payload["purge_epoch"]
+                target.acked_key_tag = hashlib.sha256(key).hexdigest()
     db.commit()
     return {"type": f"{kind}_ok", "command_id": command_id}

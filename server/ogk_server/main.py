@@ -2,21 +2,29 @@ from fastapi import (
     FastAPI, Depends, HTTPException, Response, Cookie, Header, Request, Query,
     WebSocket, WebSocketDisconnect
 )
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from pathlib import Path
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 security_bearer = HTTPBearer(auto_error=False)
 from sqlalchemy import text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 from argon2 import PasswordHasher
 
 from command_delivery import (
-    claim_due_commands, command_master, derive_command_key, queue_command, record_command_result,
+    claim_due_commands, command_master, derive_command_key, device_purge_key_tag, queue_command, record_command_result,
 )
+from api.activity_purge import (
+    latest_purge, migrate_activity_purge, paired_device_ids, purge_state,
+    request_activity_purge, require_event_epoch, require_owned_child,
+)
+from api.event_batch import remember_event
+from contracts.command_protocol import MAX_COMMAND_ID
 from database import Base, engine, SessionLocal
 from models import (
     Parent, Child, Event, AuthSession, Device, ChildDevice, ParentConsent, 
-    DeviceCredential, EnrollmentCode, Policy, Audit, ChildRequest, DeviceCommand
+    DeviceCredential, EnrollmentCode, Policy, Audit, ChildRequest, ChildRequestReceipt, DeviceCommand,
+    ActivityPurge, ActivityPurgeDevice
 )
 from schemas import ( 
     ParentCreate, ChildCreate, EventCreate, EventBatchRequest, EventBatchResponse,
@@ -38,6 +46,7 @@ from datetime import date, datetime, timezone, timedelta
 from typing import Literal
 from argon2.exceptions import VerifyMismatchError
 
+from uuid import uuid4
 import secrets
 import hashlib
 import hmac
@@ -177,44 +186,7 @@ def ensure_event_idempotency_schema():
 ensure_event_idempotency_schema()
 
 
-def ensure_device_command_purge_schema():
-    """Cập nhật CheckConstraint cho device_commands trên DB SQLite cũ để hỗ trợ lệnh 'purge'."""
-    with engine.begin() as conn:
-        row = conn.execute(
-            text("SELECT sql FROM sqlite_master WHERE type='table' AND name='device_commands'")
-        ).fetchone()
-        if row is None or not row[0] or "'purge'" in row[0]:
-            return
-        conn.execute(text("""
-            CREATE TABLE device_commands_new (
-                id INTEGER NOT NULL PRIMARY KEY,
-                device_id INTEGER NOT NULL,
-                issued_by INTEGER NOT NULL,
-                command_type VARCHAR(30) NOT NULL,
-                payload TEXT NOT NULL,
-                status VARCHAR(20) NOT NULL,
-                created_at DATETIME NOT NULL,
-                delivered_at DATETIME,
-                acked_at DATETIME,
-                CONSTRAINT ck_device_command_type CHECK (command_type IN ('lock', 'unlock', 'add_time', 'purge')),
-                CONSTRAINT ck_device_command_status CHECK (status IN ('pending', 'delivered', 'acked')),
-                FOREIGN KEY(device_id) REFERENCES devices (id),
-                FOREIGN KEY(issued_by) REFERENCES parents (id)
-            )
-        """))
-        conn.execute(text("""
-            INSERT INTO device_commands_new
-                (id, device_id, issued_by, command_type, payload, status, created_at, delivered_at, acked_at)
-            SELECT
-                id, device_id, issued_by, command_type, payload, status, created_at, delivered_at, acked_at
-            FROM device_commands
-        """))
-        conn.execute(text("DROP TABLE device_commands"))
-        conn.execute(text("ALTER TABLE device_commands_new RENAME TO device_commands"))
-        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_device_commands_device_id ON device_commands (device_id)"))
-
-
-ensure_device_command_purge_schema()
+migrate_activity_purge(engine)
 
 
 def base64url_encode(data: bytes) -> str:
@@ -962,7 +934,8 @@ def create_child(
 def create_event(
     request: EventCreate,
     device: Device = Depends(get_current_device),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    purge_epoch: int = Header(default=0, alias="X-Event-Epoch", ge=0, le=MAX_COMMAND_ID),
 ):
     # 1. Chống giả mạo device_id: token của máy nào chỉ được gửi event cho máy đó
     if request.device_id != device.id:
@@ -983,6 +956,12 @@ def create_event(
             detail="Thiết bị không thuộc quyền quản lý của hồ sơ trẻ này"
         )
 
+    db.execute(text("BEGIN IMMEDIATE"))
+    tag = device_purge_key_tag(db, device.id) if latest_purge(db, request.child_id) else None
+    require_event_epoch(db, request.child_id, device.id, purge_epoch, tag)
+    if request.type == "unlock_request":
+        raise HTTPException(422, "Unlock events must originate from a T08 child request")
+    already_recorded = remember_event(db, request, purge_epoch)
     if request.client_event_id is not None:
         existing = db.query(Event).filter(
             Event.device_id == device.id,
@@ -995,6 +974,8 @@ def create_event(
                 "duplicate": True
             }
 
+    if already_recorded:
+        return {"message": "Event already recorded", "event_id": None, "duplicate": True}
     event = Event(**request.model_dump())
     db.add(event)
     try:
@@ -1051,6 +1032,13 @@ def create_events_batch(
             detail="Thiết bị không thuộc quyền quản lý của hồ sơ trẻ này"
         )
 
+    db.execute(text("BEGIN IMMEDIATE"))
+    for child_id in child_ids:
+        tag = device_purge_key_tag(db, device.id) if latest_purge(db, child_id) else None
+        require_event_epoch(db, child_id, device.id, request.purge_epoch, tag)
+    if any(item.type == "unlock_request" for item in request.events):
+        raise HTTPException(422, "Unlock events must originate from a T08 child request")
+
     # 3. Tra cứu các client_event_id đã tồn tại của device này để chống trùng
     client_ids = [
         item.client_event_id
@@ -1082,13 +1070,14 @@ def create_events_batch(
 
     for item in request.events:
         cid = item.client_event_id
+        already_recorded = remember_event(db, item, request.purge_epoch)
         if cid is not None:
             if cid in existing_map:
                 skipped += 1
                 event_ids.append(existing_map[cid])
                 _mark_acked(cid)
                 continue
-            if cid in seen_in_batch:
+            if cid in seen_in_batch or already_recorded:
                 skipped += 1
                 _mark_acked(cid)
                 continue
@@ -1114,7 +1103,11 @@ def create_events_batch(
                 if existing is not None:
                     existing_map[cid] = existing[0]
                     event_ids.append(existing[0])
+                else:
+                    raise
                 _mark_acked(cid)
+            else:
+                raise
 
     db.commit()
 
@@ -1123,7 +1116,8 @@ def create_events_batch(
         "inserted": len(inserted_events),
         "skipped": skipped,
         "acked_ids": acked_ids,
-        "event_ids": event_ids
+        "event_ids": event_ids,
+        "purge_epoch": request.purge_epoch
     }
 
 
@@ -1496,6 +1490,7 @@ def device_heartbeat(
     db: Session = Depends(get_db)
 ):
     now = datetime.now(timezone.utc)
+    db.execute(text("BEGIN IMMEDIATE"))
 
     # 1. Cập nhật trạng thái và thời điểm hoạt động gần nhất
     device.status = request.status
@@ -1514,14 +1509,27 @@ def device_heartbeat(
         # Nếu trẻ đã có policy thì lấy version hiện tại, chưa có thì báo 1 để Agent chủ động tải về
         latest_version = policy.version if policy is not None else 1
 
-    commands_out = claim_due_commands(db, device.id, now)
+    purge_child_id = child_device.child_id if child_device is not None else None
+    if request.purge_child_id is not None:
+        paired = db.query(ChildDevice.id).filter_by(device_id=device.id, child_id=request.purge_child_id).first()
+        if paired is None:
+            raise HTTPException(403, "Activity purge scope is not paired with this device")
+        purge_child_id = request.purge_child_id
+    local_purge = (request.purge_child_id, request.purge_epoch) if request.purge_child_id is not None else None
+    commands_out = claim_due_commands(db, device.id, now, local_purge=local_purge)
+    epoch, acked_epoch = 0, 0
+    if purge_child_id is not None and latest_purge(db, purge_child_id) is not None:
+        epoch, acked_epoch = purge_state(db, purge_child_id, device.id, device_purge_key_tag(db, device.id))
     db.commit()
 
     return {
         "server_time": now,
         "latest_policy_version": latest_version,
         "needs_policy_update": latest_version > request.policy_version,
-        "pending_commands": commands_out
+        "pending_commands": commands_out,
+        "purge_child_id": purge_child_id,
+        "purge_epoch": epoch,
+        "purge_acked_epoch": acked_epoch,
     }
 
 @app.get("/devices/policy", response_model=PolicyDetailResponse, response_model_exclude_unset=True)
@@ -1678,6 +1686,7 @@ async def dispatch_device_commands(device_id: int) -> None:
     if device_id not in ws_manager.active_devices:
         return
     with SessionLocal() as db:
+        db.execute(text("BEGIN IMMEDIATE"))
         messages = claim_due_commands(db, device_id, datetime.now(timezone.utc))
         db.commit()
     for message in messages:
@@ -1805,26 +1814,83 @@ async def send_device_command(
 def create_child_request(
     body: ChildRequestCreate,
     device: Device = Depends(get_current_device),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    request_key: str | None = Header(
+        default=None, alias="Idempotency-Key",
+        pattern=r"^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$", max_length=36,
+    ),
 ):
+    try:
+        # Serialize the idempotency check, rate limit, and writes on SQLite.
+        db.execute(text("BEGIN IMMEDIATE"))
+        request = _create_child_request(db, device.id, body, request_key)
+        db.commit()
+        return request
+    except OperationalError as exc:
+        db.rollback()
+        raise HTTPException(503, "Child request storage unavailable", headers={"Retry-After": "5"}) from exc
+    except Exception:
+        db.rollback()
+        raise
+
+
+def _create_child_request(
+    db: Session, device_id: int, body: ChildRequestCreate, request_key: str | None,
+) -> ChildRequest:
     child_device = db.query(ChildDevice).filter(
-        ChildDevice.device_id == device.id
+        ChildDevice.device_id == device_id
     ).first()
     if child_device is None:
         raise HTTPException(status_code=404, detail="Thiết bị chưa được gắn với trẻ nào")
 
+    child_id = child_device.child_id
+    fields = {
+        "requested_minutes": body.requested_minutes if body.request_type == "extra_time" else None,
+        "target": body.target if body.request_type == "unblock_mistake" else None,
+        "reason": body.reason,
+    }
+    payload_hash = hash_token(json.dumps(
+        {"child_id": child_id, "request_type": body.request_type, **fields},
+        sort_keys=True, separators=(",", ":"),
+    ))
+    if request_key is not None:
+        receipt = db.get(ChildRequestReceipt, (device_id, request_key))
+        if receipt is not None:
+            original = db.get(ChildRequest, receipt.request_id)
+            if receipt.payload_hash != payload_hash or original is None:
+                raise HTTPException(409, "Request key already used")
+            return original
+
+    now = datetime.now(timezone.utc)
+    if body.request_type == "extra_time":
+        recent = db.query(ChildRequest.id).filter(
+            ChildRequest.device_id == device_id,
+            ChildRequest.request_type == "extra_time",
+            ChildRequest.created_at > now - timedelta(minutes=1),
+        ).limit(10).count()
+        if recent >= 10:
+            raise HTTPException(429, "Too many time requests", headers={"Retry-After": "60"})
+
     req = ChildRequest(
-        child_id=child_device.child_id,
-        device_id=device.id,
+        child_id=child_id,
+        device_id=device_id,
         request_type=body.request_type,
-        requested_minutes=body.requested_minutes if body.request_type == "extra_time" else None,
-        target=body.target if body.request_type == "unblock_mistake" else None,
-        reason=body.reason,
-        status="pending"
+        **fields,
+        status="pending",
+        created_at=now,
     )
     db.add(req)
-    db.commit()
-    db.refresh(req)
+    db.flush()
+    if request_key is not None:
+        db.add(ChildRequestReceipt(
+            device_id=device_id, request_key=request_key, request_id=req.id, payload_hash=payload_hash,
+        ))
+    if body.request_type == "extra_time":
+        policy_id = db.query(Policy.policy_id).filter(Policy.child_id == child_id).scalar()
+        db.add(Event(
+            ts=now, device_id=device_id, child_id=child_id, type="unlock_request",
+            subject="quota_daily", duration_sec=0, policy_id=policy_id,
+        ))
     return req
 
 
@@ -2095,94 +2161,71 @@ def list_device_events_for_child(
     return paginate_query(query, page=page, limit=limit, item_schema=EventResponse)
 
 
-@app.delete("/children/{child_id}/data")
-async def purge_child_data(
+@app.delete("/children/{child_id}/data", status_code=202)
+def purge_child_data(
     child_id: int,
     http_request: Request,
+    request_key: str | None = Header(default=None, alias="Idempotency-Key", pattern=r"^[0-9a-fA-F-]{36}$"),
     current_parent: Parent = Depends(get_current_parent),
     auth_session: AuthSession = Depends(verify_csrf),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
-    child = db.query(Child).filter(
-        Child.id == child_id,
-        Child.parent_id == current_parent.id
-    ).first()
-    if child is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Không tìm thấy trẻ hoặc bạn không có quyền truy cập"
+    # Activity scope agreed for integration. ChildRequest is preserved.
+    try:
+        job, deleted_events = request_activity_purge(
+            db, child_id, current_parent.id, request_key or str(uuid4()),
         )
+        if deleted_events is not None:
+            db.add(Audit(
+                actor_id=current_parent.id, action="PURGE_CHILD_DATA",
+                target_type="child", target_id=str(child_id),
+                ip_address=http_request.client.host if http_request.client else None,
+                before_value=json.dumps({"events": deleted_events}),
+                after_value=json.dumps({"events": 0, "deleted_events": deleted_events}),
+            ))
+        result = activity_purge_progress(db, job)
+        db.commit()
+        return {**result, "deleted_events": deleted_events or 0, "deleted_requests": 0}
+    except OperationalError as exc:
+        db.rollback()
+        raise HTTPException(503, "Activity purge storage unavailable", headers={"Retry-After": "5"}) from exc
 
-    deleted_events = (
-        db.query(Event)
-        .filter(Event.child_id == child_id)
-        .delete(synchronize_session=False)
-    )
-    deleted_requests = (
-        db.query(ChildRequest)
-        .filter(ChildRequest.child_id == child_id)
-        .delete(synchronize_session=False)
-    )
 
-    before_val = json.dumps({
-        "events": deleted_events,
-        "requests": deleted_requests,
-    })
-    after_val = json.dumps({
-        "events": 0,
-        "requests": 0,
-        "deleted_events": deleted_events,
-        "deleted_requests": deleted_requests,
-    })
-
-    db.add(Audit(
-        actor_id=current_parent.id,
-        action="PURGE_CHILD_DATA",
-        target_type="child",
-        target_id=str(child_id),
-        ip_address=http_request.client.host if http_request.client else None,
-        before_value=before_val,
-        after_value=after_val,
-    ))
-    db.commit()
-
-    device_links = db.query(ChildDevice.device_id).filter(
-        ChildDevice.child_id == child_id
-    ).all()
-
-    purge_commands = []
-    for (dev_id,) in device_links:
-        # Lệnh được ký HMAC qua command_delivery (T07). Dữ liệu server đã xóa xong ở trên,
-        # nên nếu thiết bị chưa có credential / server chưa cấu hình COMMAND_HMAC_MASTER_KEY
-        # thì chỉ báo trạng thái "unavailable" cho thiết bị đó thay vì làm hỏng cả request.
-        try:
-            cmd = await push_device_command(
-                db=db,
-                device_id=dev_id,
-                issued_by=current_parent.id,
-                command_type="purge",
-                payload_dict={"child_id": child_id},
-            )
-        except HTTPException as error:
-            db.rollback()
-            purge_commands.append({
-                "device_id": dev_id,
-                "command_id": None,
-                "status": "unavailable",
-                "detail": error.detail,
-            })
-            continue
-        purge_commands.append({
-            "device_id": dev_id,
-            "command_id": cmd.id,
-            "status": cmd.status,
-        })
-
+def activity_purge_progress(db: Session, job: ActivityPurge) -> dict:
+    pending = []
+    for device_id in paired_device_ids(db, job.child_id):
+        target = db.get(ActivityPurgeDevice, (job.child_id, device_id))
+        if target is None or target.acked_epoch < job.purge_epoch:
+            pending.append(device_id)
     return {
-        "message": "Đã xóa toàn bộ dữ liệu hoạt động của trẻ và gửi lệnh purge tới thiết bị",
-        "child_id": child_id,
-        "deleted_events": deleted_events,
-        "deleted_requests": deleted_requests,
-        "purge_commands": purge_commands,
+        "child_id": job.child_id,
+        "purge_epoch": job.purge_epoch,
+        "pending_device_ids": pending,
+        "status": "pending" if pending else "complete",
     }
+
+
+@app.get("/children/{child_id}/purges/ui", include_in_schema=False)
+def activity_purge_page(child_id: int):
+    return FileResponse(
+        Path(__file__).resolve().parent / "templates" / "activity_purge.html",
+        media_type="text/html",
+        headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY"},
+    )
+
+
+@app.get("/children/{child_id}/purges/{purge_epoch}", summary="Trạng thái xóa dữ liệu hoạt động")
+def get_activity_purge_progress(
+    child_id: int,
+    purge_epoch: int,
+    current_parent: Parent = Depends(get_current_parent),
+    db: Session = Depends(get_db),
+):
+    require_owned_child(db, child_id, current_parent.id)
+    if not 1 <= purge_epoch <= MAX_COMMAND_ID:
+        raise HTTPException(404, "Activity purge not found")
+    job = db.get(ActivityPurge, (child_id, purge_epoch))
+    if job is None:
+        raise HTTPException(404, "Activity purge not found")
+    return activity_purge_progress(db, job)
 

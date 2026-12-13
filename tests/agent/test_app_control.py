@@ -7,6 +7,7 @@ import hashlib
 import os
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,7 @@ import psutil
 from agent.ogk_agent.app_control.controller import AppController, HashCache, find_app_rule
 from agent.ogk_agent.app_control import windows_process
 from agent.ogk_agent.service import console
+from agent.ogk_agent.storage.event_queue import EventQueue
 from contracts.app_rules import parse_app_rules
 
 
@@ -122,11 +124,17 @@ class AppControlTests(unittest.TestCase):
         close.assert_called_once_with(123)
 
     def test_real_hash_block_survives_executable_rename_and_reaches_ipc(self):
-        with sleeping_lab("renamed-ogk.exe") as (exe, process, child):
-            controller = AppController()
-            controller.set_rules([raw_rule(digest=hashlib.sha256(exe.read_bytes()).hexdigest(), name="original.exe")])
-            controller.scan_once([process])
+        with sleeping_lab("renamed-ogk.exe") as (exe, process, child), \
+             tempfile.TemporaryDirectory(dir=TEMP_ROOT, prefix="ogk-app-events-") as events_folder:
+            queue = EventQueue(Path(events_folder) / "agent.db", 11, 5)
+            controller = AppController(on_blocked=console.record_app_event)
+            controller.set_rules([raw_rule(digest=hashlib.sha256(exe.read_bytes()).hexdigest(), name="original.exe")],
+                                 policy_id="p5", policy_version=1)
+            with patch.object(console, "event_queue", queue):
+                controller.scan_once([process])
             self.assertEqual(child.wait(timeout=3), 1)
+            self.assertEqual([r.event["subject"] for r in queue.read_pending()], ["renamed-ogk.exe"])
+            self.assertEqual(queue.read_pending()[0].event["policy_id"], "p5")
             event = controller.status()["last_event"]
             assert event is not None
             self.assertEqual(event["matched_by"], "sha256")
@@ -139,6 +147,32 @@ class AppControlTests(unittest.TestCase):
             self.assertEqual(status["app_control"]["last_event"]["set_by"], "parent:1")
             self.assertEqual(status["app_control"]["last_event"]["blocked_reason"], "app_blacklist")
 
+    def test_event_precedes_action_and_deduplicates_failed_block_after_restart(self):
+        with sleeping_lab() as (_, process, child), \
+             tempfile.TemporaryDirectory(dir=TEMP_ROOT, prefix="ogk-app-events-") as folder:
+            queue = EventQueue(Path(folder) / "agent.db", 11, 5)
+
+            def deny(identity):
+                self.assertEqual(len(queue.read_pending()), 1)  # Durable before OS termination.
+                return "access_denied"
+
+            for _ in range(2):
+                controller = AppController(terminate=deny, on_blocked=console.record_app_event)
+                controller.set_rules([raw_rule(name="ogk-lab.exe")], policy_id="p5", policy_version=1)
+                with patch.object(console, "event_queue", EventQueue(queue.path, 11, 5)):
+                    controller.scan_once([process])
+                    controller.scan_once([process])
+            self.assertIsNone(child.poll())
+            self.assertEqual(len(queue.read_pending()), 1)
+            with patch.object(console, "event_queue", queue), \
+                 patch("agent.ogk_agent.storage.event_queue.sqlite3.connect", side_effect=sqlite3.OperationalError("full")):
+                terminate = Mock()
+                controller = AppController(terminate=terminate, on_blocked=console.record_app_event)
+                controller.set_rules([raw_rule(name="ogk-lab.exe")], policy_id="p5", policy_version=2)
+                with self.assertRaises(sqlite3.OperationalError):
+                    controller.scan_once([process])
+                terminate.assert_not_called()
+
     def test_real_name_block_and_unmatched_process_is_allowed(self):
         with sleeping_lab() as (_, process, child):
             controller = AppController()
@@ -148,6 +182,53 @@ class AppControlTests(unittest.TestCase):
             controller.set_rules([raw_rule(name="OGK-LAB.EXE")])
             controller.scan_once([process])
             self.assertEqual(child.wait(timeout=3), 1)
+
+    def test_lifecycle_uses_same_scan_without_rules_and_restart_baselines(self):
+        with sleeping_lab() as (_, process, child), \
+             tempfile.TemporaryDirectory(dir=TEMP_ROOT, prefix="ogk-app-events-") as folder:
+            queue = EventQueue(Path(folder) / "agent.db", 11, 5)
+            controller = AppController(on_lifecycle=console.record_app_lifecycle)
+            with patch.object(console, "event_queue", queue):
+                controller.scan_once([])
+                controller.scan_once([process])
+                controller.scan_once([process])
+                self.assertIsNone(child.poll())
+                child.terminate()
+                child.wait(timeout=3)
+                controller.scan_once([])
+                controller.scan_once([])
+                with sleeping_lab() as (_, already_running, _):
+                    restarted = AppController(on_lifecycle=console.record_app_lifecycle)
+                    restarted.scan_once([already_running])
+                    restarted.scan_once([])
+            records = [record.event for record in queue.read_pending()]
+            self.assertEqual([event["type"] for event in records], ["app_start", "app_stop"])
+            self.assertEqual({event["subject"] for event in records}, {"ogk-lab.exe"})
+
+    def test_pid_reuse_and_inaccessible_process_do_not_create_false_stop(self):
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT, prefix="ogk-app-events-") as folder:
+            exe = Path(folder) / "lab.exe"
+            exe.touch()
+            queue = EventQueue(Path(folder) / "agent.db", 11, 5)
+            controller = AppController(on_lifecycle=console.record_app_lifecycle)
+            process = Mock(pid=900001)
+            process.name.return_value = "lab.exe"
+            process.exe.return_value = str(exe)
+            process.username.return_value = psutil.Process().username()
+            process.create_time.return_value = 100.0
+            process.is_running.return_value = True
+            with patch.object(console, "event_queue", queue):
+                controller.scan_once([])
+                controller.scan_once([process])
+                process.create_time.side_effect = psutil.AccessDenied(process.pid)
+                controller.scan_once([process])
+                self.assertEqual(len(queue.read_pending()), 1)
+                process.create_time.side_effect = None
+                process.create_time.return_value = 105.0
+                controller.scan_once([process])
+                controller.scan_once([])
+            self.assertEqual([r.event["type"] for r in queue.read_pending()],
+                             ["app_start", "app_stop", "app_start", "app_stop"])
 
     def test_terminate_denied_is_reported_without_crashing(self):
         with sleeping_lab() as (_, process, child):

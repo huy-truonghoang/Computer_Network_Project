@@ -101,26 +101,25 @@ def test_purge_child_data_and_offline_heartbeat():
         cookies={"session_id": session_token},
         headers={"X-CSRF-Token": csrf_token},
     )
-    assert res.status_code == 200
+    assert res.status_code == 202
     body = res.json()
     assert body["child_id"] == child_id
     assert body["deleted_events"] == 1
-    assert body["deleted_requests"] == 1
-    assert len(body["purge_commands"]) == 1
-    assert body["purge_commands"][0]["device_id"] == device_id
-    assert body["purge_commands"][0]["status"] == "pending"
+    assert body["deleted_requests"] == 0
+    assert body["pending_device_ids"] == [device_id]
+    assert body["purge_epoch"] == 1
 
     db = SessionLocal()
     try:
         assert db.query(Event).filter(Event.child_id == child_id).count() == 0
-        assert db.query(ChildRequest).filter(ChildRequest.child_id == child_id).count() == 0
+        assert db.query(ChildRequest).filter(ChildRequest.child_id == child_id).count() == 1
         audit = (
             db.query(Audit)
             .filter(Audit.action == "PURGE_CHILD_DATA", Audit.target_id == str(child_id))
             .first()
         )
         assert audit is not None
-        assert json.loads(audit.before_value) == {"events": 1, "requests": 1}
+        assert json.loads(audit.before_value) == {"events": 1}
         assert json.loads(audit.after_value)["deleted_events"] == 1
     finally:
         db.close()
@@ -134,5 +133,5 @@ def test_purge_child_data_and_offline_heartbeat():
     assert hb.status_code == 200
     pending = hb.json()["pending_commands"]
     assert len(pending) == 1
-    assert pending[0]["command_type"] == "purge"
-    assert pending[0]["payload"] == {"child_id": child_id}
+    assert pending[0]["command_type"] == "purge_events"
+    assert pending[0]["payload"] == {"child_id": child_id, "purge_epoch": 1}

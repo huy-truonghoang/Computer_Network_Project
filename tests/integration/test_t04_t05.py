@@ -1,7 +1,10 @@
 """Exercise the real T05 app over ASGI, with isolated Server and Agent databases."""
 
 from contextlib import ExitStack, closing, contextmanager
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 import importlib
 from io import BytesIO
 import json
@@ -18,13 +21,22 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError, URLError
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
+from sqlalchemy import event as sqlalchemy_event
+from sqlalchemy.exc import IntegrityError
 
 from agent.ogk_agent.network import http_client
 from agent.ogk_agent.network.device_client import DeviceClient, enroll
+from agent.ogk_agent.network.event_sync import event_sync_epoch, run_event_sync, send_batch
 from agent.ogk_agent.service import console
-from agent.ogk_agent.tray.tray_ui import agent_status_text
+from agent.ogk_agent.service.emergency_commands import EmergencyCommandController
+from agent.ogk_agent.storage.counter_store import CounterStore
+from agent.ogk_agent.storage.event_queue import EventQueue
+from agent.ogk_agent.tray.tray_ui_custom import agent_status_text
+from contracts.event_batch import BATCH_ENDPOINT, batch_key
+from contracts.command_protocol import COMMAND_TTL, PURGE_COMMAND, sign_command, utc_text
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,7 +45,8 @@ ORIGIN = "http://127.0.0.1"
 
 @contextmanager
 def server_app(folder: Path, key: str):
-    modules = ("main", "database", "models", "schemas", "command_delivery")
+    modules = ("main", "database", "models", "schemas", "command_delivery",
+               "api.event_batch", "api.activity_purge", "api")
     previous = {name: sys.modules.pop(name) for name in modules if name in sys.modules}
     with patch.dict(os.environ, {
         "DEVICE_JWT_SECRET": secrets.token_urlsafe(32),
@@ -60,7 +73,7 @@ class T04T05IntegrationTests(unittest.TestCase):
     def setUp(self):
         stack = ExitStack()
         self.addCleanup(stack.close)
-        folder = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=ROOT, prefix=".ogk-t05-")))
+        folder = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="ogk-t05-")))
         self.lab = folder / "agent"
         self.key = secrets.token_urlsafe(32)
         self.server, self.api = stack.enter_context(server_app(folder, self.key))
@@ -80,8 +93,10 @@ class T04T05IntegrationTests(unittest.TestCase):
         # Record only non-secret heartbeat fields and route/status evidence.
         self.requests.append((path, response.status_code, body if path.endswith("/heartbeat") else None))
         if not response.is_success:
-            raise HTTPError(request.full_url, response.status_code, response.reason_phrase, None, None)
-        return BytesIO(response.content)
+            raise HTTPError(request.full_url, response.status_code, response.reason_phrase, response.headers, None)
+        stream = BytesIO(response.content)
+        stream.status = response.status_code
+        return stream
 
     def api_json(self, status, response):
         self.assertEqual(response.status_code, status, response.request.url.path)
@@ -114,6 +129,437 @@ class T04T05IntegrationTests(unittest.TestCase):
              patch.object(console, "get_idle_seconds", return_value=0), \
              patch.object(console, "is_session_locked", return_value=True):
             console.run_counter()
+
+    def test_remote_purge_offline_restart_expiry_lost_ack_and_multiple_devices(self):
+        with patch.dict(os.environ, {"COMMAND_HMAC_MASTER_KEY": secrets.token_hex(32)}):
+            device = self.pair()
+            queue = console.event_queue
+            assert queue is not None
+            controller = console.build_emergency_controller(device)
+            path = f"/children/{device.child_id}/purges"
+            headers = {**self.csrf, "Idempotency-Key": str(uuid4())}
+            body = console.build_heartbeat_payload
+            initial = queue.prepare("blocked_app", "old.exe", policy_id=None)
+            queue.enqueue(initial)
+            send_batch(device, queue, [initial])
+            request_key = str(uuid4())
+            time_request = {"request_type": "extra_time", "requested_minutes": 10, "reason": "lab"}
+            device.request("/devices/requests", method="POST", payload=time_request, idempotency_key=request_key)
+
+            code = self.api_json(201, self.api.post("/enrollment-codes", headers=self.csrf,
+                                                    json={"child_id": device.child_id}))
+            second_folder = self.lab / "device-2"
+            enroll(second_folder, ORIGIN, code["enrollment_code"], "Second lab", secrets.token_hex(12))
+            second = DeviceClient.load(second_folder, self.key.encode())
+            assert second.command_key is not None
+            second_store = CounterStore(second_folder / "counter.db")
+            second_queue = EventQueue(second_store.db_path, second.device_id, second.child_id)
+            second_controller = EmergencyCommandController(
+                second_store, second.device_id, second.command_key, event_queue=second_queue,
+            )
+            second_queue.enqueue(second_queue.prepare("blocked_app", "also-old.exe", policy_id=None))
+
+            report = console.forward_tray_data(device, {"type": "get_report", "period": "day", "tz_offset": 7})
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["data"]["report"]["blocks"]["total"], 1)
+            self.assertEqual(len(report["data"]["requests"]), 1)
+            page = self.api.get(path + "/ui")
+            self.assertEqual(page.status_code, 200)
+            self.assertIn("Xóa dữ liệu hoạt động", page.text)
+            self.api_json(403, self.api.delete(path.replace("/purges", "/data"), headers={"Idempotency-Key": str(uuid4())}))
+            job = self.api_json(202, self.api.delete(path.replace("/purges", "/data"), headers=headers))
+            self.assertEqual(job["pending_device_ids"], [device.device_id, second.device_id])
+            self.assertEqual(job["purge_epoch"], 1)
+            report = console.forward_tray_data(device, {"type": "get_report", "period": "day", "tz_offset": 7})
+            self.assertTrue(report["ok"])
+            self.assertEqual(report["data"]["report"]["blocks"]["total"], 0)
+            self.assertEqual(len(report["data"]["requests"]), 1)
+            self.assertEqual(self.api_json(202, self.api.delete(path.replace("/purges", "/data"), headers=headers))["purge_epoch"], job["purge_epoch"])
+
+            with patch.object(http_client._opener, "open", side_effect=URLError("offline")):
+                queue.enqueue(queue.prepare("blocked_app", "offline.exe", policy_id=None))
+                with self.assertRaises(URLError):
+                    event_sync_epoch(device, queue, body, controller)
+            prepared_before_purge = queue.prepare("blocked_app", "prepared-before.exe", policy_id=None)
+            self.assertEqual(len(queue.read_pending()), 1)
+            with self.assertRaises(HTTPError) as rejected:
+                send_batch(device, queue, [initial])
+            self.assertEqual(rejected.exception.code, 409)
+            rejected.exception.close()
+            legacy_headers = {"Authorization": "Bearer " + device.get_access_token()}
+            self.api_json(409, self.api.post("/events", json=initial.event, headers=legacy_headers))
+            self.api_json(409, self.api.post("/events", json=initial.event,
+                                            headers={**legacy_headers, "X-Event-Epoch": "1"}))
+
+            heartbeat = device.request("/devices/heartbeat", method="POST", payload=body())
+            old = heartbeat["pending_commands"][0]
+            self.assertEqual(old["command_type"], PURGE_COMMAND)
+            expiry = datetime.fromisoformat(old["expires_at"])
+            self.assertEqual(controller.process(old, now=expiry).reason, "expired")
+            self.assertEqual(queue.current_epoch(), 0)
+            with self.server.SessionLocal() as db:
+                delivery = db.get(importlib.import_module("models").DeviceCommandDelivery, old["command_id"])
+                delivery.expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+                db.commit()
+
+            def lose_result(request, *, timeout):
+                if request.full_url.endswith("/commands/result"):
+                    raise URLError("command ACK lost before Server commit")
+                return self.asgi_open(request, timeout=timeout)
+
+            with patch.object(http_client._opener, "open", side_effect=lose_result):
+                self.assertIsNone(event_sync_epoch(device, queue, body, controller))
+            self.assertEqual(queue.current_epoch(), 1)
+            self.assertEqual(queue.read_pending(), [])
+            self.assertFalse(queue.enqueue(prepared_before_purge))
+            queue.acknowledge([initial.event_id],
+                              {"idempotency_key": batch_key([initial.event_id]), "acked_event_ids": [initial.event_id]})
+            progress = self.api_json(200, self.api.get(path + "/1"))
+            self.assertEqual(progress["pending_device_ids"], job["pending_device_ids"])
+
+            console.initialize_state(self.lab, device)
+            queue = console.event_queue
+            assert queue is not None
+            controller = console.build_emergency_controller(device)
+            fresh = queue.prepare("app_start", "new.exe", policy_id=None)
+            queue.enqueue(fresh)
+            with self.assertRaises(HTTPError) as blocked:
+                send_batch(device, queue, [fresh])
+            self.assertEqual(blocked.exception.code, 409)
+            blocked.exception.close()
+            with self.server.SessionLocal() as db:
+                target = db.get(self.server.ActivityPurgeDevice, (device.child_id, device.device_id))
+                command_id = target.command_id
+                self.assertNotEqual(command_id, old["command_id"])
+                delivery = db.get(importlib.import_module("models").DeviceCommandDelivery, command_id)
+                delivery.next_attempt_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+                db.commit()
+
+            def lose_confirmation(request, *, timeout):
+                response = self.asgi_open(request, timeout=timeout)
+                if request.full_url.endswith("/commands/result"):
+                    response.close()
+                    raise URLError("command ACK confirmation lost after Server commit")
+                return response
+
+            with patch.object(http_client._opener, "open", side_effect=lose_confirmation):
+                self.assertIsNone(event_sync_epoch(device, queue, body, controller))
+            self.assertEqual(queue.read_pending(), [fresh])  # Retried command after restart was a no-op.
+            stop = threading.Event()
+            first_request = len(self.requests)
+
+            def finish_when_idle(_delay):
+                self.assertEqual(queue.read_pending(), [])
+                stop.set()
+                return True
+
+            with patch.object(stop, "wait", side_effect=finish_when_idle):
+                run_event_sync(device, queue, stop, body, controller)
+            self.assertEqual([entry[:2] for entry in self.requests[first_request:]],
+                             [("/devices/heartbeat", 200), (BATCH_ENDPOINT, 201)])
+            with self.assertRaises(HTTPError) as reused_uuid:
+                send_batch(device, queue, [replace(initial, purge_epoch=1)])
+            self.assertEqual(reused_uuid.exception.code, 409)
+            reused_uuid.exception.close()
+            device.request("/devices/requests", method="POST", payload=time_request, idempotency_key=request_key)
+            self.assertEqual(self.api_json(200, self.api.get(path + "/1"))["pending_device_ids"], [second.device_id])
+            self.assertIsNone(event_sync_epoch(second, second_queue, body, second_controller))
+            self.assertEqual(second_queue.read_pending(), [])
+            self.assertEqual(event_sync_epoch(second, second_queue, body, second_controller), 1)
+            self.assertEqual(self.api_json(200, self.api.get(path + "/1"))["status"], "complete")
+
+            with self.server.SessionLocal() as db:
+                self.assertEqual([row.subject for row in db.query(self.server.Event)], ["new.exe"])
+                self.assertEqual(db.query(self.server.ChildRequest).count(), 1)
+            self.assertEqual(self.api_json(202, self.api.delete(path.replace("/purges", "/data"), headers=headers))["purge_epoch"], 1)
+            job2 = self.api_json(202, self.api.delete(path.replace("/purges", "/data"), headers={**headers, "Idempotency-Key": str(uuid4())}))
+            self.assertEqual(job2["purge_epoch"], 2)
+            confirm = device.request("/devices/commands/result", method="POST",
+                                     payload={"type": "ack", "command_id": command_id})
+            self.assertEqual(confirm["type"], "ack_ok")
+            self.assertEqual(self.api_json(200, self.api.get(path + "/2"))["pending_device_ids"],
+                             job["pending_device_ids"])
+
+    def test_remote_purge_migrates_existing_commands_and_receipts(self):
+        from sqlalchemy.schema import CreateTable, CreateIndex
+
+        with patch.dict(os.environ, {"COMMAND_HMAC_MASTER_KEY": secrets.token_hex(32)}):
+            device = self.pair()
+            issued = self.api_json(200, self.api.post(f"/devices/{device.device_id}/commands",
+                                                      headers=self.csrf, json={"command_type": "unlock"}))
+            queue = console.event_queue
+            assert queue is not None
+            record = queue.prepare("app_start", "migration.exe", policy_id=None)
+            queue.enqueue(record)
+            send_batch(device, queue, [record])
+            table = self.server.DeviceCommand.__table__
+            old_table = str(CreateTable(table).compile(self.server.engine)).replace(
+                "CREATE TABLE device_commands", "CREATE TABLE device_commands_before_migration", 1,
+            ).replace(", 'purge_events'", "")
+            with closing(self.server.engine.raw_connection()) as conn, closing(conn.cursor()) as cursor:
+                cursor.execute("BEGIN IMMEDIATE")
+                cursor.execute(old_table)
+                cursor.execute("INSERT INTO device_commands_before_migration SELECT * FROM device_commands")
+                cursor.execute("DROP TABLE device_commands")
+                cursor.execute("ALTER TABLE device_commands_before_migration RENAME TO device_commands")
+                for index in table.indexes:
+                    cursor.execute(str(CreateIndex(index).compile(self.server.engine)))
+                cursor.execute("ALTER TABLE event_batch_receipts DROP COLUMN purge_epoch")
+                conn.commit()
+            for _ in range(2):
+                self.server.migrate_activity_purge(self.server.engine)
+            send_batch(device, queue, [record])
+            with self.server.SessionLocal() as db:
+                self.assertEqual(db.get(self.server.DeviceCommand, issued["id"]).command_type, "unlock")
+                self.assertEqual(db.query(self.server.Event).count(), 1)
+            controller = console.build_emergency_controller(device)
+            path = f"/children/{device.child_id}/purges"
+            self.api_json(202, self.api.delete(path.replace("/purges", "/data"), headers={**self.csrf, "Idempotency-Key": str(uuid4())}))
+            self.assertIsNone(event_sync_epoch(device, queue, console.build_heartbeat_payload, controller))
+            self.assertEqual(event_sync_epoch(device, queue, console.build_heartbeat_payload, controller), 1)
+
+    def test_remote_purge_serializes_an_inflight_batch_in_both_orders(self):
+        for purge_first in (False, True):
+            with self.subTest(purge_first=purge_first):
+                self.lab = self.lab.parent / f"agent-race-{purge_first}"
+                device = self.pair()
+                queue = console.event_queue
+                assert queue is not None
+                path = f"/children/{device.child_id}/purges"
+                headers = {**self.csrf, "Idempotency-Key": str(uuid4())}
+                token = {"Authorization": "Bearer " + device.refresh_access_token()}
+                record = queue.prepare("blocked_app", "race.exe", policy_id=None)
+                payload = {"purge_epoch": 0, "events": [{**record.event, "client_event_id": record.event_id}]}
+                entered, competing, release = threading.Event(), threading.Event(), threading.Event()
+                owner = self.server
+                symbol = "request_activity_purge" if purge_first else "remember_event"
+                original = getattr(owner, symbol)
+
+                def hold_write_transaction(*args, **kwargs):
+                    result = original(*args, **kwargs)
+                    entered.set()
+                    if not release.wait(4):
+                        raise TimeoutError("Write transaction was not released")
+                    return result
+
+                def batch():
+                    return self.api.post(BATCH_ENDPOINT, json=payload, headers=token)
+
+                def purge():
+                    return self.api.delete(path.replace("/purges", "/data"), headers=headers)
+
+                def observe_competitor(_conn, _cursor, statement, *_args):
+                    if entered.is_set() and statement == "BEGIN IMMEDIATE":
+                        competing.set()
+
+                first, second = (purge, batch) if purge_first else (batch, purge)
+                sqlalchemy_event.listen(self.server.engine, "before_cursor_execute", observe_competitor)
+                try:
+                    with patch.object(owner, symbol, side_effect=hold_write_transaction), ThreadPoolExecutor(2) as pool:
+                        a = pool.submit(first)
+                        try:
+                            self.assertTrue(entered.wait(3))
+                            b = pool.submit(second)
+                            self.assertTrue(competing.wait(3))
+                        finally:
+                            release.set()
+                        self.assertEqual(a.result(timeout=5).status_code, 202 if purge_first else 201)
+                        self.assertEqual(b.result(timeout=5).status_code, 409 if purge_first else 202)
+                finally:
+                    sqlalchemy_event.remove(self.server.engine, "before_cursor_execute", observe_competitor)
+                with self.server.SessionLocal() as db:
+                    self.assertEqual(db.query(self.server.Event).count(), 0)
+
+    def test_remote_purge_rolls_back_local_delete_and_rejects_bad_or_stale_commands(self):
+        with patch.dict(os.environ, {"COMMAND_HMAC_MASTER_KEY": secrets.token_hex(32)}):
+            device = self.pair()
+            queue = console.event_queue
+            assert queue is not None and device.command_key is not None
+            controller = console.build_emergency_controller(device)
+            pending = queue.prepare("blocked_app", "pending.exe", policy_id=None)
+            queue.enqueue(pending)
+
+            def envelope(command_id, child_id, epoch):
+                now = datetime.now(timezone.utc)
+                message = {
+                    "command_id": command_id, "device_id": device.device_id, "command_type": PURGE_COMMAND,
+                    "payload": {"child_id": child_id, "purge_epoch": epoch},
+                    "created_at": utc_text(now), "expires_at": utc_text(now + COMMAND_TTL),
+                }
+                return {**message, "signature": sign_command(message, device.command_key)}
+
+            valid = envelope(1, device.child_id, 2)
+            self.assertEqual(controller.process({**valid, "signature": "0" * 64}).reason, "invalid_signature")
+            self.assertEqual(controller.process(envelope(2, device.child_id + 1, 2)).reason, "rejected")
+            with closing(sqlite3.connect(queue.path)) as db, db:
+                db.execute("""CREATE TRIGGER fail_purge BEFORE INSERT ON event_queue_epoch
+                           BEGIN SELECT RAISE(ABORT, 'lab error'); END""")
+            self.assertEqual(controller.process(valid).reason, "temporary_failure")
+            self.assertEqual(queue.read_pending(), [pending])
+            self.assertEqual(queue.current_epoch(), 0)
+            with closing(sqlite3.connect(queue.path)) as db, db:
+                db.execute("DROP TRIGGER fail_purge")
+            self.assertIsNone(controller.process(valid).reason)
+            fresh = queue.prepare("app_start", "fresh.exe", policy_id=None)
+            queue.enqueue(fresh)
+            self.assertIsNone(controller.process(envelope(3, device.child_id, 1)).reason)
+            self.assertIsNone(controller.process(valid).reason)
+            self.assertEqual(queue.current_epoch(), 2)
+            self.assertEqual(queue.read_pending(), [fresh])
+
+    def test_offline_then_batch_lost_ack_restart_and_local_retention(self):
+        device = self.pair()
+        queue = EventQueue(console.counter_store.db_path, device.device_id, device.child_id)
+        now = datetime.now(timezone.utc)
+        first = queue.prepare("blocked_app", "lab.exe", policy_id=None)
+        first = replace(first, event={**first.event, "ts": (now - timedelta(days=91)).isoformat()})
+        queue.enqueue(first)
+        with patch.object(http_client._opener, "open", side_effect=URLError("offline")):
+            with self.assertRaises(URLError):
+                send_batch(device, queue, queue.read_pending())
+        self.assertEqual(queue.purge_expired(now=now), 0)
+        self.assertEqual(queue.read_pending(), [first])
+        with self.server.SessionLocal() as db:
+            self.assertEqual(db.query(self.server.Event).count(), 0)
+
+        def lose_ack(request, *, timeout):
+            response = self.asgi_open(request, timeout=timeout)
+            if request.full_url.endswith(BATCH_ENDPOINT):
+                response.close()
+                raise URLError("ACK lost after Server commit")
+            return response
+
+        with patch.object(http_client._opener, "open", side_effect=lose_ack):
+            with self.assertRaises(URLError):
+                send_batch(device, queue, queue.read_pending())
+        self.assertEqual(queue.purge_expired(now=now), 0)  # Server commit without a received ACK.
+        console.initialize_state(self.lab, DeviceClient.load(self.lab, self.key.encode()))
+        restarted = EventQueue(queue.path, device.device_id, device.child_id)
+        self.assertEqual(restarted.read_pending(), [first])
+        second = restarted.prepare("quota_warning", "5m", policy_id=None)
+        restarted.enqueue(second)
+        send_batch(device, restarted, restarted.read_pending())
+        self.assertEqual(EventQueue(queue.path, device.device_id, device.child_id).read_pending(), [])
+        self.assertEqual(restarted.purge_expired(now=now), 1)
+        # A replay after local purge reaches the Server receipt and Agent tombstone.
+        send_batch(device, restarted, [first])
+        with closing(sqlite3.connect(queue.path)) as db:
+            self.assertEqual(db.execute("SELECT event_id FROM event_queue").fetchall(), [(second.event_id,)])
+            self.assertEqual(db.execute("SELECT event_id FROM event_purge_receipts").fetchall(), [(first.event_id,)])
+        with self.server.SessionLocal() as db:
+            self.assertEqual(db.query(self.server.Event).count(), 2)
+
+    def test_batch_conflict_rolls_back_new_event_and_receipt(self):
+        device = self.pair()
+        queue = EventQueue(console.counter_store.db_path, device.device_id, device.child_id)
+        old = queue.prepare("blocked_app", "lab.exe", policy_id=None)
+        new = queue.prepare("quota_warning", "5m", policy_id=None)
+        queue.enqueue(old)
+        send_batch(device, queue, [old])
+        queue.enqueue(new)
+        payload = {
+            "events": [
+                {**new.event, "client_event_id": new.event_id},
+                {**old.event, "client_event_id": old.event_id, "subject": "changed.exe"},
+            ],
+        }
+        with self.assertRaises(HTTPError) as exc:
+            device.request(BATCH_ENDPOINT, method="POST", payload=payload)
+        self.assertEqual(exc.exception.code, 409)
+        with self.server.SessionLocal() as db:
+            self.assertEqual(db.query(self.server.Event).count(), 1)
+        self.assertEqual(queue.read_pending(), [new])
+        # Retrying the new UUID alone proves the aborted receipt was rolled back too.
+        send_batch(device, queue, [new])
+        with self.server.SessionLocal() as db:
+            self.assertEqual(db.query(self.server.Event).count(), 2)
+
+    def test_batch_rejects_wrong_device_child_and_epoch_without_inserting(self):
+        device = self.pair()
+        queue = EventQueue(console.counter_store.db_path, device.device_id, device.child_id)
+        event = queue.prepare("locked", "session_locked", policy_id=None)
+        for status, epoch, fields in (
+            (403, 0, {"device_id": device.device_id + 1}),
+            (403, 0, {"child_id": device.child_id + 1}),
+            (422, -1, {}),
+        ):
+            with self.subTest(status=status, fields=fields), self.assertRaises(HTTPError) as exc:
+                device.request(BATCH_ENDPOINT, method="POST", payload={
+                    "purge_epoch": epoch,
+                    "events": [{**event.event, **fields, "client_event_id": event.event_id}],
+                })
+            self.assertEqual(exc.exception.code, status)
+        with self.server.SessionLocal() as db:
+            self.assertEqual(db.query(self.server.Event).count(), 0)
+
+    def test_t08_time_request_event_atomic_retry_and_privacy(self):
+        device = self.pair()
+        key = str(uuid4())
+        tray_request = {"request_key": key, "minutes": 15, "note": "Fixture private text"}
+
+        def lose_response(request, *, timeout):
+            response = self.asgi_open(request, timeout=timeout)
+            if request.full_url.endswith("/devices/requests"):
+                response.close()
+                raise URLError("response lost after commit")
+            return response
+
+        with patch.object(http_client._opener, "open", side_effect=lose_response):
+            lost = console.forward_time_request(device, tray_request)
+        self.assertEqual(lost["error"]["retryable"], True)
+        retried = console.forward_time_request(device, tray_request)
+        self.assertEqual(retried, console.forward_time_request(device, tray_request))
+        self.assertTrue(retried["ok"])
+        conflict = console.forward_time_request(device, {**tray_request, "minutes": 30})
+        self.assertFalse(conflict["error"]["retryable"])
+        with self.server.SessionLocal() as db:
+            req = db.query(self.server.ChildRequest).one()
+            event = db.query(self.server.Event).one()
+            self.assertEqual(req.id, retried["data"]["id"])
+            self.assertEqual(req.reason, tray_request["note"])
+            self.assertEqual((event.type, event.subject, event.duration_sec), ("unlock_request", "quota_daily", 0))
+            self.assertEqual((event.device_id, event.child_id, event.ts), (req.device_id, req.child_id, req.created_at))
+            db.connection().exec_driver_sql("""
+                CREATE TRIGGER fail_unlock_event BEFORE INSERT ON events WHEN NEW.type = 'unlock_request'
+                BEGIN SELECT RAISE(ABORT, 'fixture'); END
+            """)
+            db.commit()
+        retry_after_rollback = {**tray_request, "request_key": str(uuid4())}
+        with self.assertRaises(IntegrityError):
+            console.forward_time_request(device, retry_after_rollback)
+        with self.server.SessionLocal() as db:
+            self.assertEqual(db.query(self.server.ChildRequestReceipt).count(), 1)
+            self.assertEqual(db.query(self.server.ChildRequest).count(), 1)
+            self.assertEqual(db.query(self.server.Event).count(), 1)
+            db.connection().exec_driver_sql("DROP TRIGGER fail_unlock_event")
+            db.commit()
+        self.assertTrue(console.forward_time_request(device, retry_after_rollback)["ok"])
+        queue = EventQueue(console.counter_store.db_path, device.device_id, device.child_id)
+        self.assertEqual(queue.read_pending(), [])  # Server-origin Event is never enqueued by the Agent.
+        fake = queue.prepare("unlock_request", "quota_daily", policy_id=None)
+        for upload in (
+            lambda: device.request("/events", method="POST", payload=fake.event),
+            lambda: send_batch(device, queue, [fake]),
+        ):
+            with self.assertRaises(HTTPError) as exc:
+                upload()
+            self.assertEqual(exc.exception.code, 422)
+
+    def test_t08_rate_limit_keeps_retry_available_and_does_not_log_false_positive(self):
+        device = self.pair()
+        args = {"method": "POST", "payload": {"request_type": "extra_time", "requested_minutes": 15}}
+        keys = [str(uuid4()) for _ in range(10)]
+        results = [device.request("/devices/requests", idempotency_key=key, **args) for key in keys]
+        with self.assertRaises(HTTPError) as exc:
+            device.request("/devices/requests", idempotency_key=str(uuid4()), **args)
+        self.assertEqual(exc.exception.code, 429)
+        self.assertEqual(device.request("/devices/requests", idempotency_key=keys[0], **args), results[0])
+        device.request("/devices/requests", method="POST", payload={
+            "request_type": "unblock_mistake", "target": "a.example.com",
+        })
+        with self.server.SessionLocal() as db:
+            self.assertEqual(db.query(self.server.ChildRequest).count(), 11)
+            self.assertEqual(db.query(self.server.Event).filter_by(type="unlock_request").count(), 10)
 
     def test_app_policy_api_signature_cache_and_worker_ipc(self):
         from agent.ogk_agent.app_control.controller import AppController
@@ -289,11 +735,11 @@ class T04T05IntegrationTests(unittest.TestCase):
 
         console.sync_policy_once(device)
         self.assertIn(("/devices/heartbeat", 401, {
-            "status": "online", "policy_version": 0, "quota_used_sec": 17,
+            "status": "locked", "policy_version": 0, "quota_used_sec": 17,
         }), self.requests)
         self.assertIn(("/devices/refresh", 200, None), self.requests)
         self.assertIn(("/devices/heartbeat", 200, {
-            "status": "online", "policy_version": 0, "quota_used_sec": 17,
+            "status": "locked", "policy_version": 0, "quota_used_sec": 17,
         }), self.requests)
         self.assertIn(("/devices/policy", 200, None), self.requests)
         self.tick_counter()
@@ -335,7 +781,7 @@ class T04T05IntegrationTests(unittest.TestCase):
         console.sync_policy_once(reloaded)
         self.assertEqual(self.requests, [("/devices/heartbeat", 200, {
             "status": "online", "policy_version": 2, "quota_used_sec": 17,
-        })])
+        }), ("/devices/policy", 200, None)])
 
         with patch.object(http_client._opener, "open", side_effect=URLError("network unavailable")), \
              patch.object(console.stop_event, "wait", return_value=True):
@@ -387,8 +833,8 @@ class T04T05IntegrationTests(unittest.TestCase):
         with closing(sqlite3.connect(console.counter_store.db_path)) as db:
             db.execute("UPDATE policy_state SET policy_json = ?", (json.dumps(bad_signature),))
             db.commit()
-        with self.assertRaisesRegex(ValueError, "signature"):
-            console.initialize_state(self.lab, device)
+        console.initialize_state(self.lab, device)
+        self.assertEqual(console.build_status_data()["blocked_reason"], "policy_unconfirmed")
 
 
 if __name__ == "__main__":

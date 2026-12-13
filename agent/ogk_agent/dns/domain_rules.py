@@ -2,11 +2,14 @@ import json
 from pathlib import Path
 import re
 
+from tldextract import TLDExtract
+
 
 DATASET_PATH = Path(__file__).resolve().parents[3] / "data/classification/domains_classification.json"
 ALLOW_ACTIONS = {"allow", "quota_limited", "schedule_limited"}
 DATASET_ACTIONS = ALLOW_ACTIONS | {"block", "block_doh", "warn_or_block"}
 _DNS_LABEL = re.compile(r"[a-z0-9_-]{1,63}")
+_EVENT_SUFFIX = TLDExtract(suffix_list_urls=(), cache_dir=None, include_psl_private_domains=False)
 
 
 def normalize_domain(name: str) -> str:
@@ -20,6 +23,15 @@ def _domain_key(name: object) -> str:
     if len(domain) > 253 or not all(_DNS_LABEL.fullmatch(label) for label in domain.split(".")):
         raise ValueError(f"Invalid DNS rule hostname: {name!r}")
     return domain
+
+
+def dns_event_subject(rule_domain: str) -> str:
+    """Use only the registered domain from a matched hostname, using the bundled PSL."""
+    try:
+        hostname = _domain_key(rule_domain)
+    except ValueError:
+        return ""
+    return _EVENT_SUFFIX(hostname).top_domain_under_public_suffix
 
 
 def load_rules(path: Path) -> dict[str, dict]:

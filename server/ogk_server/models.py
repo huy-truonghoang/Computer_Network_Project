@@ -381,7 +381,7 @@ class DeviceCommand(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "command_type IN ('lock', 'unlock', 'add_time', 'purge')",
+            "command_type IN ('lock', 'unlock', 'add_time', 'purge', 'purge_events')",
             name="ck_device_command_type"
         ),
         CheckConstraint(
@@ -447,3 +447,38 @@ class DeviceCommandDelivery(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     outcome: Mapped[str | None] = mapped_column(String(20), nullable=True)
     reason: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+
+
+class ChildRequestReceipt(Base):
+    """Separate retry metadata so existing request and Event rows need no migration."""
+
+    __tablename__ = "child_request_receipts"
+
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id"), primary_key=True)
+    request_key: Mapped[str] = mapped_column(String(36), primary_key=True)
+    request_id: Mapped[int] = mapped_column(ForeignKey("child_requests.id"), nullable=False)
+    payload_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+
+class ActivityPurge(Base):
+    __tablename__ = "activity_purges"
+    __table_args__ = (UniqueConstraint("child_id", "request_key"),)
+
+    child_id: Mapped[int] = mapped_column(ForeignKey("children.id"), primary_key=True)
+    purge_epoch: Mapped[int] = mapped_column(primary_key=True)
+    request_key: Mapped[str] = mapped_column(String(36), nullable=False)
+    issued_by: Mapped[int] = mapped_column(ForeignKey("parents.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+
+class ActivityPurgeDevice(Base):
+    __tablename__ = "activity_purge_devices"
+
+    child_id: Mapped[int] = mapped_column(ForeignKey("children.id"), primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id"), primary_key=True)
+    acked_epoch: Mapped[int] = mapped_column(default=0, nullable=False)
+    acked_key_tag: Mapped[str | None] = mapped_column(String(64))
+    command_id: Mapped[int | None] = mapped_column(ForeignKey("device_commands.id"))

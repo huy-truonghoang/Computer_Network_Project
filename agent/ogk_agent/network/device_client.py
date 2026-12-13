@@ -10,6 +10,7 @@ import re
 import socket
 from tempfile import NamedTemporaryFile
 import threading
+from typing import TypedDict
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -23,6 +24,11 @@ from agent.ogk_agent.policy.server_policy import adapt_server_policy
 
 PAIRING_FILE = "device-pairing.dpapi"
 NO_DPAPI_UI = 1
+
+
+class _RequestOptions(TypedDict, total=False):
+    expected_status: int
+    idempotency_key: str
 
 
 def server_origin(url: str) -> str:
@@ -135,6 +141,10 @@ class DeviceClient:
             return self._pairing["access_token"]
 
     @property
+    def server_hostname(self) -> str | None:
+        return urlsplit(self._origin).hostname
+
+    @property
     def storage_scope(self) -> str:
         origin_key = sha256(self._origin.encode("utf-8")).hexdigest()
         return f"{origin_key}-{self.device_id}-{self.child_id}"
@@ -157,18 +167,24 @@ class DeviceClient:
     def verify_policy(self, policy: dict) -> dict:
         return adapt_server_policy(policy, child_id=self.child_id, hmac_key=self._policy_key)
 
-    def request(self, endpoint: str, *, method: str = "GET", payload: dict | None = None) -> dict:
+    def request(self, endpoint: str, *, method: str = "GET", payload: dict | None = None,
+                expected_status: int | None = None, idempotency_key: str | None = None) -> dict:
         url = self._origin + endpoint
         token = self.get_access_token()
+        options: _RequestOptions = {}
+        if expected_status is not None:
+            options["expected_status"] = expected_status
+        if idempotency_key is not None:
+            options["idempotency_key"] = idempotency_key
         try:
-            return request_json(url, method, payload, token)
+            return request_json(url, method, payload, token, **options)
         except HTTPError as exc:
             exc.close()
             if exc.code != 401:
                 raise
 
         new_token = self.refresh_access_token(failed_token=token)
-        return request_json(url, method, payload, new_token)
+        return request_json(url, method, payload, new_token, **options)
 
 
 def enroll(data_dir: Path, origin: str, code: str, name: str, fingerprint: str) -> tuple[int, int]:

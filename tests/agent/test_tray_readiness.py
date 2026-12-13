@@ -8,6 +8,7 @@ import json
 import logging
 import math
 import os
+import sqlite3
 import threading
 import unittest
 from datetime import date, datetime
@@ -260,6 +261,9 @@ class AgentReadinessTests(unittest.TestCase):
                         "datetime": SimpleNamespace(now=lambda: datetime(2026, 11, 27, 12)),
                         "stop_event": SimpleNamespace(wait=wait), "state_lock": threading.Lock(),
                         "request_stop": stop.set, "logging": Mock(),
+                        "observe_policy_expiry": lambda: None, "policy_expiry": None,
+                         "event_queue": None, "sqlite3": sqlite3,
+                         "active_policy": {},
                         "counter": counter, "grace_period": GracePeriod(60),
                         "weekly_schedule": WeeklySchedule([[True] * 48 for _ in range(7)]),
                         "warning_tracker": WarningTracker(), "IDLE_TIMEOUT_SECONDS": 300,
@@ -339,12 +343,16 @@ class AgentReadinessTests(unittest.TestCase):
                         "time": SimpleNamespace(monotonic=lambda: 100.0),
                         "request_stop": stop.set, "run_counter": Mock(), "tray_activity": None,
                         "run_app_control": Mock(),
+                         "record_app_event": Mock(),
                         "network_status": {"websocket": "not_started", "heartbeat": "not_started"},
+                        "observe_policy_expiry": lambda: None, "policy_expiry": None,
                         "dns_runtime": None,
                         "initialize_state": Mock(), "DeviceClient": SimpleNamespace(load=Mock(return_value=None)),
                         "DEFAULT_DATA_DIR": PROJECT_ROOT, "os": os,
                         "can_use_tray_report": can_use_tray_report, "TRAY_REPORT_TIMEOUT_SECONDS": 6,
                         "active_policy": {"version": 2},
+                        "datetime": datetime,
+                        "weekly_schedule": WeeklySchedule([[True] * 48 for _ in range(7)]),
                         "counter": SimpleNamespace(used_seconds=180.0, remaining_seconds=0.0,
                                                    exhausted=True, current_day=date(2026, 11, 27), quota_seconds=180),
                         "warning_state": {}, "time_status": {"state": "blocked", "blocked_reason": "quota_exhausted"},
@@ -353,6 +361,7 @@ class AgentReadinessTests(unittest.TestCase):
                     },
                 )
                 env["run_agent"](use_tray_activity=service)
+                self.assertTrue(all(r["data"]["schedule_allowed"] for r in responses))
                 self.assertEqual(
                     [r["data"]["lock_requested"] for r in responses],
                     [True, False, False] if service else [False, False, False],

@@ -5,18 +5,22 @@ import json
 import sys
 import os
 import math
+import sqlite3
 from copy import deepcopy
-from uuid import uuid4
+from uuid import UUID, uuid4
 from datetime import date, datetime
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import TYPE_CHECKING, TypedDict
 from http.client import HTTPException
 from urllib.error import HTTPError
 from agent.ogk_agent.network.command_processor import CommandConsumer, CommandHandler, CommandProcessor
 from agent.ogk_agent.network.device_client import DeviceClient
+from agent.ogk_agent.network.event_sync import run_event_sync
 from agent.ogk_agent.policy.demo_policy import (get_demo_policy,get_updated_demo_policy,)
+from agent.ogk_agent.policy.expiry import ExpiryReason, PolicyConfirmation, PolicyExpiry, VALIDITY_SECONDS
 from agent.ogk_agent.policy.validation import validate_policy_data
 from agent.ogk_agent.storage.counter_store import CounterStore, EmergencyState
+from agent.ogk_agent.storage.event_queue import EventQueue, run_event_purge
 from agent.ogk_agent.service.workstation import lock_workstation, configure_locking
 from agent.ogk_agent.time_tracking.session import is_session_locked
 from agent.ogk_agent.time_tracking.idle import get_idle_seconds
@@ -30,7 +34,7 @@ from agent.ogk_agent.ipc.client import PIPE_NAME, connect_pipe
 from agent.ogk_agent.ipc.server import SecurePipeListener
 from agent.ogk_agent.ipc.security import get_process_user_sid
 if TYPE_CHECKING:
-    from agent.ogk_agent.app_control.controller import AppController
+    from agent.ogk_agent.app_control.controller import AppController, AppEvent, LifecycleKind, ProcessKey
     from agent.ogk_agent.dns.runtime import DnsRuntime, DnsSettings
 
 
@@ -71,6 +75,21 @@ tray_activity: TrayActivity | None = None
 app_controller: "AppController | None" = None
 dns_runtime: "DnsRuntime | None" = None
 network_status: NetworkStatus = {"websocket": "not_started", "heartbeat": "not_started"}
+policy_expiry: PolicyExpiry | None = None
+pending_confirmation: PolicyExpiry | None = None
+event_queue: EventQueue | None = None
+
+
+def observe_policy_expiry() -> ExpiryReason | None:
+    # Call with state_lock held, or during initialisation before starting workers.
+    if policy_expiry is None:
+        return None
+    before = policy_expiry.confirmation
+    reason = policy_expiry.observe(wall=time.time(), monotonic=time.monotonic())
+    after = policy_expiry.confirmation
+    if after is not None and before is not None and after.clock_rollback and not before.clock_rollback:
+        counter_store.checkpoint_policy_confirmation(after)
+    return reason
 
 
 def initialize_state(data_dir: Path | None = None, device: DeviceClient | None = None) -> None:
@@ -78,27 +97,38 @@ def initialize_state(data_dir: Path | None = None, device: DeviceClient | None =
     global active_policy, policy_content, counter_store, counter, grace_period
     global warning_tracker, weekly_schedule, time_status, warning_state
     global IDLE_TIMEOUT_SECONDS, activity_status, tray_activity, pending_policy, enrolled_device
-    global emergency_status
+    global emergency_status, policy_expiry, pending_confirmation, event_queue
     enrolled_device = device
     folder = data_dir if data_dir is not None else DEFAULT_DATA_DIR
     if device is not None:
         folder = folder / "enrolled" / device.storage_scope
     counter_store = CounterStore(folder / "agent.db")
+    event_queue = EventQueue(counter_store.db_path, device.device_id, device.child_id) if device is not None else None
     demo_policy = get_demo_policy()
-    saved_policy = counter_store.load_policy()
+    confirmation = None
     if device is not None:
-        if saved_policy is None:
-            candidate = {**demo_policy, "child_id": device.child_id}
-        else:
-            candidate = device.verify_policy(saved_policy)
-            candidate["server_policy"] = saved_policy
+        candidate = {**demo_policy, "child_id": device.child_id}
+        try:
+            saved_policy = counter_store.load_policy()
+            if saved_policy is not None:
+                verified = device.verify_policy(saved_policy)
+                confirmation = counter_store.load_policy_confirmation()
+                candidate = {**verified, "server_policy": saved_policy}
+        except ValueError as error:
+            logging.warning("Cached Policy rejected: %s", error)
     else:
+        saved_policy = counter_store.load_policy()
         candidate = saved_policy if saved_policy is not None else demo_policy
         if (type(candidate.get("child_id")) is not int
                 or candidate["child_id"] != demo_policy["child_id"]):
             raise ValueError("Cached Policy child does not match")
         if saved_policy is None:
             counter_store.save_policy(candidate)
+    policy_expiry = (PolicyExpiry(confirmation, wall=time.time(), monotonic=time.monotonic())
+                     if device is not None else None)
+    if policy_expiry is not None and policy_expiry.confirmation is not None:
+        counter_store.checkpoint_policy_confirmation(policy_expiry.confirmation)
+    pending_confirmation = None
     validate_policy_data(candidate)
     active_policy = candidate
     policy_content = active_policy["content"]
@@ -141,6 +171,8 @@ def initialize_state(data_dir: Path | None = None, device: DeviceClient | None =
 
     if emergency_status["locked"]:
         time_status = {"state": "blocked", "blocked_reason": "emergency_lock"}
+    elif (restriction := observe_policy_expiry()) is not None:
+        time_status = {"state": "blocked", "blocked_reason": restriction}
     else:
         time_status = {
             # IPC phản ánh đúng trạng thái đã phục hồi ngay từ lúc khởi động.
@@ -225,8 +257,8 @@ def request_stop() -> None:
         daemon=True,
     ).start()
 
-def submit_policy(new_policy: dict, *, min_version: int = 1) -> bool:
-    global pending_policy
+def submit_policy(new_policy: dict, *, min_version: int = 1, server_confirmed: bool = False) -> bool:
+    global pending_policy, policy_expiry, pending_confirmation
     if not isinstance(new_policy, dict):
         raise ValueError("Policy must be an object")
     candidate = deepcopy(new_policy)
@@ -243,9 +275,28 @@ def submit_policy(new_policy: dict, *, min_version: int = 1) -> bool:
         if (type(candidate.get("child_id")) is not int
                 or candidate["child_id"] != active_policy["child_id"]):
             raise ValueError("Policy child does not match")
-        if candidate["version"] <= latest_policy_version():
+        latest = latest_policy_version()
+        if candidate["version"] < latest:
+            if server_confirmed:
+                raise ValueError("Server returned an older Policy than the local Policy")
+            return False
+        fresh = None
+        if server_confirmed and enrolled_device is not None:
+            wall = time.time()
+            fresh = PolicyExpiry(PolicyConfirmation(wall, wall), wall=wall, monotonic=time.monotonic())
+        if candidate["version"] == latest:
+            if fresh is not None:
+                current = pending_policy if pending_policy is not None else active_policy
+                if current.get("server_policy") != new_policy:
+                    raise ValueError("Server Policy content changed without a version increment")
+                if pending_policy is not None:
+                    pending_confirmation = fresh
+                else:
+                    counter_store.save_policy(new_policy, confirmation=fresh.confirmation)
+                    policy_expiry = fresh
             return False
         pending_policy = candidate
+        pending_confirmation = fresh
     return True
 
 
@@ -301,16 +352,20 @@ def sync_policy_once(device: DeviceClient, commands: CommandConsumer | None = No
     logging.info("Heartbeat accepted; applied=v%s server=v%s", payload["policy_version"], version)
     if stop_event.is_set():
         return
-    with state_lock:
-        download = needs_update and version > latest_policy_version()
-    if download:
-        policy = device.request("/devices/policy")
-        if not stop_event.is_set() and submit_policy(policy, min_version=version):
-            logging.info("Verified Policy v%s queued", policy["version"])
-    if commands is not None and not stop_event.is_set():
-        pending = response.get("pending_commands")
-        if isinstance(pending, list):
-            commands.report_heartbeat(device, pending)
+    try:
+        with state_lock:
+            enrolled = device is enrolled_device
+            download = (enrolled and version > 0) or (needs_update and version > latest_policy_version())
+        if download:
+            # A version-only heartbeat does not attest to the Policy contents.
+            policy = device.request("/devices/policy")
+            if not stop_event.is_set() and submit_policy(policy, min_version=version, server_confirmed=enrolled):
+                logging.info("Verified Policy v%s queued", policy["version"])
+    finally:
+        if commands is not None and not stop_event.is_set():
+            pending = response.get("pending_commands")
+            if isinstance(pending, list):
+                commands.report_heartbeat(device, pending)
 
 
 def run_heartbeat(device: DeviceClient, commands: CommandConsumer | None = None) -> None:
@@ -340,11 +395,14 @@ def run_heartbeat(device: DeviceClient, commands: CommandConsumer | None = None)
 def run_counter():
     global pending_policy, active_policy, policy_content
     global weekly_schedule, IDLE_TIMEOUT_SECONDS
+    global policy_expiry, pending_confirmation
     previous = time.monotonic()
     started_at=previous
     #nếu window chưa khóa được thì chờ ít nhất 2 giây cho lần yêu cầu sau
     next_lock_attemp = previous
     while not stop_event.wait(1):
+        events = event_queue
+        event_epoch = events.current_epoch() if events is not None else None
         now= time.monotonic()
         elapsed= now - previous
         previous = now
@@ -393,7 +451,15 @@ def run_counter():
                 new_policy= pending_policy
                 new_content=new_policy["content"]
                 # Ghi bền trước khi công bố version mới; lỗi ghi sẽ dừng worker.
-                counter_store.save_policy(new_policy.get("server_policy", new_policy))
+                wire = new_policy.get("server_policy", new_policy)
+                if pending_confirmation is not None:
+                    counter_store.save_policy(wire, confirmation=pending_confirmation.confirmation)
+                    policy_expiry = pending_confirmation
+                else:
+                    counter_store.save_policy(wire)
+                    if policy_expiry is not None:
+                        policy_expiry = PolicyExpiry(None, wall=time.time(), monotonic=now)
+                pending_confirmation = None
                 counter.set_quota(
                     weekday_seconds=new_content["weekday_seconds"],
                     weekend_seconds=new_content["weekend_seconds"]
@@ -415,11 +481,14 @@ def run_counter():
             # Mỗi vòng đều phải xét lại hoạt động và lịch.
             is_idle = idle_seconds >= IDLE_TIMEOUT_SECONDS
             allowed_now = weekly_schedule.is_allowed(moment)
+            restriction = observe_policy_expiry()
+            if policy_expiry is not None and policy_expiry.confirmation is not None:
+                counter_store.checkpoint_policy_confirmation(policy_expiry.confirmation)
 
             # Ngoài lịch hoặc đang khóa khẩn thì không cộng thời gian sử dụng vào quota.
             counter.update(
                 elapsed_seconds=elapsed,
-                active=allowed_now and not is_idle and not is_locked and not emergency_locked,
+                active=restriction is None and allowed_now and not is_idle and not is_locked and not emergency_locked,
             )
             warning_minutes= warning_tracker.check(previous_remaining=previous_remaining, remaining=counter.remaining_seconds)
             grace_period.update(quota_exhausted=counter.exhausted, now= now,)
@@ -429,6 +498,8 @@ def run_counter():
             if emergency_locked:
                 time_status["state"] = "blocked"
                 time_status["blocked_reason"] = "emergency_lock"
+            elif restriction is not None:
+                time_status.update(state="blocked", blocked_reason=restriction)
             elif not allowed_now:
                 time_status["state"]="blocked"
                 time_status["blocked_reason"]="outside_schedule"
@@ -453,6 +524,24 @@ def run_counter():
                 monotonic_now=time.monotonic(),
                 unix_now=time.time(),
             )
+            event_policy_id = active_policy.get("policy_id") if "server_policy" in active_policy else None
+
+        def write_events(connection: sqlite3.Connection) -> None:
+            if events is None:
+                return
+            events.observe_lock(is_locked, policy_id=event_policy_id,
+                                subject=lock_reason or "session_locked", connection=connection,
+                                purge_epoch=event_epoch)
+            if warning_minutes is not None:
+                record = events.prepare("quota_warning", f"remaining_minutes:{warning_minutes}",
+                                        policy_id=event_policy_id, purge_epoch=event_epoch)
+                events.record_once(record, f"quota:{snapshot_day}:{warning_minutes}", connection=connection)
+
+        # Persist observations before attempting an external OS action. Failure
+        # propagates to the existing worker supervisor instead of dropping events.
+        counter_store.save(day=snapshot_day, used_seconds=snapshot_used,
+                           grace_state=snapshot_grace, base_quota_seconds=snapshot_base_quota,
+                           write_events=write_events if events is not None else None)
         # Chế độ console khóa trực tiếp, sau khi đã nhả state_lock.
         if not USE_TRAY_ACTIVITY and pending_os_lock and is_locked:
             clear_pending = globals().get("_clear_pending_os_lock")
@@ -477,13 +566,6 @@ def run_counter():
         if warning_minutes is not None:
             logging.warning("Quota warning: %s minute(s) remaining", warning_minutes)
 
-        # Vẫn trong vòng while: lưu mỗi lần cập nhật, sau khi nhả lock.
-        counter_store.save(
-            day=snapshot_day,
-            used_seconds=snapshot_used,
-            grace_state=snapshot_grace,
-            base_quota_seconds=snapshot_base_quota,
-        )
 
 
 def _clear_pending_os_lock() -> None:
@@ -518,6 +600,8 @@ def sync_emergency_state(state: EmergencyState) -> None:
             grace_period.state,
             emergency_status["locked"],
         )
+        if not emergency_status["locked"] and (restriction := observe_policy_expiry()) is not None:
+            new_state, new_reason = "blocked", restriction
         time_status["state"] = new_state
         time_status["blocked_reason"] = new_reason
 
@@ -556,18 +640,134 @@ def build_emergency_controller(device: DeviceClient):
         on_state_synced=sync_emergency_state,
         snapshot_ram_usage=snapshot_ram_usage,
         enforce_os_lock=enforce_pending_os_lock,
+        event_queue=event_queue,
+        snapshot_policy_id=snapshot_event_policy_id,
     )
+
+
+def snapshot_event_policy_id() -> str | None:
+    with state_lock:
+        return active_policy.get("policy_id") if "server_policy" in active_policy else None
+
+
+def record_app_event(event: "AppEvent", created_at: float, policy_id: str | None, version: int) -> None:
+    events = event_queue
+    if events is None or event["outcome"] not in ("terminated", "access_denied", "termination_pending"):
+        return
+    # Retain the basename only; no paths, command lines or user account names.
+    subject = PureWindowsPath(event["process_name"]).name[:255]
+    record = events.prepare("blocked_app", subject, policy_id=policy_id)
+    events.record_once(record, f"app:{event['pid']}:{created_at}:{event['rule_id']}:{policy_id}:{version}")
+
+
+def record_app_lifecycle(kind: "LifecycleKind", key: "ProcessKey", name: str,
+                         duration_sec: int, policy_id: str | None) -> bool:
+    events = event_queue
+    if events is None:
+        return False
+    subject = PureWindowsPath(name).name[:255]
+    if not subject or subject in (".", "..") or any(ord(char) < 32 or ord(char) == 127 for char in subject):
+        return False
+    event = events.prepare(kind, subject, policy_id=policy_id, duration_sec=duration_sec)
+    return events.record_app_lifecycle(event, f"{key[0]}:{key[1]}")
+
+
+def record_dns_event(action: str, subject: str, policy_id: str | None) -> None:
+    events = event_queue
+    if events is None:
+        return
+    from agent.ogk_agent.dns.domain_rules import dns_event_subject
+    domain = dns_event_subject(subject)
+    if domain:
+        events.record_dns(domain, blocked=action == "block", policy_id=policy_id)
+
+
+def forward_time_request(device: DeviceClient, request: dict) -> dict:
+    """Forward validated Tray input using the Agent credentials and a stable retry key."""
+    key = request.get("request_key")
+    minutes = request.get("minutes")
+    note = request.get("note")
+    try:
+        if (not isinstance(key, str) or str(UUID(key)) != key
+                or type(minutes) is not int or not 1 <= minutes <= 240
+                or not isinstance(note, str) or len(note) > 500):
+            raise ValueError("Invalid time request")
+    except ValueError:
+        return {"ok": False, "error": {"code": "invalid_time_request", "retryable": False}}
+
+    try:
+        result = device.request(
+            "/devices/requests", method="POST", expected_status=201, idempotency_key=key,
+            payload={"request_type": "extra_time", "requested_minutes": minutes, "reason": note or None},
+        )
+        request_id = result.get("id")
+        if type(request_id) is not int or request_id < 1:
+            raise ValueError("Invalid T08 response")
+        return {"ok": True, "data": {"id": request_id}}
+    except HTTPError as exc:
+        exc.close()
+        retryable = exc.code in (408, 429) or exc.code >= 500
+    except (OSError, HTTPException, ValueError):
+        retryable = True
+    return {"ok": False, "error": {"code": "time_request_not_confirmed", "retryable": retryable}}
+
+
+def forward_tray_data(device: DeviceClient, request: dict) -> dict:
+    """Keep report and request credentials inside the authorized Agent pipe."""
+    kind = request.get("type")
+    try:
+        if kind == "get_report":
+            period = request.get("period")
+            offset = request.get("tz_offset", 7)
+            if period not in ("day", "week") or type(offset) is not int or offset not in (0, 7, 9):
+                return {"ok": False}
+            report = device.request(f"/devices/reports?period={period}&timezone=UTC%2B{offset}")
+            audits = device.request("/devices/audits?limit=20")
+            requests = device.request("/devices/requests?limit=20")
+            data = {"report": report, "audits": audits.get("items", []),
+                    "requests": requests.get("items", [])}
+        elif kind == "get_requests":
+            data = device.request("/devices/requests?limit=20")
+        else:
+            target, note, key = request.get("target"), request.get("note"), request.get("request_key")
+            if not isinstance(target, str) or not 0 < len(target) <= 255 or not isinstance(note, str) or len(note) > 500:
+                return {"ok": False}
+            if not isinstance(key, str) or str(UUID(key)) != key:
+                return {"ok": False}
+            data = device.request("/devices/requests", method="POST", expected_status=201, idempotency_key=key, payload={
+                "request_type": "unblock_mistake", "target": target, "reason": note or None,
+            })
+        return {"ok": True, "data": data}
+    except (OSError, HTTPException, ValueError):
+        return {"ok": False, "error": {"code": "tray_data_unavailable"}}
 
 
 def build_status_data(activity_accepted: bool = False) -> dict:
     with state_lock:
+        restriction = observe_policy_expiry()
+        confirmation = policy_expiry.confirmation if policy_expiry is not None else None
+        expiry_state = ("not_applicable" if policy_expiry is None else {
+            "policy_unconfirmed": "unconfirmed", "policy_expired": "expired",
+            "policy_clock_rollback": "clock_rollback", None: "valid",
+        }[restriction])
+        reason = time_status["blocked_reason"]
+        if restriction is None and reason in ("policy_unconfirmed", "policy_expired", "policy_clock_rollback"):
+            # The lease can renew between counter ticks. Re-evaluate instead of reporting a stale block.
+            from agent.ogk_agent.service.emergency_commands import evaluate_time_status
+
+            state, reason = evaluate_time_status(weekly_schedule.is_allowed(datetime.now()), grace_period.state,
+                                                 emergency_status["locked"])
+        else:
+            state = time_status["state"]
+        effective_reason = restriction if restriction is not None and reason != "emergency_lock" else reason
+        effective_state = "blocked" if restriction is not None else state
         apps = app_controller.status() if app_controller is not None else {"state": "not_started", "last_event": None}
         dns_state = dns_runtime.status() if dns_runtime is not None else {"state": "not_started", "last_event": None}
         events = [event for component in (apps, dns_state)
                   if isinstance(event := component.get("last_event"), dict)]
         last_block = max(events, key=lambda item: float(item.get("observed_at", 0)), default=None)
-        if time_status["state"] == "blocked":
-            last_block = {"blocked_reason": time_status["blocked_reason"],
+        if effective_state == "blocked":
+            last_block = {"blocked_reason": effective_reason,
                           "rule_id": active_policy.get("policy_id"), "set_by": None, "source": "time"}
         tray_report_ready = (
             tray_activity is not None
@@ -583,6 +783,9 @@ def build_status_data(activity_accepted: bool = False) -> dict:
             "tray_report_ready": tray_report_ready,
             "policy_version": active_policy["version"],
             "policy_source": "server" if "server_policy" in active_policy else "demo",
+            "policy_expiry": {"state": expiry_state, "reason": restriction,
+                              "confirmed_at_unix": confirmation.confirmed_at if confirmation else None,
+                              "expires_at_unix": confirmation.confirmed_at + VALIDITY_SECONDS if confirmation else None},
             "dns_state": dns_state["state"],
             "dns_control": dns_state,
             "network": network_status.copy(),
@@ -594,19 +797,20 @@ def build_status_data(activity_accepted: bool = False) -> dict:
             "remaining_seconds": round(counter.remaining_seconds, 1),
             "quota_exhausted":counter.exhausted,
             "warning": warning_state.copy(),
-            "time_state": time_status["state"],
-            "blocked_reason": time_status["blocked_reason"],
+            "time_state": effective_state,
+            "blocked_reason": effective_reason,
             "grace_remaining_seconds": round(grace_period.remaining_seconds, 1),
             "idle_seconds":round(activity_status["idle_seconds"],1),
             "is_idle":activity_status["is_idle"],
             "is_locked": activity_status["is_locked"],
+            "schedule_allowed": weekly_schedule.is_allowed(datetime.now()),
             "quota_day": counter.current_day.isoformat(),
             "quota_seconds": counter.quota_seconds,
             "lock_requested": (
                 USE_TRAY_ACTIVITY
                 and activity_accepted
                 and tray_report_ready
-                and time_status["state"] == "blocked"
+                and effective_state == "blocked"
             ),
         }
 
@@ -617,8 +821,10 @@ def run_app_control() -> None:
     while not stop_event.is_set():
         with state_lock:
             rules = deepcopy(active_policy["content"].get("app_rules", []))
+            policy_id = active_policy.get("policy_id") if "server_policy" in active_policy else None
+            policy_version = active_policy["version"]
         try:
-            controller.set_rules(rules)
+            controller.set_rules(rules, policy_id=policy_id, policy_version=policy_version)
             controller.scan_once()
         except (OSError, ValueError) as error:
             logging.warning("App control scan skipped (%s)", type(error).__name__)
@@ -638,7 +844,9 @@ def run_dns_control() -> None:
     while not stop_event.is_set():
         with state_lock:
             rules, version = deepcopy(active_policy["content"].get("dns_rules", {})), active_policy["version"]
-        runtime.set_policy(rules, version)
+            restriction = observe_policy_expiry()
+            policy_id = active_policy.get("policy_id") if "server_policy" in active_policy else None
+        runtime.set_policy(rules, version, restriction=restriction, policy_id=policy_id)
         if not runtime.healthy():
             raise RuntimeError("DNS listener or rollback watchdog stopped unexpectedly")
         if stop_event.wait(0.5):
@@ -668,7 +876,10 @@ def run_agent(
         import win32security
         name, domain, _ = win32security.LookupAccountSid(None, win32security.ConvertStringSidToSid(allowed_user_sid))
         target_user = f"{domain}\\{name}" if domain else name
-    app_controller = AppController(target_user=target_user, target_session=allowed_session_id)
+    app_controller = AppController(
+        target_user=target_user, target_session=allowed_session_id, on_blocked=record_app_event,
+        on_lifecycle=record_app_lifecycle if device is not None else None,
+    )
     commands: CommandConsumer | None = None
     if command_handler is not None:
         if device is None or device.command_key is None:
@@ -699,11 +910,32 @@ def run_agent(
             request_stop()
 
     worker_threads: list[threading.Thread] = []
+    time_request_slot = threading.BoundedSemaphore(1) if secure_pipe and device is not None else None
+    time_request_worker: threading.Thread | None = None
+
+    def reply_to_time_request(client, request: dict, paired: DeviceClient, slot: "threading.BoundedSemaphore"):
+        try:
+            kind = request.get("type")
+            if kind == "submit_time_request":
+                response = forward_time_request(paired, request)
+            else:
+                response = forward_tray_data(paired, request)
+            client.send_bytes(json.dumps(response).encode("utf-8"))
+        except (OSError, EOFError):
+            pass  # The Tray can retry with the same request key.
+        finally:
+            try:
+                client.close()
+            finally:
+                slot.release()
+
     try:
         if dns_config is not None and dns_config.enabled:
             from agent.ogk_agent.dns.runtime import DnsRuntime
-            dns_runtime = DnsRuntime(dns_config)
-            dns_runtime.set_policy(active_policy["content"].get("dns_rules", {}), active_policy["version"])
+            dns_runtime = DnsRuntime(dns_config, recovery_hostname=device.server_hostname if device else None,
+                                     on_decision=record_dns_event)
+            dns_runtime.set_policy(active_policy["content"].get("dns_rules", {}), active_policy["version"],
+                                   restriction=observe_policy_expiry(), policy_id=snapshot_event_policy_id())
             dns_runtime.start()
             dns_thread = threading.Thread(target=worker, args=(run_dns_control,), name="agent-dns-policy", daemon=True)
             worker_threads.append(dns_thread)
@@ -725,6 +957,19 @@ def run_agent(
                 )
             worker_threads.append(heartbeat_thread)
             heartbeat_thread.start()
+            if event_queue is not None:
+                event_thread = threading.Thread(
+                    target=worker, args=(run_event_sync, device, event_queue, stop_event, build_heartbeat_payload, commands),
+                    name="agent-event-sync", daemon=True,
+                )
+                worker_threads.append(event_thread)
+                event_thread.start()
+                purge_thread = threading.Thread(
+                    target=worker, args=(run_event_purge, event_queue, stop_event),
+                    name="agent-event-purge", daemon=True,
+                )
+                worker_threads.append(purge_thread)
+                purge_thread.start()
         if commands is not None and device is not None:
             from agent.ogk_agent.network.ws_client import DeviceWebSocketClient
 
@@ -781,12 +1026,27 @@ def run_agent(
                     if not activity_accepted:
                         logging.warning("Invalid Tray acitivity report")
                 data = build_status_data(activity_accepted)
+                data["time_request_available"] = time_request_slot is not None
                 response ={
                     "type":"get_status",
                     "ok" : True,
                     "data": data,
                 }
 
+            elif request.get("type") in ("submit_time_request", "get_report", "get_requests", "submit_unblock_request"):
+                if device is not None and time_request_slot is not None and time_request_slot.acquire(blocking=False):
+                    # Keep the IPC listener available for Tray readiness/lock reports.
+                    time_request_worker = threading.Thread(
+                        target=reply_to_time_request, args=(connection, request, device, time_request_slot),
+                        name="agent-time-request", daemon=True,
+                    )
+                    try:
+                        time_request_worker.start()
+                    except RuntimeError:
+                        time_request_slot.release()
+                    else:
+                        continue
+                response = {"ok": False, "error": {"code": "time_request_unavailable", "retryable": True}}
             else:
                 logging.warning("Unsupported command")
                 response ={
@@ -807,6 +1067,8 @@ def run_agent(
         for thread in worker_threads:
             if thread.ident is not None:
                 thread.join(timeout=max(0.0, deadline - time.monotonic()))
+        if time_request_worker is not None and time_request_worker.ident is not None:
+            time_request_worker.join(timeout=max(0.0, deadline - time.monotonic()))
         if dns_runtime is not None:
             try:
                 dns_runtime.close()

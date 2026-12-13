@@ -65,7 +65,8 @@ class ServiceConfigTests(unittest.TestCase):
             path.write_text(json.dumps(base), encoding="utf-8")
             config = load_service_config(path)
             self.assertIsNone(config["heartbeat_url"])
-            self.assertEqual(config["data_dir"], PROJECT_ROOT / "data/local/service")
+            from agent.ogk_agent.service.storage_location import program_data_dir
+            self.assertEqual(config["data_dir"], program_data_dir())
             for key, value in (("allowed_session_id", True), ("allowed_session_id", 0),
                                ("data_dir", ""), ("heartbeat_url", "file:///secret"),
                                ("policy_url", 3), ("api_access_token", 7)):

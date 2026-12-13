@@ -10,7 +10,8 @@ from typing import TypeGuard
 
 COMMAND_TTL = timedelta(minutes=5)
 SIGNED_FIELDS = ("command_id", "device_id", "command_type", "payload", "created_at", "expires_at")
-COMMAND_TYPES = {"lock", "unlock", "add_time"}
+PURGE_COMMAND = "purge_events"
+COMMAND_TYPES = {"lock", "unlock", "add_time", PURGE_COMMAND}
 RETRYABLE_REASONS = {"invalid_signature", "wrong_device", "invalid_command", "not_yet_valid", "temporary_failure"}
 PERMANENT_REASONS = {"expired", "rejected", "command_conflict"}
 MAX_COMMAND_ID = (1 << 63) - 1
