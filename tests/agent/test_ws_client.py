@@ -485,5 +485,89 @@ CommandProcessor(Path(fixture["path"]), 42, bytes.fromhex(fixture["key"]), parti
         self.assertEqual(self._count(), 1)
 
 
+class AgentTLSTests(unittest.TestCase):
+    def test_no_downgrade_or_missing_pin(self):
+        import os
+        from agent.ogk_agent.network.tls import transport_context
+        with patch.dict(os.environ, {"OGK_CERT_SHA256": ""}):
+            for url in ("http://127.0.0.1", "ws://127.0.0.1", "https://localhost", "wss://localhost"):
+                with self.assertRaises(ValueError):
+                    transport_context(url)
+
+    def test_real_https_wss_pin_before_headers(self):
+        import hashlib
+        import os
+        import shutil
+        import ssl
+        import subprocess
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        from websockets.sync.server import serve
+        from agent.ogk_agent.network.http_client import request_json
+
+        tool = shutil.which("openssl")
+        if not tool:
+            self.skipTest("OpenSSL CLI required for short-lived lab certificates")
+        received = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                received.append("HTTPS")
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'{"ok":true}')
+
+            def log_message(self, *args):
+                pass
+
+        def handshake(ws):
+            received.append("WSS")
+            ws.send("ok")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pins = []
+            for i in range(2):
+                crt = root / f"{i}.pem"
+                subprocess.run([tool, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+                                "-subj", f"/CN=lab{i}", "-addext", "subjectAltName=IP:127.0.0.1",
+                                "-keyout", str(root / f"{i}.key"), "-out", str(crt)],
+                               check=True, capture_output=True)
+                pins.append(hashlib.sha256(ssl.PEM_cert_to_DER_cert(crt.read_text())).hexdigest())
+            ca = root / "ca.pem"
+            ca.write_bytes((root / "0.pem").read_bytes() + (root / "1.pem").read_bytes())
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ctx.load_cert_chain(root / "0.pem", root / "0.key")
+            with HTTPServer(("127.0.0.1", 0), Handler) as http, serve(
+                handshake, "127.0.0.1", 0, ssl_context=ctx
+            ) as server, patch.dict(os.environ, {"OGK_TLS_CA_FILE": str(ca)}):
+                http.socket = ctx.wrap_socket(http.socket, server_side=True)
+                workers = [threading.Thread(target=s.serve_forever, daemon=True) for s in (http, server)]
+                for thread in workers:
+                    thread.start()
+                try:
+                    url = f"https://127.0.0.1:{http.server_port}/"
+                    device = FakeDevice(f"https://127.0.0.1:{server.socket.getsockname()[1]}")
+                    client = DeviceWebSocketClient(device, on_command=lambda _: True)
+                    os.environ["OGK_CERT_SHA256"] = pins[1]
+                    with self.assertRaises(URLError) as error:
+                        request_json(url, access_token="test")
+                    self.assertIsInstance(error.exception.reason, ssl.SSLCertVerificationError)
+                    self.assertIn("pin mismatch", str(error.exception.reason))
+                    with self.assertRaisesRegex(ssl.SSLCertVerificationError, "pin mismatch"):
+                        client._open_connection("test")
+                    self.assertEqual(received, [])
+                    os.environ["OGK_CERT_SHA256"] = pins[0]
+                    self.assertTrue(request_json(url, access_token="test")["ok"])
+                    with client._open_connection("test") as ws:
+                        self.assertEqual(ws.recv(timeout=2), "ok")
+                    self.assertEqual(received, ["HTTPS", "WSS"])
+                    print("T13 HTTPS/WSS mismatch rejected before headers; correct pin accepted")
+                finally:
+                    http.shutdown()
+                    server.shutdown()
+                    for thread in workers:
+                        thread.join(3)
+
+
 if __name__ == "__main__":
     unittest.main()

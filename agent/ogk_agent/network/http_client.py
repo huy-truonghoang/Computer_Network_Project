@@ -1,5 +1,7 @@
 import json
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, HTTPSHandler, Request, build_opener
+
+from .tls import transport_context
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -37,7 +39,9 @@ def request_json(
         method=method,
     )
     # Gửi HTTP; with tự đóng phản hồi sau khi đọc xong.
-    with _opener.open(request, timeout=5) as response:
+    context = transport_context(url)
+    opener = build_opener(NoRedirect(), HTTPSHandler(context=context)) if context else _opener
+    with opener.open(request, timeout=5) as response:
         if expected_status is not None and response.status != expected_status:
             raise ValueError("Unexpected Server status")
         body = response.read(65537)

@@ -10,7 +10,7 @@ from uuid import uuid4
 import pystray
 from PIL import Image, ImageDraw
 
-from agent.ogk_agent.tray.activity import POLL_SEC, AgentPoller, send_command
+from agent.ogk_agent.tray.activity import POLL_SEC, AgentPoller, icon_registered, send_command
 from agent.ogk_agent.tray.w4_report_sync import build_synced_report, request_rows
 
 
@@ -1434,7 +1434,12 @@ class OpenGuardTrayUI:
             icon.visible = True
             if not icon.visible:
                 raise RuntimeError("Tray icon not visible")
+            self.poller.icon_present = lambda: icon_registered(icon)
             self.icon_ready.set()
+            try:
+                icon.notify("OpenGuard Kids đang hoạt động", "OpenGuard Kids")
+            except Exception:
+                logging.warning("Tray startup notification unavailable")
         except Exception:
             self.icon_failed.set()
             logging.exception("Failed to show system tray icon")

@@ -63,13 +63,13 @@ class SecurePipeListener:
             self.address, self.allowed_user_sid, first, self._server_sid
         )
 
-    def accept(self) -> PipeConnection:
+    def accept(self, stop_event=None) -> PipeConnection:
         try:
-            return self._accept()
+            return self._accept(stop_event)
         except pywintypes.error as exc:
             raise ctypes.WinError(exc.winerror) from exc
 
-    def _accept(self) -> PipeConnection:
+    def _accept(self, stop_event=None) -> PipeConnection:
         if self._closed:
             raise OSError("Pipe listener is closed")
         # Chỉ lấy handle đang chờ ra sau khi tạo được handle dự phòng.
@@ -91,7 +91,9 @@ class SecurePipeListener:
             if pending:
                 # Nhịp ngắn để Ctrl+C được xử lý trong chế độ debug.
                 while win32event.WaitForSingleObject(int(event), 100) == win32event.WAIT_TIMEOUT:
-                    pass
+                    if stop_event is not None and stop_event.is_set():
+                        # Cancel on the issuing thread in the cleanup path below.
+                        raise InterruptedError("Agent stopped during Pipe accept")
                 win32file.GetOverlappedResult(int(handle), overlapped, True)
                 pending = False
             raw_handle = detach_owned_handle(handle)

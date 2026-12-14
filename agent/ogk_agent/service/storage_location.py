@@ -54,7 +54,7 @@ def _storage_security() -> pywintypes.SECURITY_ATTRIBUTES:
     return attributes
 
 
-def _validate_acl(path: Path, *, directory: bool) -> None:
+def _validate_acl(path: Path, *, directory: bool, inherited: bool = False) -> None:
     descriptor = win32security.GetNamedSecurityInfo(
         str(path), win32security.SE_FILE_OBJECT,
         win32security.OWNER_SECURITY_INFORMATION | win32security.DACL_SECURITY_INFORMATION,
@@ -63,7 +63,7 @@ def _validate_acl(path: Path, *, directory: bool) -> None:
     flags, _ = descriptor.GetSecurityDescriptorControl()
     acl = descriptor.GetSecurityDescriptorDacl()
     # Directory ACEs propagate, while an inherited file ACE only carries INHERITED_ACE.
-    ace_flags = 3 if directory else 16
+    ace_flags = (19 if inherited else 3) if directory else 16
     expected = {((0, ace_flags), ntsecuritycon.FILE_ALL_ACCESS, sid) for sid in PROTECTED_SIDS}
     # Require an explicit, protected ACL. Access is inherited by files and subdirectories.
     actual = set()
@@ -72,7 +72,7 @@ def _validate_acl(path: Path, *, directory: bool) -> None:
             ace = acl.GetAce(index)
             if len(ace) == 3:
                 actual.add((ace[0], ace[1], win32security.ConvertSidToStringSid(ace[2])))
-    protection_ok = not directory or bool(flags & win32security.SE_DACL_PROTECTED)
+    protection_ok = inherited or not directory or bool(flags & win32security.SE_DACL_PROTECTED)
     if owner not in PROTECTED_SIDS or not protection_ok or actual != expected:
         raise PermissionError(f"Unsafe storage ACL on {path}. Provision it with configure_t04.py as Administrator.")
 
@@ -83,6 +83,13 @@ def validate_managed_storage(path: Path) -> None:
     _validate_acl(path, directory=True)
 
 
+def validate_cache_tree(root: Path) -> None:
+    """Verify each existing entry before opening logs, pairing, DNS backup or SQLite."""
+    validate_managed_storage(root)
+    for path, info in _manifest(root).items():
+        _validate_acl(path, directory=stat.S_ISDIR(info.st_mode), inherited=True)
+
+
 def validate_managed_config(path: Path) -> None:
     validate_managed_storage(path.parent)
     if not stat.S_ISREG(_check_regular_path(path).st_mode):
@@ -90,11 +97,15 @@ def validate_managed_config(path: Path) -> None:
     _validate_acl(path, directory=False)
 
 
-def protect_config_file(path: Path) -> None:
+def _set_admin_owner(path: Path) -> None:
     win32security.SetNamedSecurityInfo(
         str(path), win32security.SE_FILE_OBJECT, win32security.OWNER_SECURITY_INFORMATION,
         win32security.ConvertStringSidToSid(ADMIN_SID), None, None, None,
     )
+
+
+def protect_config_file(path: Path) -> None:
+    _set_admin_owner(path)
     _validate_acl(path, directory=False)
 
 
@@ -191,6 +202,12 @@ def provision_managed_storage(destination: Path, config: dict, *, legacy: Path |
         config_path = staging / CONFIG_NAME
         config_path.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
         protect_config_file(config_path)
+        if legacy is not None or external_dns_backup is not None:
+            # An elevated creator can be the individual owner even with an inherited DACL.
+            for entry in _manifest(staging):
+                if entry != config_path:
+                    _set_admin_owner(entry)
+            validate_cache_tree(staging)
         if legacy is not None:
             require_service_stopped()
         staging.rename(destination)

@@ -89,6 +89,7 @@ def observe_policy_expiry() -> ExpiryReason | None:
     after = policy_expiry.confirmation
     if after is not None and before is not None and after.clock_rollback and not before.clock_rollback:
         counter_store.checkpoint_policy_confirmation(after)
+        logging.warning("policy_clock_rollback detected; quota remains restricted")
     return reason
 
 
@@ -128,6 +129,8 @@ def initialize_state(data_dir: Path | None = None, device: DeviceClient | None =
                      if device is not None else None)
     if policy_expiry is not None and policy_expiry.confirmation is not None:
         counter_store.checkpoint_policy_confirmation(policy_expiry.confirmation)
+        if policy_expiry.confirmation.clock_rollback:
+            logging.warning("policy_clock_rollback at startup; quota remains restricted")
     pending_confirmation = None
     validate_policy_data(candidate)
     active_policy = candidate
@@ -984,7 +987,12 @@ def run_agent(
             threading.Thread(target=run_demo_policy_update, name="demo-policy-update", daemon=True).start()
         while not stop_event.is_set():
             logging.info("Waiting for Tray on %s", pipe_name)
-            connection = listener.accept()
+            try:
+                connection = listener.accept(stop_event) if secure_pipe else listener.accept()
+            except InterruptedError:
+                if stop_event.is_set():
+                    break
+                raise
             if stop_event.is_set():
                 connection.close()
                 break

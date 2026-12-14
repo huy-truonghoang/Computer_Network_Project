@@ -166,6 +166,37 @@ class TrayReadinessTests(unittest.TestCase):
         self.assertFalse(poller.is_alive())
         self.env["send_command"].assert_not_called()
 
+    def test_shell_probe_matches_installed_pystray_notification_id(self):
+        from unittest.mock import patch
+        from pystray import _win32
+        from agent.ogk_agent.tray.activity import icon_registered
+        import ctypes
+        icon = Mock(visible=True, _hwnd=1234)
+        with patch.object(_win32.win32, "Shell_NotifyIcon") as notify:
+            _win32.Icon._message(icon, 0, 0)
+            sent = notify.call_args.args[1]
+        with patch.object(ctypes.windll.shell32, "Shell_NotifyIconGetRect", return_value=0) as lookup:
+            self.assertTrue(icon_registered(icon))
+            probe = lookup.call_args.args[0]._obj
+            self.assertEqual((probe.hwnd, probe.uid), (sent.hWnd, sent.uID))
+            lookup.return_value = -1
+            self.assertFalse(icon_registered(icon))
+
+    def test_missing_icon_suppresses_activity_even_after_startup(self):
+        ready = threading.Event()
+        ready.set()
+        poller = self.env["AgentPoller"](ready)
+        checked = threading.Event()
+        poller.icon_present = lambda: checked.set() or False
+        self.env["send_command"] = Mock()
+        poller.start()
+        try:
+            self.assertTrue(checked.wait(2))
+        finally:
+            poller.stop()
+        self.env["send_command"].assert_not_called()
+        self.assertEqual(poller.latest(), (None, "tray_not_ready"))
+
     def test_quit_during_request_does_not_execute_late_lock(self):
         ready = threading.Event()
         ready.set()

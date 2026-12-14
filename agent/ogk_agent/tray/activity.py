@@ -77,12 +77,30 @@ def handle_lock_request(response:object)->None:
             lock_workstation()
     except OSError as exc:
         print(f"[Tray] Không khóa được phiên: {exc}")
+def icon_registered(icon) -> bool:
+    """Query the shell registration, including icons in the overflow panel."""
+    import ctypes as ct
+    from ctypes import wintypes as wt
+
+    class IconId(ct.Structure):
+        _fields_ = [("size", wt.DWORD), ("hwnd", wt.HWND), ("uid", wt.UINT), ("guid", ct.c_byte * 16)]
+
+    hwnd = getattr(icon, "_hwnd", None)
+    if not icon.visible or not hwnd:
+        return False
+    # pystray 0.19.5 passes hID to NOTIFYICONDATAW, whose actual uID stays zero.
+    key = IconId(ct.sizeof(IconId), hwnd, 0)
+    rect = wt.RECT()
+    return ct.windll.shell32.Shell_NotifyIconGetRect(ct.byref(key), ct.byref(rect)) >= 0
+
+
 class AgentPoller(threading.Thread):
     """Luồng nền hỏi get_status định kỳ, giữ kết quả mới nhất cho giao diện đọc."""
 
     def __init__(self, icon_ready: threading.Event) -> None:
         super().__init__(daemon=True)
         self._icon_ready = icon_ready
+        self.icon_present = None
         self._lock = threading.Lock()
         self._latest = (None, "agent_not_running")
         self._stop_event = threading.Event()
@@ -94,6 +112,11 @@ class AgentPoller(threading.Thread):
                 continue
             if self._stop_event.is_set():
                 break
+            if self.icon_present is not None and not self.icon_present():
+                with self._lock:
+                    self._latest = (None, "tray_not_ready")
+                self._stop_event.wait(POLL_SEC)
+                continue
             result = send_command(
                 "get_status", icon_ready=self._icon_ready.is_set()
             )
@@ -107,6 +130,7 @@ class AgentPoller(threading.Thread):
                 error is None
                 and self._icon_ready.is_set()
                 and not self._stop_event.is_set()
+                and (self.icon_present is None or self.icon_present())
             ):
                 handle_lock_request(response)
 

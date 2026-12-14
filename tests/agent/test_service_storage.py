@@ -129,16 +129,40 @@ class ServiceStorageTests(unittest.TestCase):
         (self.legacy / "device-fingerprint").write_text("original", encoding="utf-8")
         with patch.object(storage, "require_service_stopped") as stopped, \
              patch.object(storage.win32file, "CreateDirectory", side_effect=lambda path, _: Path(path).mkdir()), \
-             patch.object(storage, "validate_managed_storage"), patch.object(storage, "protect_config_file"):
+             patch.object(storage, "validate_managed_storage"), patch.object(storage, "protect_config_file"), \
+             patch.object(storage, "_set_admin_owner"), patch.object(storage, "validate_cache_tree") as check_tree:
             storage.provision_managed_storage(self.destination, self.config, legacy=self.legacy)
+        check_tree.assert_called_once()
         self.assertEqual(stopped.call_count, 2)
         self.assertEqual(json.loads((self.destination / storage.CONFIG_NAME).read_text(encoding="utf-8")), self.config)
         self.assertEqual((self.destination / "device-fingerprint").read_text(), "original")
         self.assertEqual((self.legacy / "device-fingerprint").read_text(), "original")
         self.assertEqual(set(self.root.iterdir()), {self.legacy, self.destination})
 
+    def test_dpapi_roundtrip_and_tamper(self):
+        token = os.urandom(24).hex()
+        path = self.legacy / PAIRING_FILE
+        _save_pairing(path, {"origin": "https://localhost", "device_id": 3, "child_id": 2,
+                             "access_token": token, "refresh_token": os.urandom(24).hex()})
+        blob = path.read_bytes()
+        self.assertNotIn(token.encode(), blob)
+        self.assertEqual(DeviceClient.load(self.legacy, b"test").get_access_token(), token)
+        path.write_bytes(blob[:-8])
+        with self.assertRaises(ValueError):
+            DeviceClient.load(self.legacy, b"test")
+
     def test_native_acl_creation_when_elevated(self):
         if not win32security.CheckTokenMembership(None, win32security.ConvertStringSidToSid(storage.ADMIN_SID)):
             self.skipTest("Native ProgramData ACL provisioning requires an elevated administrator")
         storage.provision_managed_storage(self.destination, self.config)
         storage.validate_managed_config(self.destination / storage.CONFIG_NAME)
+        nested = self.destination / "dns-runtime"
+        nested.mkdir()
+        cache = nested / "test.db"
+        cache.write_bytes(b"fixture")
+        storage._set_admin_owner(nested)
+        storage._set_admin_owner(cache)
+        storage.validate_cache_tree(self.destination)
+        os.link(cache, self.destination / "alias.db")
+        with self.assertRaisesRegex(ValueError, "hard-linked"):
+            storage.validate_cache_tree(self.destination)

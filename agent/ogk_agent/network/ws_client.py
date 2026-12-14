@@ -22,6 +22,7 @@ from websockets.exceptions import (
 from websockets.sync.client import connect as ws_connect
 
 from agent.ogk_agent.network.device_client import DeviceClient
+from agent.ogk_agent.network.tls import PinnedContext, transport_context
 from contracts.command_protocol import CommandResult, valid_id
 
 DEFAULT_WS_ENDPOINT = "/ws/device"
@@ -153,6 +154,8 @@ class DeviceWebSocketClient:
         self._device = device
         self._on_command = on_command
         self._endpoint = endpoint
+        if ssl_context is not None and not isinstance(ssl_context, PinnedContext):
+            raise ValueError("WSS requires an Agent pinned context")
         self._ssl_context = ssl_context
         self._open_timeout = open_timeout
         self._close_timeout = close_timeout
@@ -191,8 +194,9 @@ class DeviceWebSocketClient:
             "close_timeout": self._close_timeout,
             "max_size": self._max_message_bytes,
         }
-        if self._ssl_context is not None:
-            kwargs["ssl_context"] = self._ssl_context
+        context = self._ssl_context or transport_context(url)
+        if context is not None:
+            kwargs["ssl_context"] = context
         return self._connect_fn(url, **kwargs)
 
     def _handle_message(self, conn: Any, message: dict[str, Any]) -> None:

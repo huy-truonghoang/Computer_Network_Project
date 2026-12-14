@@ -141,8 +141,14 @@ class PolicyExpiryTests(unittest.TestCase):
         self.tick()
         self.advance(20)
         self.tick()
-        self.wall -= 10
-        self.tick()
+        remaining = self.status()["remaining_seconds"]
+        self.wall -= 3 * 3600
+        with self.assertLogs(level="WARNING") as audit:
+            self.tick()
+        self.assertIn("policy_clock_rollback", " ".join(audit.output))
+        self.assertLessEqual(self.status()["remaining_seconds"], remaining)
+        print("T13 rollback -10800s", remaining, self.status()["remaining_seconds"], audit.output)
+        self.wall += 3 * 3600 - 10
         self.assertEqual(self.status()["blocked_reason"], "policy_clock_rollback")
         self.wall += 20
         self.restart()
