@@ -76,6 +76,17 @@ class CounterStore:
                     policy_json TEXT NOT NULL
                 )
             """)
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS app_budget_state (
+                    group_id TEXT PRIMARY KEY, quota_day TEXT NOT NULL,
+                    used_seconds REAL NOT NULL CHECK(used_seconds >= 0)
+                )
+            """)
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS applied_rewards (
+                    reward_id TEXT PRIMARY KEY, minutes INTEGER NOT NULL, granted_day TEXT NOT NULL
+                )
+            """)
             ensure_emergency_schema(connection)
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS policy_confirmation (
@@ -130,9 +141,14 @@ class CounterStore:
             raise ValueError("Cached Policy must be an object")
         return policy
     # Ghi ngày và số giây đã dùng xuống db sau mỗi counter cập nhật
+    def load_budgets(self, day: date) -> dict[str, float]:
+        with closing(sqlite3.connect(self.db_path, timeout=SQLITE_TIMEOUT_SEC)) as db:
+            return dict(db.execute("SELECT group_id, used_seconds FROM app_budget_state WHERE quota_day=?",
+                                   (day.isoformat(),)))
+
     def save(self, day: date, used_seconds: float,grace_state: dict[str, float | None] | None = None,
              base_quota_seconds: float | None = None,
-             *, write_events: Callable[[sqlite3.Connection], None] | None = None,
+             *, budgets: dict[str, float] | None = None, write_events: Callable[[sqlite3.Connection], None] | None = None,
     ) -> None:
         # Nhận dictionary ân hạn; lời gọi cũ chưa truyền thì dùng dữ liệu rỗng.
         grace_data = grace_state or {}
@@ -160,6 +176,15 @@ class CounterStore:
 
 
             # Counter state and its warning/lock observations commit or roll back together.
+            if budgets:
+                connection.executemany("""
+                    INSERT INTO app_budget_state(group_id, quota_day, used_seconds) VALUES (?, ?, ?)
+                    ON CONFLICT(group_id) DO UPDATE SET quota_day=excluded.quota_day,
+                        used_seconds=CASE WHEN app_budget_state.quota_day=excluded.quota_day
+                        THEN MAX(app_budget_state.used_seconds, excluded.used_seconds)
+                        ELSE excluded.used_seconds END
+                    WHERE app_budget_state.quota_day <= excluded.quota_day
+                """, [(group, day.isoformat(), value) for group, value in budgets.items()])
             if write_events is not None:
                 write_events(connection)
             # Xác nhận ghi thay đổi xuống database.

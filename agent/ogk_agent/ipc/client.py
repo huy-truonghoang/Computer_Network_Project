@@ -26,21 +26,21 @@ def connect_pipe(pipe_name: str) -> PipeConnection:
 
 
 def _open_pipe(pipe_name: str) -> PipeConnection:
-    # Chờ tối đa 3 giây khi Pipe tồn tại nhưng đang bận.
-    win32pipe.WaitNamedPipe(pipe_name, 3000)
+    # Open first. WaitNamedPipe may fail even for an available local pipe.
+    def open_existing():
+        return win32file.CreateFile(
+            pipe_name, PIPE_CLIENT_ACCESS, 0, None, win32con.OPEN_EXISTING,
+            win32con.FILE_FLAG_OVERLAPPED | win32con.SECURITY_SQOS_PRESENT
+            | win32file.SECURITY_IDENTIFICATION, None,
+        )
 
-    # Mở Pipe hiện có với quyền đã thống nhất trong DACL.
-    handle = win32file.CreateFile(
-        pipe_name,
-        PIPE_CLIENT_ACCESS,
-        0,
-        None,
-        win32con.OPEN_EXISTING,
-        win32con.FILE_FLAG_OVERLAPPED
-        | win32con.SECURITY_SQOS_PRESENT
-        | win32file.SECURITY_IDENTIFICATION,
-        None,
-    )
+    try:
+        handle = open_existing()
+    except pywintypes.error as exc:
+        if exc.winerror != 231:  # ERROR_PIPE_BUSY
+            raise
+        win32pipe.WaitNamedPipe(pipe_name, 3000)
+        handle = open_existing()
 
     raw_handle: int | None = None
     try:

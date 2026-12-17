@@ -25,7 +25,8 @@ CONNECT_ERRORS = {
 
 
 # ---------------------------------------------------------------- IPC client
-def send_command(cmd_type: str, *, icon_ready: bool = False, payload: dict | None = None):
+def send_command(cmd_type: str, *, icon_ready: bool = False, payload: dict | None = None,
+                 include_foreground: bool = False):
     """
     Gửi {"type": cmd_type}. Trả về (response_dict, None) nếu có phản hồi JSON,
     hoặc (None, mã_lỗi) nếu lỗi kết nối / timeout (khi đó Agent không trả JSON).
@@ -41,6 +42,9 @@ def send_command(cmd_type: str, *, icon_ready: bool = False, payload: dict | Non
                 "is_locked":is_session_locked(),
                 "icon_ready": True,
             }
+            if include_foreground and not request["activity"]["is_locked"]:
+                from agent.ogk_agent.ipc.app_budget import foreground_sample
+                request["activity"]["foreground"] = foreground_sample()
         except OSError:
             return None, "activity_error"
     try:
@@ -106,6 +110,7 @@ class AgentPoller(threading.Thread):
         self._stop_event = threading.Event()
 
     def run(self) -> None:
+        include_foreground = False
         while not self._stop_event.is_set():
             # Có thể dừng trong lúc chờ icon, không gửi IPC quá sớm.
             if not self._icon_ready.wait(0.2):
@@ -118,7 +123,8 @@ class AgentPoller(threading.Thread):
                 self._stop_event.wait(POLL_SEC)
                 continue
             result = send_command(
-                "get_status", icon_ready=self._icon_ready.is_set()
+                "get_status", icon_ready=self._icon_ready.is_set(),
+                **({"include_foreground": True} if include_foreground else {})
             )
 
             with self._lock:
@@ -126,6 +132,8 @@ class AgentPoller(threading.Thread):
 
             # Xử lý sau khi đã nhả lock của bộ lưu kết quả.
             response, error = result
+            data = response.get("data") if isinstance(response, dict) else None
+            include_foreground = isinstance(data, dict) and bool(data.get("app_budgets"))
             if (
                 error is None
                 and self._icon_ready.is_set()

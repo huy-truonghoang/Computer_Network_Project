@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Người Bạn Đồng Hành — OpenGuard Kids (Tuần 2 &amp; 3)</title>
-  <link rel="stylesheet" href="/static/dashboard.css">
+  <title>{% if tab == "family" %}Ngân sách và thưởng giờ · OpenGuard Kids{% else %}Người Bạn Đồng Hành — OpenGuard Kids (Tuần 2 &amp; 3){% endif %}</title>
+  {% if tab != "family" %}<link rel="stylesheet" href="/static/dashboard.css">{% endif %}
   <style>
     :root {
       --teal-dark: #2f7d73;
@@ -87,6 +87,153 @@
   </style>
 </head>
 <body>
+  {% if tab == 'family' %}
+  <main style="max-width:940px;margin:auto;padding:24px">
+    <div class="page-head">
+      <h2>Nhóm ứng dụng và thưởng giờ</h2>
+      <p>OpenGuard Kids · Phụ huynh</p>
+    </div>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <form class="card" id="login" method="post" action="/auth/login">
+      <label>Tài khoản<input id="username" autocomplete="username" required></label>
+      <label>Mật khẩu<input type="password" id="password" autocomplete="current-password" required></label>
+      <button>Đăng nhập</button>
+    </form>
+    <section id="family" hidden>
+      <div class="card">
+        <label>Hồ sơ và thiết bị<select id="devices"></select></label>
+        <div class="btn-row"><button id="reload">Cập nhật số liệu</button><button id="logout">Đăng xuất</button></div>
+        <p id="usage" class="footer-note"></p>
+      </div>
+      <div id="controls" hidden>
+        <form id="budgets" class="card">
+          <h3 class="sec-title">Ngân sách theo ngày · áp dụng cho hồ sơ trẻ</h3>
+          <p>Nhập tên tệp .exe hoặc SHA-256, cách nhau bằng dấu phẩy. Xóa danh sách để tắt nhóm.
+             Để trống số phút nếu không giới hạn. Nhập 0 để chặn ngay.</p>
+          <div class="two-col">
+          {% for key, title in [('study','Học tập'), ('game','Trò chơi')] %}
+            <div><label>{{ title }}<input id="{{ key }}" placeholder="Tên ứng dụng hoặc SHA-256"></label>
+            <label>Phút mỗi ngày<input id="{{ key }}Min" type="number" min="0" max="1440" placeholder="Không giới hạn"></label></div>
+          {% endfor %}
+          </div>
+          <button>Lưu ngân sách</button>
+        </form>
+        <section class="card">
+          <h3 class="sec-title">Nhiệm vụ · chỉ thưởng trên thiết bị đã chọn</h3>
+          <form id="assign">
+            <div class="two-col">
+              <label>Nội dung<input id="task" required maxlength="100"></label>
+              <label>Phút thưởng<input type="number" min="1" max="240" value="15" required id="minutes"></label>
+            </div>
+            <button>Giao nhiệm vụ</button>
+          </form>
+          <div id="tasks"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script>
+  const el = id => document.getElementById(id);
+  const labels = {pending:"Chờ hoàn thành", submitted:"Chờ duyệt", approved:"Đã duyệt, chờ Agent",
+                  acked:"Agent đã xác nhận", failed:"Chưa xác nhận được thưởng"};
+  let csrf, devices, policy, path, endpoint;
+  async function api(url, method="GET", body) {
+    const headers = {"Content-Type":"application/json"};
+    if (csrf && method !== "GET") headers["X-CSRF-Token"] = csrf;
+    const r = await fetch(url, {method,headers,body:JSON.stringify(body),cache:"no-store"});
+    const data = await r.json();
+    if (!r.ok) {
+      if (r.status===401) {el("family").hidden=true; el("login").hidden=false; csrf=null;}
+      throw Error(typeof data.detail==="string" ? data.detail : "Kiểm tra lại dữ liệu nhập và quyền truy cập.");
+    }
+    return data;
+  }
+  function action(fn) {
+    return async event => {
+      event.preventDefault();
+      if (document.body.hasAttribute("aria-busy")) return;
+      document.body.setAttribute("aria-busy","true");
+      document.querySelectorAll("button,select").forEach(x=>x.disabled=true);
+      el("notice").textContent="";
+      try { await fn(); } catch(e) { el("notice").textContent=e.message; }
+      finally {
+        document.body.removeAttribute("aria-busy");
+        document.querySelectorAll("button,select").forEach(x=>x.disabled=false);
+      }
+    };
+  }
+  async function refresh() {
+    if (!endpoint) return;
+    const {reward_tasks,snapshot}=await api(endpoint);
+    const u=snapshot?.usage;
+    el("usage").textContent=snapshot && snapshot.version===policy.version
+      ? "Ngày "+u.day+" · Học tập "+(u.study ?? "—")+" s · Trò chơi "+(u.game ?? "—")+" s · Cập nhật "+new Date(snapshot.observed_at).toLocaleString()
+      : "Chờ thiết bị báo thời gian sử dụng theo chính sách v"+policy.version;
+    el("tasks").replaceChildren();
+    for(const t of reward_tasks) {
+      const row=document.createElement("div");
+      row.className="req-card";
+      row.textContent=t.title+" · +"+t.reward_min+" phút · "+labels[t.status];
+      if(t.status==="submitted") {
+        const btn=document.createElement("button");
+        btn.textContent="Duyệt thưởng";
+        btn.onclick=action(async()=>{await api(endpoint+"/"+t.id+"/approve","POST",{});await refresh();});
+        row.append(btn);
+      }
+      el("tasks").append(row);
+    }
+  }
+  const groups=["study","game"];
+  async function loadDevice() {
+    el("controls").hidden=true;
+    el("usage").textContent="";
+    endpoint=null;
+    const d=devices[el("devices").selectedIndex];
+    if (!d) {el("notice").textContent="Chưa có thiết bị ghép đôi.";return;}
+    path="/children/"+d.child_id;
+    policy=await api(path+"/policy");
+    endpoint=path+"/devices/"+d.device_id+"/rewards";
+    for(const key of groups) {
+      const g=policy.content.app_budgets?.find(x=>x.group_id===key);
+      el(key).value=g?.apps.map(a=>a.sha256 || a.process_name).join(", ") ?? "";
+      el(key+"Min").value=g?.limit_minutes ?? "";
+    }
+    el("task").value="";
+    await refresh();
+    el("controls").hidden=false;
+  }
+  el("login").onsubmit=action(async()=>{
+    const password=el("password").value;
+    el("password").value="";
+    csrf=(await api("/auth/login","POST",{username:el("username").value,password})).csrf_token;
+    devices=(await api("/family/devices")).items;
+    el("devices").replaceChildren(...devices.map(d=>new Option(d.child+" · "+d.device+" #"+d.device_id)));
+    el("family").hidden=false;
+    el("login").hidden=true;
+    await loadDevice();
+  });
+  el("devices").onchange=action(loadDevice);
+  el("reload").onclick=action(()=>el("controls").hidden ? loadDevice() : refresh());
+  el("logout").onclick=action(async()=>{await api("/auth/logout","POST",{});location.reload();});
+  el("budgets").onsubmit=action(async()=>{
+    const app_budgets=[];
+    for(const group_id of groups) {
+      const limit=el(group_id+"Min").value;
+      const apps=el(group_id).value.split(",").map(x=>x.trim()).filter(Boolean)
+        .map(x=>/^[a-f0-9]{64}$/i.test(x)?{sha256:x}:{process_name:x});
+      if(apps.length) app_budgets.push({group_id,apps,limit_minutes:limit===""?null:Number(limit)});
+    }
+    policy=await api(path+"/policy","PUT",{expected_version:policy.version,content:{...policy.content,app_budgets}});
+    el("notice").textContent="Đã lưu chính sách v"+policy.version+". Thiết bị sẽ đồng bộ ở lần heartbeat tiếp theo.";
+    await refresh();
+  });
+  el("assign").onsubmit=action(async()=>{
+    await api(endpoint,"POST",{title:el("task").value,reward_min:Number(el("minutes").value)});
+    el("task").value="";
+    await refresh();
+  });
+  </script>
+  {% else %}
   <header class="topbar">
     <div class="brand">
       <div class="brand-icon">🛡️</div>
@@ -184,6 +331,7 @@
         </div>
       </div>
       <a class="nav-item {{ 'active' if tab == 'overview' else '' }}" href="/?tab=overview&view=parent"><span>🏠 Tổng quan</span></a>
+      <a class="nav-item" href="{{ family_url }}" target="_blank" rel="noopener">Nhóm app &amp; Thưởng giờ</a>
       <a class="nav-item {{ 'active' if tab == 'schedule' else '' }}" href="/?tab=schedule&view=parent"><span>🕒 Ứng dụng &amp; Khung giờ</span></a>
       <a class="nav-item {{ 'active' if tab == 'webfilter' else '' }}" href="/?tab=webfilter&view=parent"><span>🌐 Lọc web (Dataset)</span></a>
       <a class="nav-item {{ 'active' if tab == 'reports' else '' }}" href="/?tab=reports&view=parent"><span>📊 Báo cáo</span></a>
@@ -369,6 +517,7 @@
       {% endif %}
     </main>
   </div>
+  {% endif %}
   {% endif %}
 </body>
 </html>

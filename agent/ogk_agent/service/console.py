@@ -10,7 +10,7 @@ from copy import deepcopy
 from uuid import UUID, uuid4
 from datetime import date, datetime
 from pathlib import Path, PureWindowsPath
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING, NotRequired, TypedDict
 from http.client import HTTPException
 from urllib.error import HTTPError
 from agent.ogk_agent.network.command_processor import CommandConsumer, CommandHandler, CommandProcessor
@@ -29,6 +29,9 @@ from agent.ogk_agent.time_tracking.schedule import WeeklySchedule
 from agent.ogk_agent.time_tracking.grace import GracePeriod
 from agent.ogk_agent.time_tracking.warnings import WarningTracker
 from agent.ogk_agent.time_tracking.counter import TimeCounter
+from agent.ogk_agent.time_tracking.app_budget import AppBudgetTracker
+from contracts.app_budget import parse_budgets
+from agent.ogk_agent.ipc.app_budget import budget_status, foreground_sample
 from multiprocessing.connection import Listener
 from agent.ogk_agent.ipc.client import PIPE_NAME, connect_pipe
 from agent.ogk_agent.ipc.server import SecurePipeListener
@@ -49,6 +52,7 @@ class TrayActivity(TypedDict):
     is_locked: bool
     icon_ready: bool
     received_at: float
+    foreground: NotRequired[object]
 
 
 class NetworkStatus(TypedDict):
@@ -63,6 +67,8 @@ active_policy: dict
 policy_content: dict
 counter_store: CounterStore
 counter: TimeCounter
+budgets: AppBudgetTracker
+budget_selectors: tuple = ()
 grace_period: GracePeriod
 warning_tracker: WarningTracker
 weekly_schedule: WeeklySchedule
@@ -165,6 +171,10 @@ def initialize_state(data_dir: Path | None = None, device: DeviceClient | None =
     if float(saved_emergency["bonus_seconds"]) > 0:
         counter.set_bonus_seconds(counter.current_day, float(saved_emergency["bonus_seconds"]))
 
+    global budgets, budget_selectors
+    budgets = AppBudgetTracker(counter.current_day, counter_store.load_budgets(counter.current_day))
+    limits, budget_selectors = parse_budgets(policy_content.get("app_budgets", []))
+    budgets.configure(limits)
     warning_tracker = WarningTracker()
     weekly_schedule= WeeklySchedule(policy_content["schedule"])
     emergency_status = {
@@ -225,6 +235,8 @@ def update_tray_activity(activity:object)->bool:
             "icon_ready": icon_ready,
             "received_at":time.monotonic()
         }
+        if "foreground" in activity:
+            tray_activity["foreground"] = activity["foreground"]
     return True
 
 state_lock=threading.Lock()
@@ -337,6 +349,10 @@ def build_heartbeat_payload() -> dict:
         return {
             "status": status,
             "quota_used_sec": int(counter.used_seconds),
+            **({"budget_usage": {
+                "day": budgets.day.isoformat(),
+                **{group: int(budgets.used[group]) for group in budgets.limits},
+            }} if budgets.limits and "server_policy" in active_policy else {}),
             "policy_version": active_policy["version"] if "server_policy" in active_policy else 0,
         }
 
@@ -396,6 +412,7 @@ def run_heartbeat(device: DeviceClient, commands: CommandConsumer | None = None)
             break
 
 def run_counter():
+    global budget_selectors
     global pending_policy, active_policy, policy_content
     global weekly_schedule, IDLE_TIMEOUT_SECONDS
     global policy_expiry, pending_confirmation
@@ -439,6 +456,11 @@ def run_counter():
         else:
             idle_seconds=get_idle_seconds()
             is_locked=is_session_locked()
+        # Resolve potentially slow file hashes outside the shared Agent lock.
+        group = None
+        if budget_selectors and app_controller is not None and not is_locked:
+            sample = report.get("foreground") if USE_TRAY_ACTIVITY else foreground_sample()
+            group = app_controller.foreground_group(sample, budget_selectors)
         with state_lock:
             em_state = globals().get("emergency_status") or {}
             emergency_locked = bool(em_state.get("locked"))
@@ -475,6 +497,11 @@ def run_counter():
                     grace_period.deadline= min(grace_period.deadline, now+grace_period.duration_seconds)
 
                 # Công bố bản mới dù hiện có hoặc chưa có ân hạn.
+                limits, new_selectors = parse_budgets(new_content.get("app_budgets", []))
+                if new_selectors != budget_selectors:
+                    group = None  # The sample was resolved under a different mapping.
+                budget_selectors = new_selectors
+                budgets.configure(limits)
                 active_policy = new_policy
                 policy_content = new_content
                 pending_policy = None
@@ -489,10 +516,11 @@ def run_counter():
                 counter_store.checkpoint_policy_confirmation(policy_expiry.confirmation)
 
             # Ngoài lịch hoặc đang khóa khẩn thì không cộng thời gian sử dụng vào quota.
-            counter.update(
-                elapsed_seconds=elapsed,
-                active=restriction is None and allowed_now and not is_idle and not is_locked and not emergency_locked,
-            )
+            active = restriction is None and allowed_now and not is_idle and not is_locked and not emergency_locked
+            counter.update(elapsed_seconds=elapsed, active=active)
+            budgets.update(counter.current_day, elapsed, group, active=active)
+            if app_controller is not None:
+                app_controller.set_budget(budget_selectors, budgets.exhausted())
             warning_minutes= warning_tracker.check(previous_remaining=previous_remaining, remaining=counter.remaining_seconds)
             grace_period.update(quota_exhausted=counter.exhausted, now= now,)
             activity_status["idle_seconds"]= idle_seconds
@@ -522,6 +550,7 @@ def run_counter():
             # Chụp hai giá trị thuộc cùng một lần cập nhật.
             snapshot_day = counter.current_day
             snapshot_used = counter.used_seconds
+            snapshot_budgets = budgets.used.copy() if budgets.limits else None
             snapshot_base_quota = float(counter.quota_for_day(snapshot_day))
             snapshot_grace = grace_period.export_state(
                 monotonic_now=time.monotonic(),
@@ -542,7 +571,7 @@ def run_counter():
 
         # Persist observations before attempting an external OS action. Failure
         # propagates to the existing worker supervisor instead of dropping events.
-        counter_store.save(day=snapshot_day, used_seconds=snapshot_used,
+        counter_store.save(day=snapshot_day, used_seconds=snapshot_used, budgets=snapshot_budgets,
                            grace_state=snapshot_grace, base_quota_seconds=snapshot_base_quota,
                            write_events=write_events if events is not None else None)
         # Chế độ console khóa trực tiếp, sau khi đã nhả state_lock.
@@ -729,6 +758,13 @@ def forward_tray_data(device: DeviceClient, request: dict) -> dict:
             requests = device.request("/devices/requests?limit=20")
             data = {"report": report, "audits": audits.get("items", []),
                     "requests": requests.get("items", [])}
+        elif kind == "get_rewards":
+            data = device.request("/devices/rewards")
+        elif kind == "complete_reward":
+            task_id = request.get("task_id")
+            if not isinstance(task_id, str) or len(task_id) != 32 or UUID(task_id).hex != task_id:
+                return {"ok": False}
+            data = device.request(f"/devices/rewards/{task_id}/complete", method="POST", payload={})
         elif kind == "get_requests":
             data = device.request("/devices/requests?limit=20")
         else:
@@ -769,6 +805,11 @@ def build_status_data(activity_accepted: bool = False) -> dict:
         events = [event for component in (apps, dns_state)
                   if isinstance(event := component.get("last_event"), dict)]
         last_block = max(events, key=lambda item: float(item.get("observed_at", 0)), default=None)
+        if last_block and last_block.get("process_name"):
+            reason = ("Đã hết ngân sách của nhóm ứng dụng"
+                      if last_block.get("blocked_reason") == "app_budget_exhausted"
+                      else "Ứng dụng nằm trong danh sách chặn")
+            last_block = {**last_block, "subject": last_block["process_name"], "reason": reason}
         if effective_state == "blocked":
             last_block = {"blocked_reason": effective_reason,
                           "rule_id": active_policy.get("policy_id"), "set_by": None, "source": "time"}
@@ -793,6 +834,7 @@ def build_status_data(activity_accepted: bool = False) -> dict:
             "dns_control": dns_state,
             "network": network_status.copy(),
             "app_control": apps,
+            **budget_status(budgets),
             "last_block": last_block,
             "rule_id": last_block.get("rule_id") if last_block is not None else None,
             "set_by": last_block.get("set_by") if last_block is not None else None,
@@ -883,6 +925,7 @@ def run_agent(
         target_user=target_user, target_session=allowed_session_id, on_blocked=record_app_event,
         on_lifecycle=record_app_lifecycle if device is not None else None,
     )
+    app_controller.set_budget(budget_selectors, budgets.exhausted())
     commands: CommandConsumer | None = None
     if command_handler is not None:
         if device is None or device.command_key is None:
@@ -899,6 +942,7 @@ def run_agent(
         if allowed_user_sid is None:
             raise ValueError("Secure Pipe requires the Tray account SID")
         listener = SecurePipeListener(pipe_name, allowed_user_sid, allowed_session_id)
+        app_controller.bind_budget_session(listener.allowed_session_id)
     else:
         listener = Listener(pipe_name, family="AF_PIPE")
     logging.info("Agent console started; Pipe ready to connect")
@@ -923,7 +967,7 @@ def run_agent(
                 response = forward_time_request(paired, request)
             else:
                 response = forward_tray_data(paired, request)
-            client.send_bytes(json.dumps(response).encode("utf-8"))
+            client.send_bytes(json.dumps(response, ensure_ascii=False).encode("utf-8"))
         except (OSError, EOFError):
             pass  # The Tray can retry with the same request key.
         finally:
@@ -1041,7 +1085,8 @@ def run_agent(
                     "data": data,
                 }
 
-            elif request.get("type") in ("submit_time_request", "get_report", "get_requests", "submit_unblock_request"):
+            elif request.get("type") in ("submit_time_request", "get_report", "get_requests", "submit_unblock_request",
+                                           "get_rewards", "complete_reward"):
                 if device is not None and time_request_slot is not None and time_request_slot.acquire(blocking=False):
                     # Keep the IPC listener available for Tray readiness/lock reports.
                     time_request_worker = threading.Thread(

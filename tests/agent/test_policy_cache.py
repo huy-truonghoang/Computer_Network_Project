@@ -570,6 +570,150 @@ class PolicyCacheTests(unittest.TestCase):
         self.path = Path(self.folder.name)
         self.assertTrue(self.path.resolve().is_relative_to(ROOT.resolve()))
 
+    def test_budget_signed_adapter_covers_limits_and_legacy(self):
+        from agent.ogk_agent.policy.server_policy import adapt_server_policy
+        key = b"lab"
+        content = {"daily_quota_minutes": {"weekday": 10, "weekend": 20},
+                   "grace_period_sec": 10, "schedule": [[1] * 48 for _ in range(7)]}
+        wire = {"policy_id": "p", "version": 3, "child_id": 1, "content": content}
+
+        def sign():
+            canonical = json.dumps(content, sort_keys=True, separators=(",", ":"))
+            wire["signature"] = hmac.digest(key, ("3:" + canonical).encode(), "sha256").hex()
+
+        sign()
+        self.assertNotIn("app_budgets", adapt_server_policy(wire, child_id=1, hmac_key=key)["content"])
+        content["app_budgets"] = [{"group_id": "game", "limit_minutes": 5,
+                                   "apps": [{"process_name": "g.exe"}]}]
+        sign()
+        adapted = adapt_server_policy(wire, child_id=1, hmac_key=key)
+        self.assertEqual(adapted["content"]["app_budgets"], content["app_budgets"])
+        content["app_budgets"][0]["limit_minutes"] = 6
+        self.assertEqual(adapted["content"]["app_budgets"][0]["limit_minutes"], 5)
+        with self.assertRaisesRegex(ValueError, "signature"):
+            adapt_server_policy(wire, child_id=1, hmac_key=key)
+
+    def test_budget_limits_day_and_policy_validation(self):
+        from contracts.app_budget import parse_budgets
+        from agent.ogk_agent.time_tracking.app_budget import AppBudgetTracker
+        row = {"group_id": "game", "limit_minutes": 1, "apps": [{"process_name": "Game.exe"}]}
+        study = {"group_id": "study", "limit_minutes": None, "apps": [{"process_name": "learn.exe"}]}
+        for invalid in ([row, row], [row, dict(study, apps=row["apps"])], [dict(row, limit_minutes=True)],
+                        [dict(row, apps=[])], [dict(row, apps=[{"sha256": "x"}])]):
+            with self.assertRaises(ValueError):
+                parse_budgets(invalid)
+        day = date.today()
+        tracker = AppBudgetTracker(day, {})
+        tracker.configure(parse_budgets([row, study])[0])
+        tracker.update(day, 60, "game", active=True)
+        tracker.update(day, 10, "study", active=True)
+        tracker.update(day, 5, None, active=True)
+        tracker.update(day, 7, "study", active=False)
+        self.assertEqual(tracker.exhausted(), {"game"})
+        self.assertIsNone(tracker.remaining("study"))
+        tracker.configure({})
+        tracker.configure({"game": 60, "study": None})
+        tracker.update(day - timedelta(days=1), 0, None, active=False)
+        self.assertEqual(tracker.used, {"game": 60, "study": 10})
+        tracker.update(day + timedelta(days=1), 1, "study", active=True)
+        self.assertEqual(tracker.used, {"game": 0, "study": 1})
+        tracker.configure({"game": 2700})
+        for _ in range(26999):
+            tracker.update(tracker.day, 0.1, "game", active=True)
+        self.assertFalse(tracker.exhausted())
+        tracker.update(tracker.day, 0.1, "game", active=True)
+        self.assertEqual(tracker.exhausted(), {"game"})
+
+    def test_budget_offline_tray_tick_restart_and_atomic_failure(self):
+        console.initialize_state(self.path)
+        self.assertNotIn("app_budgets", console.build_status_data())
+        policy = get_updated_demo_policy()
+        policy["content"]["app_budgets"] = [
+            {"group_id": "game", "limit_minutes": 1, "apps": [{"process_name": "game.exe"}]}]
+        console.submit_policy(policy)
+        self.run_one_tick()
+        controller = Mock()
+        controller.foreground_group.return_value = "game"
+        sample = {"pid": 1000, "created_at": 100.0}
+        with patch.object(console, "app_controller", controller), patch.object(console, "USE_TRAY_ACTIVITY", True):
+            for idle, locked in [(0, False), (300, False), (0, True)]:
+                with patch.object(console.stop_event, "wait", side_effect=[False, True]), patch.object(
+                        console.time, "monotonic", side_effect=[100., 100., 101., 101.]):
+                    self.assertTrue(console.update_tray_activity(dict(
+                        icon_ready=True, idle_seconds=idle, is_locked=locked, foreground=sample)))
+                    console.run_counter()
+            controller.foreground_group.assert_called_with(sample, console.budget_selectors)
+            for report in (None, dict(console.tray_activity, is_locked=False, received_at=100.)):
+                with patch.object(console, "tray_activity", report), patch.object(console, "request_stop") as stop, \
+                        patch.object(console.stop_event, "wait", side_effect=[False, True]), \
+                        patch.object(console.time, "monotonic", side_effect=[100., 107.]):
+                    console.run_counter()
+                    stop.assert_called_once()
+                    self.assertEqual(console.budgets.used["game"], 1)
+        console.initialize_state(self.path)
+        self.assertEqual(console.counter.used_seconds, 2)
+        self.assertEqual(console.build_status_data()["app_budgets"]["game"],
+                         {"limit_seconds": 60, "remaining_seconds": 59, "used_seconds": 1})
+        with self.assertRaises(RuntimeError):
+            console.counter_store.save(date.today(), 22, budgets={"game": 21},
+                                       write_events=Mock(side_effect=RuntimeError("abort")))
+        self.assertEqual(console.counter_store.load_budgets(date.today())["game"], 1)
+        self.assertEqual(console.counter_store.load()[1], 2)
+
+    def test_budget_switch_live_limit_and_global_quota(self):
+        from copy import deepcopy
+        from unittest.mock import MagicMock
+        from test_app_control import sleeping_lab
+        from agent.ogk_agent.app_control.controller import AppController
+        from agent.ogk_agent.tray import activity
+
+        console.initialize_state(self.path)
+        policy = get_updated_demo_policy()
+        policy["content"].update(weekday_seconds=2711, weekend_seconds=2711, grace_seconds=0,
+                                 app_budgets=[
+            {"group_id": "game", "limit_minutes": 46, "apps": [{"process_name": "play.exe"}]},
+            {"group_id": "study", "limit_minutes": None, "apps": [{"process_name": "learn.exe"}]},
+        ])
+        console.submit_policy(policy)
+        self.run_one_tick()
+        controller = AppController()
+
+        def tick(proc, seconds):
+            # Only the focus source and Pipe transport are simulated.
+            pipe = MagicMock()
+            pipe.recv_bytes.return_value = b'{"ok":true}'
+            with patch("win32gui.GetForegroundWindow", return_value=123), \
+                    patch("win32process.GetWindowThreadProcessId", return_value=(1, proc.pid)), \
+                    patch.object(activity, "get_idle_seconds", return_value=0), \
+                    patch.object(activity, "is_session_locked", return_value=False), \
+                    patch.object(activity, "connect_pipe", return_value=pipe):
+                activity.send_command("get_status", icon_ready=True, include_foreground=True)
+            request = json.loads(pipe.send_bytes.call_args.args[0])
+            with patch.object(console.stop_event, "wait", side_effect=[False, True]), \
+                    patch.object(console, "time") as clock:
+                clock.time.return_value = 1700000000.
+                clock.monotonic.side_effect = [3000., 3000. - seconds, 3000., 3000.]
+                self.assertTrue(console.update_tray_activity(request["activity"]))
+                console.run_counter()
+
+        with sleeping_lab("play.exe") as (_, game, child), sleeping_lab("learn.exe") as (_, study, book), \
+                patch.object(console, "app_controller", controller), patch.object(console, "USE_TRAY_ACTIVITY", True):
+            tick(game, 2699)
+            tick(study, 5)
+            changed = deepcopy(policy)
+            changed["version"] = 3
+            changed["content"]["app_budgets"][0]["limit_minutes"] = 45
+            console.submit_policy(changed)
+            tick(game, 1)
+            self.assertEqual(console.budgets.exhausted(), {"game"})
+            controller.scan_once([game, study])
+            self.assertEqual(child.wait(timeout=3), 1)
+            self.assertIsNone(book.poll())
+            self.assertFalse(console.counter.exhausted)
+            tick(study, 5)
+            self.assertEqual(console.counter_store.load_budgets(date.today()), {"game": 2700, "study": 10})
+            self.assertEqual(console.time_status["blocked_reason"], "quota_exhausted")
+
     def test_old_database_migrates_without_losing_usage(self):
         with closing(sqlite3.connect(self.path / "agent.db")) as db:
             db.execute("CREATE TABLE counter_state (id INTEGER PRIMARY KEY, quota_day TEXT, used_seconds REAL)")

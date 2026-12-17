@@ -1278,7 +1278,13 @@ class OpenGuardTrayUI:
                 chip.configure(width=95)
                 chip.grid(row=0, column=col_i, sticky="ew", padx=(0 if col_i == 0 else 4, 0))
                 tk.Label(chip.inner, text=label_txt, bg=bg_c, fg=fg_c, font=("Segoe UI", 9, "bold")).pack()
-                chip.bind_click(lambda _e, opener=fn: opener(self.root, self.current_state))
+                if fn is open_reward_sheet:
+                    chip.bind_click(lambda _e: self.show_rewards())
+                elif fn is open_app_budget_sheet:
+                    chip.bind_click(lambda _e: open_app_budget_sheet(self.root, self.current_state,
+                                                                     lambda: self.current_state))
+                else:
+                    chip.bind_click(lambda _e, opener=fn: opener(self.root, self.current_state))
         tk.Label(
             self.page_more,
             textvariable=self.sync_footer_var,
@@ -1437,26 +1443,32 @@ class OpenGuardTrayUI:
         self.root.after(10000, self._poll_loop)
 
     def refresh_dashboard(self) -> None:
-response, _ = send_command("get_requests")
-    if response and response.get("ok"):
-        if isinstance(self.current_state, dict):
-            self.current_state["connected"] = True
-        self._render_recent_requests(request_rows(response["data"]).get("items", []))
-    else:
-        if isinstance(self.current_state, dict):
-            self.current_state["connected"] = False
-        if self.root.winfo_exists():
+        response, _ = send_command("get_requests")
+        if response and response.get("ok"):
+            self._render_recent_requests(request_rows(response["data"].get("items", [])))
+        else:
             self.sync_footer_var.set("Chưa kết nối Dashboard · Đang chờ đồng bộ")
-            self.schedule_var.set("Chờ Ba/Mẹ thiết lập")
-            self._set_block_banner(None)
-            self._render_quota_display()
 
-def refresh_agent_status(self) -> None:
-    response, _ = self.poller.latest()
-    if not response or not response.get("ok") or not isinstance(response.get("data"), dict):
-        self.agent_status_var.set("Chờ Agent")
-        self.sync_footer_var.set("Đang chờ Agent")
-        return
+    def show_rewards(self):
+        response, _ = send_command("get_rewards")
+        if not response or not response.get("ok"):
+            messagebox.showwarning("Thưởng giờ", "Chưa tải được nhiệm vụ từ máy chủ.")
+            return
+        open_reward_sheet(self.root, response["data"], self.complete_reward)
+
+    def complete_reward(self, task_id: str):
+        response, _ = send_command("complete_reward", payload={"task_id": task_id})
+        if response and response.get("ok"):
+            messagebox.showinfo("Thưởng giờ", "Đã gửi báo cáo hoàn thành tới Ba/Mẹ.")
+            return True
+        messagebox.showwarning("Thưởng giờ", "Chưa xác nhận được. Hãy tải lại nhiệm vụ.")
+        return False
+
+    def refresh_agent_status(self) -> None:
+        response, _ = self.poller.latest()
+        if not response or not response.get("ok") or not isinstance(response.get("data"), dict):
+            self.agent_status_var.set("Chờ Agent")
+            self.sync_footer_var.set("Đang chờ Agent")
             return
         data = response["data"]
         if self.current_state is data:

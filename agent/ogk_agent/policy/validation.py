@@ -1,4 +1,5 @@
 from agent.ogk_agent.time_tracking.schedule import WeeklySchedule
+from contracts.app_budget import parse_budgets
 from contracts.app_rules import parse_app_rules
 from contracts.dns_rules import parse_dns_rules
 
@@ -17,6 +18,7 @@ def validate_policy_data(policy: dict) -> None:
     content = policy.get("content")
     if not isinstance(content, dict):
         raise ValueError("Policy content must be an object")
+    parse_budgets(content.get("app_budgets", []))
     parse_app_rules(content.get("app_rules", []))
     parse_dns_rules(content.get("dns_rules", {}))
 

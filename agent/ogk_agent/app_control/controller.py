@@ -12,6 +12,9 @@ import time
 from typing import Literal, TypedDict
 
 import psutil
+import pywintypes
+import win32ts
+from contracts.app_budget import group_of
 
 from contracts.app_rules import AppRule, parse_app_rules
 from .windows_process import ProcessIdentity, process_image, terminate_verified
@@ -105,6 +108,7 @@ class AppController:
         own = psutil.Process()
         self._target_user = (target_user or own.username()).casefold()
         self._target_session = target_session
+        self._budget_session = target_session
         self._protected_pids = {own.pid, *(p.pid for p in own.parents())}
         self._protected_roots = (Path(os.environ.get("SystemRoot", r"C:\Windows")).resolve(),
                                  Path(__file__).resolve().parents[3])
@@ -118,6 +122,9 @@ class AppController:
         self._policy_context: tuple[str | None, int] = (None, 0)
         self._rules: tuple[AppRule, ...] = ()
         self._cache = HashCache()
+        self._foreground_cache = HashCache()  # owned by run_counter
+        self._budget_rules: tuple[AppRule, ...] = ()
+        self._exhausted: frozenset[str] = frozenset()
         self._lock = threading.Lock()
         self._last_event: AppEvent | None = None
         self._errors = 0
@@ -127,6 +134,45 @@ class AppController:
         with self._lock:
             self._rules = rules
             self._policy_context = (policy_id, policy_version)
+
+    def bind_budget_session(self, session: int) -> None:
+        # Called before workers start, using the same resolved session as the Pipe.
+        self._budget_session = session
+
+    def set_budget(self, selectors: tuple[AppRule, ...], exhausted: frozenset[str]) -> None:
+        with self._lock:
+            self._budget_rules, self._exhausted = selectors, exhausted
+
+    def foreground_group(self, sample: object, selectors: tuple[AppRule, ...]) -> str | None:
+        if not isinstance(sample, dict) or not selectors:
+            return None
+        pid, created = sample.get("pid"), sample.get("created_at")
+        if type(pid) is not int or not 4 < pid <= 0xffffffff or type(created) not in (int, float):
+            return None
+        try:
+            process = psutil.Process(pid)
+            if process.create_time() != created:
+                return None
+            name = process.name()
+            image = Path(process.exe())
+            exe = image.resolve(strict=True) if image.is_absolute() else process_image(pid)
+            if self._protected(process, exe, name) or not self._budget_session_matches(pid):
+                return None
+            digest = None
+            if any(rule.sha256 is not None for rule in selectors):
+                digest, _ = self._foreground_cache.digest(exe)
+            match = find_app_rule(name, digest, selectors)
+            if match and process.is_running():
+                return group_of(match)
+        except (psutil.Error, OSError, ValueError, OverflowError, pywintypes.error):
+            pass
+        return None
+
+    def _budget_session_matches(self, pid: int) -> bool:
+        session = self._budget_session
+        if session is None:
+            session = win32ts.ProcessIdToSessionId(os.getpid())
+        return session > 0 and win32ts.ProcessIdToSessionId(pid) == session
 
     def status(self) -> AppStatus:
         with self._lock:
@@ -152,9 +198,11 @@ class AppController:
         with self._lock:
             rules = self._rules
             policy_id, policy_version = self._policy_context
-        if not rules and self._on_lifecycle is None:
+            selectors, exhausted = self._budget_rules, self._exhausted
+        if not rules and not exhausted and self._on_lifecycle is None:
             return
         has_hash = any(rule.sha256 is not None for rule in rules)
+        budget_hash = any(rule.sha256 is not None for rule in selectors)
         observed: dict[ProcessKey, str] = {}
         seen_pids: set[int] = set()
         for process in processes if processes is not None else psutil.process_iter():
@@ -170,23 +218,32 @@ class AppController:
                 identity = ProcessIdentity(process.pid, process.create_time(), exe)
                 if self._on_lifecycle is not None and process.is_running():
                     observed[(identity.pid, identity.created_at)] = name
-                if not rules:
+                if not rules and not exhausted:
                     continue
                 digest, stamp = self._cache.digest(exe) if has_hash else (None, file_stamp(exe))
                 rule = find_app_rule(name, digest, rules)
+                reason = "app_blacklist"
                 if rule is None:
-                    continue
+                    if not exhausted or not self._budget_session_matches(process.pid):
+                        continue
+                    if budget_hash and digest is None:
+                        digest, stamp = self._cache.digest(exe)
+                    rule = find_app_rule(name, digest, selectors)
+                    if rule is None or group_of(rule) not in exhausted:
+                        continue
+                    reason = "app_budget_exhausted"
                 # Persist the matching decision before an irreversible external
                 # action. A crash after termination must not lose its audit event.
                 # The final OS outcome remains in IPC, outside Event's seven fields.
                 event: AppEvent = {
-                    "blocked_reason": "app_blacklist", "rule_id": rule.rule_id,
+                    "blocked_reason": reason, "rule_id": rule.rule_id,
                     "set_by": rule.set_by, "pid": process.pid, "process_name": name,
                     "matched_by": "sha256" if rule.sha256 is not None else "process_name",
                     "outcome": "termination_pending", "observed_at": time.time(),
                 }
                 with self._lock:
-                    if self._rules != rules or self._policy_context != (policy_id, policy_version):
+                    if (self._rules != rules or self._policy_context != (policy_id, policy_version)
+                            or (selectors, exhausted) != (self._budget_rules, self._exhausted)):
                         return
                 # IPC holds the Agent state lock before reading App status, so
                 # no callback may run under the App lock.
@@ -194,7 +251,8 @@ class AppController:
                     self._on_blocked(event, identity.created_at, policy_id, policy_version)
                 # Rules can be removed during a long scan. Check again before action.
                 with self._lock:
-                    if self._rules != rules or self._policy_context != (policy_id, policy_version):
+                    if (self._rules != rules or self._policy_context != (policy_id, policy_version)
+                            or (selectors, exhausted) != (self._budget_rules, self._exhausted)):
                         return
                     if not process.is_running() or file_stamp(exe) != stamp:
                         continue
@@ -207,7 +265,7 @@ class AppController:
                 logger.info("App enforcement rule=%s pid=%s outcome=%s", rule.rule_id, process.pid, outcome)
             except psutil.NoSuchProcess:
                 continue
-            except (psutil.Error, OSError, ValueError) as error:
+            except (psutil.Error, OSError, ValueError, pywintypes.error) as error:
                 with self._lock:
                     self._errors += 1
                 logger.debug("App inspection skipped (%s)", type(error).__name__)

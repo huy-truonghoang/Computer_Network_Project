@@ -24,7 +24,7 @@ from database import Base, engine, SessionLocal
 from models import (
     Parent, Child, Event, AuthSession, Device, ChildDevice, ParentConsent, 
     DeviceCredential, EnrollmentCode, Policy, Audit, ChildRequest, ChildRequestReceipt, DeviceCommand,
-    ActivityPurge, ActivityPurgeDevice
+    ActivityPurge, ActivityPurgeDevice, RewardTask, DeviceCommandDelivery, BudgetSnapshot
 )
 from schemas import ( 
     ParentCreate, ChildCreate, EventCreate, EventBatchRequest, EventBatchResponse,
@@ -34,7 +34,7 @@ from schemas import (
     AuditLogItem, PolicyUpdateRequest, HeartbeatResponse, HeartbeatRequest,
     DeviceCommandCreate, DeviceCommandResponse,
     ChildRequestCreate, ChildRequestReview, ChildRequestResponse,
-    ChildReportResponse
+    ChildReportResponse, RewardCreate
 )
 from services.rate_limiter import SlidingWindowRateLimiter
 from services.report_service import DEFAULT_TIMEZONE, build_child_report
@@ -644,7 +644,8 @@ def update_child_policy(
                 detail=f"Ngày thứ {day_index + 1} chỉ được chứa 0 hoặc 1"
             )
 
-    # 3. Lấy Policy hiện tại
+    # Serialize form edits with the version check on SQLite.
+    db.execute(text("BEGIN IMMEDIATE"))
     policy = db.query(Policy).filter(
         Policy.child_id == child.id
     ).first()
@@ -663,7 +664,16 @@ def update_child_policy(
         new_version = policy.version + 1
 
         # 6. Chuẩn hóa nội dung mới
+        if request.expected_version is not None and request.expected_version != policy.version:
+            raise HTTPException(409, "Policy đã thay đổi. Tải lại trước khi lưu.")
         new_content_dict = request.content.model_dump()
+        if "app_budgets" not in request.content.model_fields_set:
+            # Legacy clients cannot clear a configured budget inadvertently.
+            previous = json.loads(before_value)
+            if "app_budgets" in previous:
+                new_content_dict["app_budgets"] = previous["app_budgets"]
+            else:
+                new_content_dict.pop("app_budgets")
         for rule in new_content_dict["app_rules"]:
             rule["set_by"] = f"parent:{current_parent.id}"
         for entries in new_content_dict["dns_rules"].values():
@@ -671,6 +681,8 @@ def update_child_policy(
                 rule["set_by"] = f"parent:{current_parent.id}"
 
         new_content = canonicalize_json(new_content_dict)
+        if len(new_content.encode()) > 60000:
+            raise HTTPException(422, "Policy vượt giới hạn truyền của Agent")
 
         # 7. Tạo chữ ký HMAC mới
         new_signature = sign_policy(
@@ -1509,6 +1521,13 @@ def device_heartbeat(
         # Nếu trẻ đã có policy thì lấy version hiện tại, chưa có thì báo 1 để Agent chủ động tải về
         latest_version = policy.version if policy is not None else 1
 
+    if child_device and policy and request.policy_version == latest_version:
+        if request.budget_usage is not None and json.loads(policy.content).get("app_budgets"):
+            db.merge(BudgetSnapshot(device_id=device.id, child_id=child_device.child_id,
+                                    version=latest_version, observed_at=now,
+                                    usage=request.budget_usage.model_dump_json(exclude_none=True)))
+        else:
+            db.query(BudgetSnapshot).filter_by(device_id=device.id).delete()
     purge_child_id = child_device.child_id if child_device is not None else None
     if request.purge_child_id is not None:
         paired = db.query(ChildDevice.id).filter_by(device_id=device.id, child_id=request.purge_child_id).first()
@@ -2176,6 +2195,7 @@ def purge_child_data(
             db, child_id, current_parent.id, request_key or str(uuid4()),
         )
         if deleted_events is not None:
+            db.query(BudgetSnapshot).filter_by(child_id=child_id).delete()
             db.add(Audit(
                 actor_id=current_parent.id, action="PURGE_CHILD_DATA",
                 target_type="child", target_id=str(child_id),
@@ -2229,3 +2249,118 @@ def get_activity_purge_progress(
         raise HTTPException(404, "Activity purge not found")
     return activity_purge_progress(db, job)
 
+
+
+@app.get("/family", include_in_schema=False)
+def family_dashboard(request: Request):
+    # Same origin as login and policy APIs, no credentials in query strings.
+    from dashboard.dashboard_app import home
+    page = home(request, tab="family")
+    page.headers["Cache-Control"] = "no-store"
+    page.headers["X-Frame-Options"] = "DENY"
+    return page
+
+
+@app.get("/family/devices")
+def family_devices(parent: Parent = Depends(get_current_parent), db: Session = Depends(get_db)):
+    pairs = (db.query(Child, Device).join(ChildDevice, ChildDevice.child_id == Child.id)
+             .join(Device, Device.id == ChildDevice.device_id).filter(Child.parent_id == parent.id))
+    return {"items": [{"child_id": child.id, "child": child.display_name, "device_id": device.id,
+                       "device": device.device_name} for child, device in pairs]}
+
+
+def require_reward_pair(db, parent_id, child_id, device_id):
+    require_owned_child(db, child_id, parent_id)
+    if not db.query(ChildDevice).filter_by(child_id=child_id, device_id=device_id).first():
+        raise HTTPException(404, "Thiết bị không thuộc hồ sơ này")
+
+
+def reward_state(task, delivery):
+    if task.command_id is None:
+        return "submitted" if task.completed_at else "pending"
+    if delivery and delivery.outcome == "acked":
+        return "acked"
+    if not delivery or delivery.outcome or ensure_utc(delivery.expires_at) <= datetime.now(timezone.utc):
+        return "failed"
+    return "approved"
+
+
+def reward_rows(db, child_id, device_id):
+    rows = (db.query(RewardTask, DeviceCommandDelivery)
+            .outerjoin(DeviceCommandDelivery, RewardTask.command_id == DeviceCommandDelivery.command_id)
+            .filter(RewardTask.child_id == child_id, RewardTask.device_id == device_id)
+            .order_by(RewardTask.command_id.isnot(None), RewardTask.created_at.desc()).limit(50))
+    return [{"id": t.id, "title": t.title, "reward_min": t.reward_min,
+             "status": reward_state(t, delivery)} for t, delivery in rows]
+
+
+@app.get("/children/{child_id}/devices/{device_id}/rewards")
+def parent_rewards(child_id: int, device_id: int, parent: Parent = Depends(get_current_parent),
+                   db: Session = Depends(get_db)):
+    require_reward_pair(db, parent.id, child_id, device_id)
+    snap = db.query(BudgetSnapshot).filter_by(child_id=child_id, device_id=device_id).first()
+    return {"reward_tasks": reward_rows(db, child_id, device_id),
+            "snapshot": None if not snap else {"version": snap.version, "usage": json.loads(snap.usage),
+                                                "observed_at": ensure_utc(snap.observed_at)}}
+
+
+@app.post("/children/{child_id}/devices/{device_id}/rewards", status_code=201)
+def assign_reward(child_id: int, device_id: int, body: RewardCreate,
+                  parent: Parent = Depends(get_current_parent), csrf: AuthSession = Depends(verify_csrf),
+                  db: Session = Depends(get_db)):
+    db.execute(text("BEGIN IMMEDIATE"))
+    require_reward_pair(db, parent.id, child_id, device_id)
+    if db.query(RewardTask).filter_by(child_id=child_id, device_id=device_id, command_id=None).count() >= 50:
+        raise HTTPException(409, "Đã có 50 nhiệm vụ chưa duyệt")
+    task_id = uuid4().hex
+    db.add(RewardTask(id=task_id, child_id=child_id, device_id=device_id, title=body.title,
+                      reward_min=body.reward_min, created_at=datetime.now(timezone.utc)))
+    db.add(Audit(actor_id=parent.id, action="ASSIGN_REWARD", target_type="reward_task", target_id=task_id,
+                 after_value=json.dumps({"device_id": device_id, "minutes": body.reward_min})))
+    db.commit()
+    return {"id": task_id}
+
+
+@app.get("/devices/rewards")
+def device_rewards(device: Device = Depends(get_current_device), db: Session = Depends(get_db)):
+    pair = db.query(ChildDevice).filter_by(device_id=device.id).first()
+    if not pair:
+        raise HTTPException(404, "Thiết bị chưa ghép đôi")
+    return {"reward_tasks": reward_rows(db, pair.child_id, device.id)}
+
+
+@app.post("/devices/rewards/{task_id}/complete")
+def complete_reward(task_id: str, device: Device = Depends(get_current_device), db: Session = Depends(get_db)):
+    db.execute(text("BEGIN IMMEDIATE"))
+    pair = db.query(ChildDevice).filter_by(device_id=device.id).first()
+    task = db.get(RewardTask, task_id)
+    if not task or not pair or task.device_id != device.id or task.child_id != pair.child_id:
+        raise HTTPException(404, "Không tìm thấy nhiệm vụ")
+    if not task.completed_at:
+        task.completed_at = datetime.now(timezone.utc)
+        db.commit()
+    return {"id": task_id}
+
+
+@app.post("/children/{child_id}/devices/{device_id}/rewards/{task_id}/approve")
+async def approve_reward(child_id: int, device_id: int, task_id: str,
+                         parent: Parent = Depends(get_current_parent), csrf: AuthSession = Depends(verify_csrf),
+                         db: Session = Depends(get_db)):
+    # The task, command, delivery and audit either commit together or roll back together.
+    db.execute(text("BEGIN IMMEDIATE"))
+    require_reward_pair(db, parent.id, child_id, device_id)
+    task = db.query(RewardTask).filter_by(id=task_id, child_id=child_id, device_id=device_id).first()
+    if not task:
+        raise HTTPException(404, "Không tìm thấy nhiệm vụ")
+    if not task.completed_at:
+        raise HTTPException(409, "Trẻ chưa báo hoàn thành")
+    if task.command_id is not None:
+        return {"command_id": task.command_id}
+    cmd = queue_command(db, device_id, parent.id, "add_time",
+                        {"minutes": task.reward_min, "reward_id": task.id})
+    task.command_id = command_id = cmd.id
+    db.add(Audit(actor_id=parent.id, action="APPROVE_REWARD", target_type="reward_task", target_id=task.id,
+                 after_value=json.dumps({"command_id": command_id, "minutes": task.reward_min})))
+    db.commit()
+    await dispatch_device_commands(device_id)
+    return {"command_id": command_id}

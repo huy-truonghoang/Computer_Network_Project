@@ -1,5 +1,6 @@
 """Verify the T05 envelope, then adapt its time rules for T04."""
 
+from copy import deepcopy
 import hmac
 import json
 import re
@@ -58,6 +59,8 @@ def adapt_server_policy(policy: dict, *, child_id: int, hmac_key: bytes) -> dict
             "idle_timeout_seconds": 300,
         },
     }
+    if "app_budgets" in content:
+        adapted["content"]["app_budgets"] = deepcopy(content["app_budgets"])
     validate_policy_data(adapted)
     adapted["content"]["app_rules"] = [app_rule_data(rule) for rule in app_rules]
     adapted["content"]["dns_rules"] = dns_rules

@@ -1,5 +1,6 @@
 ﻿from __future__ import annotations
 
+import math
 import tkinter as tk
 from typing import Callable
 
@@ -231,7 +232,8 @@ def _is_connected(state: dict | None) -> bool:
     return True
 
 
-def open_app_budget_sheet(parent: tk.Misc, state: dict | None = None) -> tk.Toplevel:
+def open_app_budget_sheet(parent: tk.Misc, state: dict | None = None,
+                          latest: Callable[[], dict] | None = None) -> tk.Toplevel:
     """F1.07 — Ngân sách thời gian độc lập theo nhóm ứng dụng."""
     win = tk.Toplevel(parent)
     win.transient(parent)
@@ -240,15 +242,15 @@ def open_app_budget_sheet(parent: tk.Misc, state: dict | None = None) -> tk.Topl
     body = tk.Frame(win, bg=BG_MAIN, padx=14, pady=12)
     body.pack(fill="both", expand=True)
 
-    connected = _is_connected(state)
-    budgets = (state or {}).get("app_budgets") if connected else None
+    budgets = (state or {}).get("app_budgets")
 
-    if not connected or not budgets:
+    widgets = {}
+    if not budgets:
         offline_card = _RoundedCard(body, radius=16, bg=CARD_BG, border_color=BORDER_COLOR, border_width=1.2, padx=14, pady=14)
         offline_card.pack(fill="x", pady=(0, 10))
         tk.Label(
             offline_card.inner,
-            text="Chưa kết nối · Chưa thể theo dõi",
+            text="Chưa có ngân sách ứng dụng",
             bg=CARD_BG,
             fg=AMBER_TEXT,
             font=("Segoe UI", 10, "bold"),
@@ -256,7 +258,7 @@ def open_app_budget_sheet(parent: tk.Misc, state: dict | None = None) -> tk.Topl
         ).pack(fill="x")
         tk.Label(
             offline_card.inner,
-            text="Cần kết nối Dashboard để lấy dữ liệu thời gian sử dụng theo từng nhóm ứng dụng.",
+            text="Ba/Mẹ có thể đặt hạn mức trên Dashboard.",
             bg=CARD_BG,
             fg=TEXT_MUTED,
             font=("Segoe UI", 9),
@@ -265,9 +267,8 @@ def open_app_budget_sheet(parent: tk.Misc, state: dict | None = None) -> tk.Topl
             anchor="w",
         ).pack(fill="x", pady=(4, 0))
     else:
-        for item in budgets:
-            used = int(item.get("used_min", 0))
-            limit = max(1, int(item.get("limit_min", 60)))
+        for key, item in budgets.items():
+            group = {"study": "Học tập", "game": "Trò chơi"}[key]
             color = item.get("color", BLUE_TEXT)
             track = item.get("track", BLUE_SOFT)
 
@@ -276,21 +277,40 @@ def open_app_budget_sheet(parent: tk.Misc, state: dict | None = None) -> tk.Topl
 
             row = tk.Frame(card.inner, bg=CARD_BG)
             row.pack(fill="x")
-            tk.Label(row, text=str(item.get("group", "Nhóm")), bg=CARD_BG, fg=TEXT_PRIMARY, font=("Segoe UI", 10, "bold")).pack(side="left")
-            tk.Label(row, text=f"{used} / {limit} phút", bg=CARD_BG, fg=color, font=("Segoe UI", 9, "bold")).pack(side="right")
+            tk.Label(row, text=group, bg=CARD_BG, fg=TEXT_PRIMARY, font=("Segoe UI", 10, "bold")).pack(side="left")
+            value = tk.Label(row, bg=CARD_BG, fg=color, font=("Segoe UI", 9, "bold"))
+            value.pack(side="right")
 
             bar = _RoundedProgressBar(card.inner, height=9, track_color=track, fill_color=color, bg=CARD_BG)
             bar.pack(fill="x", pady=(8, 4))
-            bar.set_progress(used / limit)
+            detail = tk.Label(card.inner, bg=CARD_BG, fg=TEXT_MUTED, font=("Segoe UI", 8))
+            detail.pack(anchor="w")
+            widgets[key] = value, bar, detail
 
-            rem = max(0, limit - used)
-            tk.Label(card.inner, text=f"Còn lại {rem} phút hôm nay", bg=CARD_BG, fg=TEXT_MUTED, font=("Segoe UI", 8)).pack(anchor="w")
+    def render():
+        current = ((latest() if latest else state) or {}).get("app_budgets") or {}
+        if current.keys() != widgets.keys():
+            note_text.set("Nhóm ứng dụng đã thay đổi. Mở lại để cập nhật.")
+            return
+        for key, (value, bar, detail) in widgets.items():
+            item = current[key]
+            used = int(item["used_seconds"])
+            limit = item["limit_seconds"]
+            remaining = item["remaining_seconds"]
+            cap = "∞" if limit is None else str(limit // 60) + " phút"
+            value.configure(text=f"{used // 60}:{used % 60:02d} / {cap}")
+            bar.set_progress(0 if limit is None else 1 if limit == 0 else min(1, used / limit))
+            detail.configure(text="Không giới hạn theo nhóm" if remaining is None else f"Còn {math.ceil(remaining)} giây")
+        if latest:
+            win.after(1000, render)
 
+    note_text = tk.StringVar(win, "Hạn mức chung và lịch sử dụng vẫn áp dụng.")
+    render()
     note = _RoundedCard(body, radius=14, bg=BLUE_SOFT, border_color="#C7DCFC", border_width=1, padx=12, pady=10)
     note.pack(fill="x", pady=(4, 0))
     tk.Label(
         note.inner,
-        text="Hai bộ đếm Học tập và Trò chơi chạy độc lập khi có kết nối đồng bộ. Đây là tính năng bổ sung tách biệt khỏi hạn mức bắt buộc.",
+        textvariable=note_text,
         bg=BLUE_SOFT,
         fg=BLUE_TEXT,
         font=("Segoe UI", 9),
@@ -301,7 +321,7 @@ def open_app_budget_sheet(parent: tk.Misc, state: dict | None = None) -> tk.Topl
     return win
 
 
-def open_reward_sheet(parent: tk.Misc, state: dict | None = None, on_notify: Callable[[str], None] | None = None) -> tk.Toplevel:
+def open_reward_sheet(parent: tk.Misc, state: dict | None = None, on_notify: Callable[[str], bool] | None = None) -> tk.Toplevel:
     """F1.08 — Nhiệm vụ và thưởng thêm thời gian từ Ba/Mẹ."""
     win = tk.Toplevel(parent)
     win.transient(parent)
@@ -318,7 +338,7 @@ def open_reward_sheet(parent: tk.Misc, state: dict | None = None, on_notify: Cal
         offline_card.pack(fill="x", pady=(0, 10))
         tk.Label(
             offline_card.inner,
-            text="Chưa kết nối · Chưa thể hiển thị",
+            text="Chưa có nhiệm vụ",
             bg=CARD_BG,
             fg=AMBER_TEXT,
             font=("Segoe UI", 10, "bold"),
@@ -326,7 +346,7 @@ def open_reward_sheet(parent: tk.Misc, state: dict | None = None, on_notify: Cal
         ).pack(fill="x")
         tk.Label(
             offline_card.inner,
-            text="Cần kết nối Dashboard để tải danh sách nhiệm vụ và giờ thưởng từ Ba/Mẹ.",
+            text="Ba/Mẹ có thể giao nhiệm vụ trên Dashboard.",
             bg=CARD_BG,
             fg=TEXT_MUTED,
             font=("Segoe UI", 9),
@@ -336,9 +356,19 @@ def open_reward_sheet(parent: tk.Misc, state: dict | None = None, on_notify: Cal
         ).pack(fill="x", pady=(4, 0))
         return win
 
+    if len(tasks) > 2:
+        canvas = tk.Canvas(body, bg=BG_MAIN, highlightthickness=0)
+        scroll = tk.Scrollbar(body, command=canvas.yview)
+        scroll.pack(side="right", fill="y")
+        canvas.configure(yscrollcommand=scroll.set)
+        canvas.pack(fill="both", expand=True)
+        body = tk.Frame(canvas, bg=BG_MAIN)
+        panel = canvas.create_window(0, 0, anchor="nw", window=body)
+        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(panel, width=e.width))
+        body.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
     for task in tasks:
         status = str(task.get("status", "pending")).lower()
-        is_done = status in ("approved", "done", "đã thưởng")
+        is_done = status in ("acked", "done", "đã thưởng")
         card_bg = GREEN_SOFT if is_done else CARD_BG
         border_c = "#C9E6D4" if is_done else BORDER_COLOR
 
@@ -347,17 +377,19 @@ def open_reward_sheet(parent: tk.Misc, state: dict | None = None, on_notify: Cal
 
         top_row = tk.Frame(card.inner, bg=card_bg)
         top_row.pack(fill="x")
-        tk.Label(top_row, text=str(task.get("title", "Nhiệm vụ")), bg=card_bg, fg=TEXT_PRIMARY, font=("Segoe UI", 10, "bold")).pack(side="left")
+        tk.Label(top_row, text=str(task.get("title", "Nhiệm vụ")), wraplength=200, justify="left", bg=card_bg, fg=TEXT_PRIMARY, font=("Segoe UI", 10, "bold")).pack(side="left")
         tk.Label(top_row, text=f"+{int(task.get('reward_min', 15))} phút", bg=card_bg, fg=GREEN_DARK, font=("Segoe UI", 9, "bold")).pack(side="right")
 
-        state_txt = "Đã duyệt & cộng thưởng 1 lần" if is_done else "Chờ em hoàn thành / Ba Mẹ duyệt"
+        state_txt = {"pending": "Chờ em hoàn thành", "submitted": "Chờ Ba/Mẹ duyệt",
+                     "approved": "Đã duyệt · chờ thiết bị xác nhận", "acked": "Đã cộng thưởng",
+                     "failed": "Chưa xác nhận được thưởng"}.get(status, status)
         tk.Label(card.inner, text=state_txt, bg=card_bg, fg=TEXT_MUTED, font=("Segoe UI", 8)).pack(anchor="w", pady=(4, 0))
 
-        if not is_done and callable(on_notify):
+        if status == "pending" and callable(on_notify):
             btn = _RoundedCard(card.inner, radius=10, bg=GREEN_SOFT, border_color=GREEN_DARK, border_width=1, padx=8, pady=5, cursor="hand2")
             btn.pack(anchor="w", pady=(8, 0))
             tk.Label(btn.inner, text="Báo đã hoàn thành", bg=GREEN_SOFT, fg=GREEN_DARK, font=("Segoe UI", 8, "bold")).pack()
-            btn.bind_click(lambda _e, t=task["title"]: on_notify(t))
+            btn.bind_click(lambda _e, tid=task["id"]: on_notify(tid) and win.destroy())
 
     return win
 

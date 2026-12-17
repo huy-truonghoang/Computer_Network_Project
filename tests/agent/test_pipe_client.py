@@ -20,6 +20,17 @@ class PipeClientTests(unittest.TestCase):
                         client.connect_pipe("test-only")
                 self.assertEqual(raised.exception.winerror, code)
 
+    def test_wait_only_on_busy_and_propagate_access_denied(self):
+        busy = pywintypes.error(231, "CreateFile", "busy")
+        denied = pywintypes.error(5, "CreateFile", "denied")
+        with patch.object(client.win32pipe, "WaitNamedPipe") as wait, patch.object(
+            client.win32file, "CreateFile", side_effect=[busy, denied, denied]
+        ):
+            for _ in range(2):
+                with self.assertRaises(PermissionError):
+                    client.connect_pipe("test-only")
+            wait.assert_called_once_with("test-only", 3000)
+
     def test_real_missing_pipe_raises_file_not_found(self):
         prefix = chr(92) * 2 + "." + chr(92) + "pipe" + chr(92)
         with self.assertRaises(FileNotFoundError):

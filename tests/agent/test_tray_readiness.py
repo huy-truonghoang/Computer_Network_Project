@@ -11,10 +11,12 @@ import os
 import sqlite3
 import threading
 import unittest
+from agent.ogk_agent.time_tracking.app_budget import AppBudgetTracker
+from agent.ogk_agent.ipc.app_budget import budget_status
 from datetime import date, datetime
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, MagicMock
+from unittest.mock import Mock, MagicMock, patch
 from uuid import uuid4
 
 from agent.ogk_agent.time_tracking.counter import TimeCounter
@@ -85,6 +87,20 @@ class TrayReadinessTests(unittest.TestCase):
         self.assertEqual(request["activity"], {
             "idle_seconds": 12.5, "is_locked": False, "icon_ready": True,
         })
+
+    def test_budget_opt_in_foreground_and_locked_payload(self):
+        conn = MagicMock()
+        conn.poll.return_value = True
+        conn.recv_bytes.return_value = b'{"ok": true}'
+        self.env["connect_pipe"].return_value = conn
+        sample = {"pid": 17, "created_at": 123.0}
+        with patch("agent.ogk_agent.ipc.app_budget.foreground_sample", return_value=sample) as read:
+            for locked in (False, True):
+                self.env["is_session_locked"].return_value = locked
+                self.env["send_command"]("get_status", icon_ready=True, include_foreground=True)
+                activity = json.loads(conn.send_bytes.call_args.args[0])["activity"]
+                self.assertEqual(activity.get("foreground"), None if locked else sample)
+            read.assert_called_once()
 
     def test_setup_signals_only_after_showing_icon(self):
         app = self.make_app()
@@ -286,6 +302,8 @@ class AgentReadinessTests(unittest.TestCase):
                 env = load_parts(
                     "agent/ogk_agent/service/console.py", {"run_counter"},
                     {
+                        "budget_selectors": (), "app_controller": None,
+                        "budgets": AppBudgetTracker(counter.current_day, {}),
                         "USE_TRAY_ACTIVITY": True, "TRAY_REPORT_TIMEOUT_SECONDS": 6,
                         "tray_activity": report, "can_use_tray_report": can_use_tray_report,
                         "time": SimpleNamespace(monotonic=lambda: clock.now, time=lambda: 1800000000.0),
@@ -381,6 +399,8 @@ class AgentReadinessTests(unittest.TestCase):
                         "initialize_state": Mock(), "DeviceClient": SimpleNamespace(load=Mock(return_value=None)),
                         "DEFAULT_DATA_DIR": PROJECT_ROOT, "os": os,
                         "can_use_tray_report": can_use_tray_report, "TRAY_REPORT_TIMEOUT_SECONDS": 6,
+                        "budget_selectors": (), "budget_status": budget_status,
+                        "budgets": AppBudgetTracker(date(2026, 11, 27), {}),
                         "active_policy": {"version": 2},
                         "datetime": datetime,
                         "weekly_schedule": WeeklySchedule([[True] * 48 for _ in range(7)]),
