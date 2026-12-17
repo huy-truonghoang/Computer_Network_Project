@@ -17,7 +17,16 @@ try:
     from w4_report_sync import build_synced_report
 except ImportError:
     build_synced_report = None
-
+try:
+    from w6_optional_ui import build_optional_section
+except ImportError:
+    build_optional_section = None
+try:
+    from w6_optional_ui import open_app_budget_sheet, open_reward_sheet, open_totp_sheet
+except ImportError:
+    open_app_budget_sheet = None
+    open_reward_sheet = None
+    open_totp_sheet = None
 SERVER_URL = "http://127.0.0.1:8001"
 
 BG_MAIN = "#F6F9F7"
@@ -1180,7 +1189,41 @@ class OpenGuardTrayUI:
             arrow.pack(side="right")
 
             card.bind_click(lambda e, fn=handler: fn())
+        if any(callable(fn) for fn in (open_app_budget_sheet, open_reward_sheet, open_totp_sheet)):
+            tk.Label(
+                self.page_more,
+                text="Tính năng phụ (Tuần 6)",
+                bg=BG_MAIN,
+                fg=TEXT_MUTED,
+                font=("Segoe UI", 9, "bold"),
+            ).pack(anchor="w", pady=(8, 6))
 
+            opt_row = tk.Frame(self.page_more, bg=BG_MAIN)
+            opt_row.pack(fill="x", pady=(0, 6))
+            opt_row.columnconfigure((0, 1, 2), weight=1, uniform="opt_col")
+
+            opt_specs = [
+                ("Nhóm app", BLUE_SOFT, BLUE_TEXT, open_app_budget_sheet, 0),
+                ("Thưởng giờ", GREEN_SOFT, GREEN_DARK, open_reward_sheet, 1),
+                ("OTP / TOTP", PURPLE_SOFT, PURPLE_TEXT, open_totp_sheet, 2),
+            ]
+            for label_txt, bg_c, fg_c, fn, col_i in opt_specs:
+                if not callable(fn):
+                    continue
+                chip = RoundedCard(
+                    opt_row,
+                    radius=12,
+                    bg=bg_c,
+                    border_color=bg_c,
+                    border_width=0,
+                    padx=6,
+                    pady=8,
+                    cursor="hand2",
+                )
+                chip.configure(width=95)
+                chip.grid(row=0, column=col_i, sticky="ew", padx=(0 if col_i == 0 else 4, 0))
+                tk.Label(chip.inner, text=label_txt, bg=bg_c, fg=fg_c, font=("Segoe UI", 9, "bold")).pack()
+                chip.bind_click(lambda _e, opener=fn: opener(self.root, self.current_state))
         tk.Label(
             self.page_more,
             textvariable=self.sync_footer_var,
@@ -1355,11 +1398,12 @@ class OpenGuardTrayUI:
     def refresh_dashboard(self) -> None:
         try:
             data = fetch_state()
-        except (URLError, OSError, ValueError):
-            self.sync_footer_var.set("Chưa kết nối Dashboard · Đang chờ đồng bộ")
-            self.schedule_var.set("Chờ Ba/Mẹ thiết lập")
-            self._set_block_banner(None)
-            self._render_quota_display()
+        except (URLError, OSError, TimeoutError, ValueError):
+            if self.root.winfo_exists():
+                self.sync_footer_var.set("Chưa kết nối Dashboard · Đang chờ đồng bộ")
+                self.schedule_var.set("Chờ Ba/Mẹ thiết lập")
+                self._set_block_banner(None)
+                self._render_quota_display()
             return
 
         self.current_state = data if isinstance(data, dict) else {}
@@ -1422,5 +1466,8 @@ class OpenGuardTrayUI:
 
 
 if __name__ == "__main__":
-    root = tk.Tk()
-    OpenGuardTrayUI(root).run()
+    try:
+        root = tk.Tk()
+        OpenGuardTrayUI(root).run()
+    except KeyboardInterrupt:
+        pass
