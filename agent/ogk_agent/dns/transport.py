@@ -154,16 +154,27 @@ class DnsServerGroup:
         try:
             udp = udp_handler(self._handle_query)
             tcp = tcp_handler(self._handle_query, self._stop)
-            primary = self._sockets.enter_context(_UDPServer(("127.0.0.1", self.port), udp))
-            self.port = int(primary.server_address[1])
-            servers: list[UDPServer | ThreadingTCPServer] = [
-                primary, self._sockets.enter_context(_TCPServer(("127.0.0.1", self.port), tcp)),
-            ]
-            if self._ipv6:
-                servers.extend([
-                    self._sockets.enter_context(_IPv6UDPServer(("::1", self.port), udp)),
-                    self._sockets.enter_context(_IPv6TCPServer(("::1", self.port), tcp)),
-                ])
+            # Port zero is for labs. A free UDP port may be reserved for TCP or IPv6.
+            requested = self.port
+            for attempt in range(8):
+                with ExitStack() as sockets:
+                    primary = sockets.enter_context(_UDPServer(("127.0.0.1", requested), udp))
+                    self.port = int(primary.server_address[1])
+                    try:
+                        servers: list[UDPServer | ThreadingTCPServer] = [
+                            primary, sockets.enter_context(_TCPServer(("127.0.0.1", self.port), tcp)),
+                        ]
+                        if self._ipv6:
+                            servers.extend([
+                                sockets.enter_context(_IPv6UDPServer(("::1", self.port), udp)),
+                                sockets.enter_context(_IPv6TCPServer(("::1", self.port), tcp)),
+                            ])
+                    except OSError as exc:
+                        if requested or attempt == 7 or getattr(exc, "winerror", None) not in (10013, 10048):
+                            raise
+                        continue
+                    self._sockets.enter_context(sockets.pop_all())
+                    break
             for server in servers:
                 worker = Thread(target=self._serve, args=(server,), name="agent-dns", daemon=True)
                 worker.start()

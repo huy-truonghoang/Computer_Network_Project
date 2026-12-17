@@ -1,32 +1,39 @@
 from __future__ import annotations
 
-import json
 import logging
 import threading
 import time
 import tkinter as tk
-from tkinter import messagebox, ttk
-from urllib.error import URLError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from tkinter import messagebox
+from uuid import uuid4
 
 import pystray
 from PIL import Image, ImageDraw
 
+from agent.ogk_agent.tray.activity import POLL_SEC, AgentPoller, icon_registered, send_command
+from agent.ogk_agent.tray.w4_report_sync import build_synced_report, request_rows
+
 try:
-    from w4_report_sync import build_synced_report
+    from agent.ogk_agent.tray.w6_optional_ui import (
+        build_optional_section,
+        open_app_budget_sheet,
+        open_reward_sheet,
+        open_totp_sheet,
+    )
 except ImportError:
-    build_synced_report = None
-try:
-    from w6_optional_ui import build_optional_section
-except ImportError:
-    build_optional_section = None
-try:
-    from w6_optional_ui import open_app_budget_sheet, open_reward_sheet, open_totp_sheet
-except ImportError:
-    open_app_budget_sheet = None
-    open_reward_sheet = None
-    open_totp_sheet = None
+    try:
+        from w6_optional_ui import (
+            build_optional_section,
+            open_app_budget_sheet,
+            open_reward_sheet,
+            open_totp_sheet,
+        )
+    except ImportError:
+        build_optional_section = None
+        open_app_budget_sheet = None
+        open_reward_sheet = None
+        open_totp_sheet = None
+
 SERVER_URL = "http://127.0.0.1:8001"
 
 BG_MAIN = "#F6F9F7"
@@ -125,29 +132,72 @@ def make_bear_tray_icon() -> Image.Image:
     return img
 
 
-def fetch_state() -> dict:
-    with urlopen(f"{SERVER_URL}/api/state", timeout=2) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+def send_request(kind: str, minutes: int, subject: str, note: str, request_key: str) -> None:
+    if kind == "time_extension":
+        response, error = send_command("submit_time_request", payload={
+            "minutes": minutes, "note": note, "request_key": request_key,
+        })
+    else:
+        response, error = send_command("submit_unblock_request", payload={
+            "target": subject, "note": note, "request_key": request_key,
+        })
+    if error or not response or not response.get("ok"):
+        raise OSError(error or "Agent could not submit the request")
 
 
-def send_request(kind: str, minutes: int, subject: str, note: str) -> None:
-    payload = urlencode(
-        {
-            "kind": kind,
-            "minutes": minutes,
-            "subject": subject,
-            "note": note,
-            "source_view": "child",
-        }
-    ).encode("utf-8")
-    req = Request(
-        f"{SERVER_URL}/child/requests",
-        data=payload,
-        headers={"Content-Type": "application/x-www-form-urlencoded"},
-        method="POST",
-    )
-    with urlopen(req, timeout=3):
-        pass
+def block_event_text(data: dict) -> str:
+    event = data.get("last_block")
+    if not isinstance(event, dict):
+        candidates = [
+            value.get("last_event") for key in ("dns_control", "app_control")
+            if isinstance((value := data.get(key)), dict)
+        ]
+        events = [item for item in candidates if isinstance(item, dict)]
+        event = max(events, key=lambda item: float(item.get("observed_at", 0)), default=None)
+    if not isinstance(event, dict):
+        return ""
+    reason = event.get("reason") or event.get("blocked_reason", "")
+    actor = event.get("set_by") or "Chưa có thông tin người đặt luật"
+    outcome = event.get("outcome")
+    result = f"Gần nhất: {reason}\nLuật: {event.get('rule_id') or '-'} · Người đặt: {actor}"
+    if outcome:
+        result += f" · Kết quả: {outcome}"
+    return result
+
+
+def agent_status_text(data: dict) -> tuple[str, str]:
+    remaining = data["remaining_seconds"]
+    quota = data["quota_seconds"]
+    used = data["used_seconds"]
+    version = data["policy_version"]
+    source = " · demo" if data.get("policy_source") == "demo" else ""
+    status = f"Còn {remaining:.0f}/{quota} giây · Đã dùng {used:.0f} giây · Luật v{version}{source}"
+    if data["time_state"] == "blocked":
+        reason = data.get("blocked_reason")
+        detail = {
+            "outside_schedule": "Ngoài lịch cho phép",
+            "emergency_lock": "Khóa khẩn theo lệnh phụ huynh",
+            "policy_expired": "Chính sách đã hết hạn",
+            "policy_unconfirmed": "Chính sách chưa được máy chủ xác nhận",
+            "policy_clock_rollback": "Đồng hồ hệ thống đã bị lùi",
+        }.get(reason, "Đã hết hạn mức")
+    elif data["time_state"] == "grace":
+        detail = f"Ân hạn còn {data['grace_remaining_seconds']:.0f} giây"
+    elif data.get("is_locked"):
+        detail = "Phiên Windows đang khóa"
+    elif data.get("is_idle"):
+        detail = "Tạm dừng đếm do không hoạt động"
+    else:
+        detail = "Đang theo dõi thời gian sử dụng"
+    warning = data.get("warning") or {}
+    if not isinstance(warning, dict):
+        raise ValueError("Invalid Agent warning")
+    if warning.get("minutes") in (10, 5, 1) and remaining > 0:
+        detail += f" · Cảnh báo mốc {warning['minutes']} phút"
+    event_text = block_event_text(data)
+    if event_text:
+        detail += "\n" + event_text
+    return status, detail
 
 
 class RoundedCard(tk.Canvas):
@@ -711,7 +761,11 @@ class RequestDialog(tk.Toplevel):
         subject = self.subject_entry.get().strip() or default_subj
         note = self.note_entry.get().strip()
         try:
-            send_request(kind_key, minutes, subject, note)
+            request_input = (kind_key, minutes, subject, note)
+            if getattr(self, "_pending_input", None) != request_input:
+                self._pending_input = request_input
+                self._request_key = str(uuid4())
+            send_request(kind_key, minutes, subject, note, self._request_key)
         except Exception as exc:
             messagebox.showerror("Chưa gửi được", f"Không gửi được yêu cầu tới Ba/Mẹ:\n{exc}", parent=self)
             return
@@ -722,6 +776,8 @@ class RequestDialog(tk.Toplevel):
 class OpenGuardTrayUI:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
+        self.icon_ready = threading.Event()
+        self.poller = AgentPoller(self.icon_ready)
         self.root.title("OpenGuard Kids")
         self.root.geometry("420x740")
         self.root.minsize(360, 620)
@@ -739,7 +795,6 @@ class OpenGuardTrayUI:
 
         self.total_granted_sec: int = 0
         self.remaining_sec: int = 0
-        self.last_countdown_tick: float = time.monotonic()
 
         menu = pystray.Menu(
             pystray.MenuItem("Mở", lambda icon, item: self.show_window.set(), default=True),
@@ -1100,7 +1155,7 @@ class OpenGuardTrayUI:
             ).pack(anchor="w", pady=(2, 0))
             return
 
-        for item in reversed(requests[-4:]):
+        for item in requests[:4]:
             status_raw = str(item.get("status", "pending")).lower()
             if status_raw in ("approved", "accepted", "đã duyệt"):
                 card_bg, border_c, badge_fg, badge_text = GREEN_SOFT, "#C9E6D4", GREEN_DARK, "Đã duyệt"
@@ -1334,7 +1389,7 @@ class OpenGuardTrayUI:
         if logs:
             lines = [
                 f"• v{row.get('policy_version', '?')}: {row.get('action', '')} ({row.get('old_val', '-')} → {row.get('new_val', '-')})"
-                for row in logs[-5:]
+                for row in logs[:5]
             ]
             audit_text = "\n".join(lines)
         else:
@@ -1369,71 +1424,66 @@ class OpenGuardTrayUI:
         )
 
     def _render_quota_display(self) -> None:
-        if self.total_granted_sec > 0 and self.remaining_sec > 0:
-            mins = self.remaining_sec // 60
-            secs = self.remaining_sec % 60
-            self.quota_main_var.set(f"{mins:02d}:{secs:02d}")
-            self.quota_sub_var.set(f"Còn {mins} phút {secs} giây được Ba/Mẹ cấp")
-            ratio = self.remaining_sec / max(1, self.total_granted_sec)
-            self.progress_bar.set_progress(ratio)
-        else:
-            self.quota_main_var.set("Chưa cấp phút")
-            self.quota_sub_var.set("Cần xin phép Ba/Mẹ để sử dụng")
-            self.progress_bar.set_progress(0.0)
-
-    def _countdown_tick(self) -> None:
-        now = time.monotonic()
-        elapsed = int(now - self.last_countdown_tick)
-        if elapsed >= 1:
-            self.last_countdown_tick = now
-            if self.remaining_sec > 0:
-                self.remaining_sec = max(0, self.remaining_sec - elapsed)
-                self._render_quota_display()
-        self.root.after(1000, self._countdown_tick)
+        status, detail = agent_status_text({**self.current_state, "remaining_seconds": self.remaining_sec})
+        mins, secs = divmod(self.remaining_sec, 60)
+        self.quota_main_var.set(f"{mins:02d}:{secs:02d}")
+        self.quota_sub_var.set(detail)
+        self.sync_footer_var.set(status)
+        ratio = self.remaining_sec / self.total_granted_sec if self.total_granted_sec else 0
+        self.progress_bar.set_progress(min(1.0, ratio))
 
     def _poll_loop(self) -> None:
         self.refresh_dashboard()
         self.root.after(10000, self._poll_loop)
 
     def refresh_dashboard(self) -> None:
-        try:
-            data = fetch_state()
-        except (URLError, OSError, TimeoutError, ValueError):
-            if self.root.winfo_exists():
-                self.sync_footer_var.set("Chưa kết nối Dashboard · Đang chờ đồng bộ")
-                self.schedule_var.set("Chờ Ba/Mẹ thiết lập")
-                self._set_block_banner(None)
-                self._render_quota_display()
-            return
-
-        self.current_state = data if isinstance(data, dict) else {}
-        self.sync_footer_var.set("Đã kết nối · Quy định đã đồng bộ")
-        self._render_recent_requests(self.current_state.get("requests") or [])
-        self._set_block_banner(self.current_state.get("last_block"))
-
-        sched_val = self.current_state.get("schedule_label") or self.current_state.get("schedule")
-        if sched_val:
-            self.schedule_var.set(str(sched_val))
-        else:
+response, _ = send_command("get_requests")
+    if response and response.get("ok"):
+        if isinstance(self.current_state, dict):
+            self.current_state["connected"] = True
+        self._render_recent_requests(request_rows(response["data"]).get("items", []))
+    else:
+        if isinstance(self.current_state, dict):
+            self.current_state["connected"] = False
+        if self.root.winfo_exists():
+            self.sync_footer_var.set("Chưa kết nối Dashboard · Đang chờ đồng bộ")
             self.schedule_var.set("Chờ Ba/Mẹ thiết lập")
+            self._set_block_banner(None)
+            self._render_quota_display()
 
-        bonus_min = int(self.current_state.get("bonus_min") or 0)
-        rem_sec_raw = self.current_state.get("remaining_sec")
-        rem_min = int(self.current_state.get("remaining_min") or 0)
-
-        new_total_sec = bonus_min * 60
-        new_rem_sec = int(rem_sec_raw) if rem_sec_raw is not None else rem_min * 60
-
-        if new_total_sec > 0 and new_rem_sec > 0:
-            if new_total_sec != self.total_granted_sec or abs(new_rem_sec - self.remaining_sec) > 60:
-                self.total_granted_sec = new_total_sec
-                self.remaining_sec = new_rem_sec
-                self.last_countdown_tick = time.monotonic()
-        else:
-            self.total_granted_sec = 0
-            self.remaining_sec = 0
-
+def refresh_agent_status(self) -> None:
+    response, _ = self.poller.latest()
+    if not response or not response.get("ok") or not isinstance(response.get("data"), dict):
+        self.agent_status_var.set("Chờ Agent")
+        self.sync_footer_var.set("Đang chờ Agent")
+        return
+            return
+        data = response["data"]
+        if self.current_state is data:
+            # Interpolate only between polls. Never charge idle or locked time.
+            if (data["time_state"] == "active" and not data.get("is_idle") and not data.get("is_locked")
+                    and data.get("schedule_allowed", True)):
+                elapsed = min(POLL_SEC - 1, int(time.monotonic() - self.last_countdown_tick))
+                remaining = max(0, int(data["remaining_seconds"]) - elapsed)
+                if remaining != self.remaining_sec:
+                    self.remaining_sec = remaining
+                    self._render_quota_display()
+            return
+        self.current_state = data
+        self.last_countdown_tick = time.monotonic()
+        self.total_granted_sec = int(data["quota_seconds"])
+        self.remaining_sec = max(0, int(data["remaining_seconds"]))
+        self.agent_status_var.set("Đang hoạt động")
+        schedule = data.get("schedule_label") or data.get("schedule")
+        if not schedule and "schedule_allowed" in data:
+            schedule = "Trong khung giờ cho phép" if data["schedule_allowed"] else "Ngoài khung giờ cho phép"
+        self.schedule_var.set(schedule or "Chờ Ba/Mẹ thiết lập")
         self._render_quota_display()
+        block = data.get("last_block")
+        if isinstance(block, dict):
+            self._set_block_banner({**block, "reason": block.get("reason") or block.get("blocked_reason")})
+        else:
+            self._set_block_banner(None)
 
     def tick(self) -> None:
         if self.quit_requested.is_set() or self.icon_failed.is_set():
@@ -1443,6 +1493,7 @@ class OpenGuardTrayUI:
             self.show_window.clear()
             self.root.deiconify()
             self.root.lift()
+        self.refresh_agent_status()
         self.root.after(200, self.tick)
 
     def _setup_tray(self, icon) -> None:
@@ -1450,18 +1501,26 @@ class OpenGuardTrayUI:
             icon.visible = True
             if not icon.visible:
                 raise RuntimeError("Tray icon not visible")
+            self.poller.icon_present = lambda: icon_registered(icon)
+            self.icon_ready.set()
+            try:
+                icon.notify("OpenGuard Kids đang hoạt động", "OpenGuard Kids")
+            except Exception:
+                logging.warning("Tray startup notification unavailable")
         except Exception:
             self.icon_failed.set()
             logging.exception("Failed to show system tray icon")
 
     def run(self) -> None:
         try:
+            self.poller.start()
             self.tray_icon.run_detached(setup=self._setup_tray)
             self.root.after(200, self._poll_loop)
-            self.root.after(1000, self._countdown_tick)
             self.tick()
             self.root.mainloop()
         finally:
+            self.icon_ready.clear()
+            self.poller.stop()
             self.tray_icon.stop()
 
 

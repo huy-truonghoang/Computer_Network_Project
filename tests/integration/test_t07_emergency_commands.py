@@ -71,6 +71,7 @@ class T07EmergencyCommandsLiveAgentTests(_EnrollmentFixture, unittest.TestCase):
 
     def test_real_agent_ws_lock_unlock_add_time_under_5s_and_restart_safe(self):
         device, csrf = self._enroll_device()
+        device.request("/devices/policy")  # Enrollment does not create the initial Policy row.
         # Allow all 7x48 slots and set an initial 3-minute weekday/weekend quota.
         r_pol = self.api.put(
             f"/children/{device.child_id}/policy",
@@ -106,7 +107,7 @@ class T07EmergencyCommandsLiveAgentTests(_EnrollmentFixture, unittest.TestCase):
                     except OSError:
                         return False
 
-                self.assertTrue(_wait_until(pipe_ready, timeout=5.0))
+                self.assertTrue(_wait_until(pipe_ready, timeout=5.0), errors)
                 # Wait briefly so WebSocket handshake completes against Uvicorn.
                 self.assertTrue(_wait_until(lambda: device.device_id in self.server.ws_manager.active_devices, timeout=5.0))
 
@@ -163,12 +164,19 @@ class T07EmergencyCommandsLiveAgentTests(_EnrollmentFixture, unittest.TestCase):
                     }},
                 )
                 self.assertEqual(r_zero.status_code, 200)
-                # Trigger one immediate heartbeat sync so we don't wait 60s for next poll.
-                console.submit_policy(r_zero.json(), min_version=3)
+                # Use the running Agent's client, exactly as run_heartbeat does.
+                # The enrollment fixture is a separate instance and cannot renew the T10 lease.
+                live_device = console.enrolled_device
+                self.assertIsNotNone(live_device)
+                self.assertEqual(live_device.storage_scope, device.storage_scope)
+                console.sync_policy_once(live_device)
                 self.assertTrue(_wait_until(
                     lambda: _ipc_get_status(pipe_name)["blocked_reason"] == "quota_exhausted", timeout=5.0,
                 ))
-                used_before_add = _ipc_get_status(pipe_name)["used_seconds"]
+                exhausted = _ipc_get_status(pipe_name)
+                self.assertEqual(exhausted["policy_expiry"]["state"], "valid")
+                self.assertEqual(exhausted["quota_seconds"], 0)
+                used_before_add = exhausted["used_seconds"]
 
                 r_req = self.api.post(
                     "/devices/requests",
@@ -231,6 +239,11 @@ class T07EmergencyHeartbeatFallbackTests(_EnrollmentFixture, unittest.TestCase):
         stack.enter_context(patch.object(console, "USE_TRAY_ACTIVITY", False))
         self.device, self.csrf = self._enroll_device()
         console.initialize_state(self.agent_dir, self.device)
+        console.sync_policy_once(self.device)
+        with patch.object(console.stop_event, "wait", side_effect=[False, True]), \
+             patch.object(console, "get_idle_seconds", return_value=0.0), \
+             patch.object(console, "is_session_locked", return_value=True):
+            console.run_counter()
         with console.state_lock:
             console.weekly_schedule = WeeklySchedule([[True] * 48 for _ in range(7)])
             console.counter.set_quota(180, 180)

@@ -1,6 +1,7 @@
 """SCM host và lệnh cài/gỡ cho Windows lab."""
 
 import logging
+import os
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 import sys
@@ -14,12 +15,13 @@ import win32service
 import win32serviceutil
 
 from agent.ogk_agent.service import console
-from agent.ogk_agent.service.config import load_service_config
+from agent.ogk_agent.service.config import load_service_config, service_config_path
+from agent.ogk_agent.service.storage_location import SERVICE_NAME, validate_cache_tree, validate_managed_config
 from agent.ogk_agent.network.device_client import PAIRING_FILE
 
 
 class OpenGuardAgentService(win32serviceutil.ServiceFramework):
-    _svc_name_ = "OpenGuardKidsAgent"
+    _svc_name_ = SERVICE_NAME
     _svc_display_name_ = "OpenGuard Kids Agent"
     _svc_description_ = "OpenGuard Kids Agent background service."
     # Chạy script bằng Python hiện tại, không phụ thuộc cwd của SCM.
@@ -29,9 +31,17 @@ class OpenGuardAgentService(win32serviceutil.ServiceFramework):
     def SvcDoRun(self):
         handler = None
         try:
-            config = load_service_config()
+            source = service_config_path()
+            validate_managed_config(source)
+            config = load_service_config(source)
             folder = config["data_dir"]
-            folder.mkdir(parents=True, exist_ok=True)
+            if not folder.is_absolute() or ".." in folder.parts:
+                raise ValueError("Use an absolute, protected Service cache")
+            validate_cache_tree(folder)
+            dns = config.get("dns")
+            if dns is not None and dns.manage_windows_dns:
+                if dns.backup_dir is None or not dns.backup_dir.resolve().is_relative_to(folder.resolve()):
+                    raise ValueError("DNS backups must be inside protected Agent storage")
             handler = RotatingFileHandler(
                 folder / "agent.log", maxBytes=1_000_000, backupCount=3, encoding="utf-8"
             )
@@ -46,7 +56,7 @@ class OpenGuardAgentService(win32serviceutil.ServiceFramework):
                 use_tray_activity=True, secure_pipe=True,
                 allowed_user_sid=config["allowed_user_sid"],
                 allowed_session_id=config["allowed_session_id"], data_dir=folder,
-                    dns_config=config.get("dns"),
+                dns_config=config.get("dns"),
             )
         except Exception:
             logging.exception("Service startup/runtime failed")
@@ -62,15 +72,39 @@ class OpenGuardAgentService(win32serviceutil.ServiceFramework):
         console.request_stop()
 
 
+def configure_recovery(_options=None, *, name=SERVICE_NAME, delay_ms=60000):
+    """Restart twice on process crashes, never restart a clean Tray-loss stop."""
+    manager = win32service.OpenSCManager(None, None, win32service.SC_MANAGER_CONNECT)
+    try:
+        rights = win32service.SERVICE_CHANGE_CONFIG | win32service.SERVICE_START | win32service.SERVICE_QUERY_CONFIG
+        service = win32service.OpenService(manager, name, rights)
+        try:
+            actions = [(win32service.SC_ACTION_RESTART, delay_ms)] * 2 + [(win32service.SC_ACTION_NONE, 0)]
+            level = win32service.SERVICE_CONFIG_FAILURE_ACTIONS
+            win32service.ChangeServiceConfig2(service, level, {"ResetPeriod": 86400, "Actions": tuple(actions)})
+            win32service.ChangeServiceConfig2(service, win32service.SERVICE_CONFIG_FAILURE_ACTIONS_FLAG, True)
+            actual = win32service.QueryServiceConfig2(service, level)
+            enabled = win32service.QueryServiceConfig2(service, win32service.SERVICE_CONFIG_FAILURE_ACTIONS_FLAG)
+            if not enabled or list(map(tuple, actual["Actions"])) != actions or actual["ResetPeriod"] != 86400:
+                raise RuntimeError("SCM did not retain Agent recovery settings")
+        finally:
+            win32service.CloseServiceHandle(service)
+    finally:
+        win32service.CloseServiceHandle(manager)
+
+
 if __name__ == "__main__":
     if len(sys.argv) == 2 and sys.argv[1] in ("-h", "--help"):
-        print("Usage: windows_service.py install|start|stop|restart|remove|debug")
+        print("Usage: windows_service.py install|start|stop|restart|remove|debug|recovery")
         print("Prepare config first: python scripts/configure_t04.py")
         print("Service control commands require an Administrator terminal on the lab machine.")
+    elif sys.argv[1:] == ["recovery"]:
+        configure_recovery()
     elif len(sys.argv) == 1:
+        os.environ["OGK_REQUIRE_TLS"] = "1"
         # SCM gọi script không có subcommand.
         servicemanager.Initialize()
         servicemanager.PrepareToHostSingle(OpenGuardAgentService)
         servicemanager.StartServiceCtrlDispatcher()
     else:
-        win32serviceutil.HandleCommandLine(OpenGuardAgentService)
+        sys.exit(win32serviceutil.HandleCommandLine(OpenGuardAgentService, customOptionHandler=configure_recovery))

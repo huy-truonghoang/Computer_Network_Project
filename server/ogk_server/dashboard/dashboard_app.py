@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+from http.client import HTTPConnection, HTTPException
+import os
 import secrets
 import string
 from datetime import datetime, timedelta, timezone
@@ -14,15 +16,12 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 app = FastAPI(title="OpenGuard Kids - Dashboard & Dataset (Tuần 2 & Tuần 3)")
+REPORTS_PORT = int(os.environ.get("OGK_REPORTS_PORT", "8000"))
 
 # Tự động dò đường dẫn templates & data dù chạy từ repo gốc hay thư mục dashboard
 HERE = Path(__file__).resolve().parent
 SERVER_DIR = HERE.parent
-<<<<<<< HEAD
 REPO_ROOT = SERVER_DIR.parent.parent
-=======
-REPO_ROOT = SERVER_DIR.parent
->>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
 
 TEMPLATES_DIR = SERVER_DIR / "templates"
 CLASSIFICATION_FILE = REPO_ROOT / "data" / "classification" / "domains_classification.json"
@@ -109,8 +108,28 @@ def evaluate_domain(domain: str) -> dict:
     return {"domain": clean, "action": "allow", "category": "unlisted", "reason": "Không nằm trong danh sách chặn"}
 
 
+def fetch_parent_report(request: Request, child_id: int, period: str) -> dict | None:
+    session = request.cookies.get("session_id")
+    if not session or not session.isascii() or not all(c.isalnum() or c in "-_" for c in session):
+        return None
+    connection = HTTPConnection("127.0.0.1", REPORTS_PORT, timeout=3)
+    try:
+        connection.request(
+            "GET", f"/children/{child_id}/reports?period={period}&timezone=Asia%2FHo_Chi_Minh",
+            headers={"Cookie": f"session_id={session}"},
+        )
+        response = connection.getresponse()
+        return json.loads(response.read()) if response.status == 200 else None
+    except (OSError, HTTPException, ValueError):
+        return None
+    finally:
+        connection.close()
+
+
 @app.get("/", response_class=HTMLResponse)
-def home(request: Request, tab: str = "overview", view: str = "parent"):
+def home(request: Request, tab: str = "overview", view: str = "parent",
+         child_id: int | None = None, period: Literal["day", "week"] = "day"):
+    report = fetch_parent_report(request, child_id, period) if tab == "reports" and view == "parent" and child_id else None
     total_quota = STATE["daily_quota_min"] + STATE["bonus_min"]
     remaining_min = max(0, total_quota - STATE["used_min"])
     ent_remaining = max(0, STATE["entertainment_quota_min"] - STATE["entertainment_used_min"])
@@ -128,6 +147,9 @@ def home(request: Request, tab: str = "overview", view: str = "parent"):
         name="index.html",
         context={
             "state": STATE,
+            "report": report,
+            "report_child_id": child_id,
+            "report_period": period,
             "dataset": {**DATASET, "fp_edu_benchmark_count": TEST_DOMAINS["edu_fp_benchmark_count"]},
             "days": DAYS,
             "tab": tab,

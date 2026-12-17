@@ -25,12 +25,12 @@ CONNECT_ERRORS = {
 
 
 # ---------------------------------------------------------------- IPC client
-def send_command(cmd_type: str, *, icon_ready: bool = False):
+def send_command(cmd_type: str, *, icon_ready: bool = False, payload: dict | None = None):
     """
     Gửi {"type": cmd_type}. Trả về (response_dict, None) nếu có phản hồi JSON,
     hoặc (None, mã_lỗi) nếu lỗi kết nối / timeout (khi đó Agent không trả JSON).
     """
-    request:dict[str, object]={"type":cmd_type}
+    request:dict[str, object]={**(payload or {}), "type":cmd_type}
     if cmd_type =="get_status":
         # Chỉ báo hoạt động sau khi callback tạo icon xác nhận sẵn sàng.
         if icon_ready is not True:
@@ -53,7 +53,7 @@ def send_command(cmd_type: str, *, icon_ready: bool = False):
     try:
         with conn:
             conn.send_bytes(json.dumps(request).encode("utf-8"))
-            if not conn.poll(TIMEOUT_SEC):
+            if not conn.poll(16 if cmd_type == "get_report" else TIMEOUT_SEC):
                 return None, "timeout"
             raw = conn.recv_bytes(65536)
         return json.loads(raw.decode("utf-8")), None
@@ -77,12 +77,30 @@ def handle_lock_request(response:object)->None:
             lock_workstation()
     except OSError as exc:
         print(f"[Tray] Không khóa được phiên: {exc}")
+def icon_registered(icon) -> bool:
+    """Query the shell registration, including icons in the overflow panel."""
+    import ctypes as ct
+    from ctypes import wintypes as wt
+
+    class IconId(ct.Structure):
+        _fields_ = [("size", wt.DWORD), ("hwnd", wt.HWND), ("uid", wt.UINT), ("guid", ct.c_byte * 16)]
+
+    hwnd = getattr(icon, "_hwnd", None)
+    if not icon.visible or not hwnd:
+        return False
+    # pystray 0.19.5 passes hID to NOTIFYICONDATAW, whose actual uID stays zero.
+    key = IconId(ct.sizeof(IconId), hwnd, 0)
+    rect = wt.RECT()
+    return ct.windll.shell32.Shell_NotifyIconGetRect(ct.byref(key), ct.byref(rect)) >= 0
+
+
 class AgentPoller(threading.Thread):
     """Luồng nền hỏi get_status định kỳ, giữ kết quả mới nhất cho giao diện đọc."""
 
     def __init__(self, icon_ready: threading.Event) -> None:
         super().__init__(daemon=True)
         self._icon_ready = icon_ready
+        self.icon_present = None
         self._lock = threading.Lock()
         self._latest = (None, "agent_not_running")
         self._stop_event = threading.Event()
@@ -94,6 +112,11 @@ class AgentPoller(threading.Thread):
                 continue
             if self._stop_event.is_set():
                 break
+            if self.icon_present is not None and not self.icon_present():
+                with self._lock:
+                    self._latest = (None, "tray_not_ready")
+                self._stop_event.wait(POLL_SEC)
+                continue
             result = send_command(
                 "get_status", icon_ready=self._icon_ready.is_set()
             )
@@ -107,6 +130,7 @@ class AgentPoller(threading.Thread):
                 error is None
                 and self._icon_ready.is_set()
                 and not self._stop_event.is_set()
+                and (self.icon_present is None or self.icon_present())
             ):
                 handle_lock_request(response)
 

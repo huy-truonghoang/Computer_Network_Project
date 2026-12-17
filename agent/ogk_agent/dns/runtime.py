@@ -1,19 +1,22 @@
 """Agent-owned DNS lifecycle, live signed rules, and opt-in Windows rollback."""
 
 from dataclasses import dataclass
+from collections.abc import Callable
 from ipaddress import ip_address
 import logging
+import sqlite3
 from pathlib import Path
 import threading
 import time
 from typing import TypedDict
 
 import dns.message
+import dns.rcode
 
 from contracts.dns_rules import parse_dns_rules
-from .domain_rules import DATASET_PATH, decide_domain, find_rule, load_rules
+from .domain_rules import DATASET_PATH, decide_domain, find_rule, is_nt6_exempt, load_rules, normalize_domain
 from .proxy import resolve_query
-from .transport import DnsServerGroup
+from .transport import DnsServerGroup, make_reply
 from .windows_config import WindowsDnsLease
 
 
@@ -77,13 +80,18 @@ class DnsStatus(TypedDict):
 
 
 class DnsRuntime:
-    def __init__(self, settings: DnsSettings) -> None:
+    def __init__(self, settings: DnsSettings, *, recovery_hostname: str | None = None,
+                 on_decision: Callable[[str, str, str | None], None] | None = None) -> None:
         self.settings = settings
         self._dataset = load_rules(DATASET_PATH)
         self._whitelist: dict[str, dict] = {}
         self._blacklist: dict[str, dict] = {}
         self._lock = threading.Lock()
         self._version = 0
+        self._policy_id: str | None = None
+        self._on_decision = on_decision
+        self._restriction: str | None = None
+        self._recovery_hostname = normalize_domain(recovery_hostname) if recovery_hostname else None
         self._state = "not_started"
         self._windows_dns = "not_managed"
         self._last_event: DnsEvent | None = None
@@ -94,31 +102,66 @@ class DnsRuntime:
                 raise ValueError("Missing DNS backup directory")
             self._lease = WindowsDnsLease(settings.interface_index, settings.backup_dir)
 
-    def set_policy(self, value: object, version: int) -> None:
+    def set_policy(self, value: object, version: int, *, restriction: str | None = None,
+                   policy_id: str | None = None) -> None:
         rules = parse_dns_rules(value)
         whitelist = {item["domain"]: dict(item) for item in rules["whitelist"]}
         blacklist = {item["domain"]: dict(item) for item in rules["blacklist"]}
         with self._lock:
             self._whitelist, self._blacklist, self._version = whitelist, blacklist, version
+            self._restriction = restriction
+            self._policy_id = policy_id
 
     def _decide(self, name: str) -> tuple[str, str]:
         with self._lock:
-            action, reason = decide_domain(name, self._dataset, self._whitelist, self._blacklist,
-                                           whitelist_first=True)
-            if action == "block":
-                rule = find_rule(name, self._blacklist)
-                if rule is not None:
-                    rule_id, actor, domain, why = rule["rule_id"], rule["set_by"], rule["domain"], "dns_blacklist"
-                else:
-                    rule = find_rule(name, self._dataset)
-                    domain = rule["domain"] if rule is not None else name
-                    rule_id, actor, why = f"dataset:{domain}", "dataset", "dns_dataset"
-                self._last_event = {"blocked_reason": why, "reason": reason, "rule_id": rule_id,
-                                    "set_by": actor, "subject": domain, "observed_at": time.time()}
-            return action, reason
+            action, reason = self._decide_locked(name)
+            policy_id = self._policy_id
+            # Sample the winning configured rule, never a user's queried subdomain.
+            if self._restriction is not None:
+                subject = self._restriction if action == "block" else "essential"
+            elif is_nt6_exempt(name, self._dataset):
+                subject = "nt6"
+            else:
+                rule = (find_rule(name, self._whitelist) or find_rule(name, self._blacklist)
+                        or find_rule(name, self._dataset))
+                subject = rule["domain"] if rule is not None else "unclassified"
+        if self._on_decision is not None:
+            self._on_decision(action, subject, policy_id)
+        return action, reason
+
+    def _decide_locked(self, name: str) -> tuple[str, str]:
+        if self._restriction is not None:
+            host = normalize_domain(name)
+            if host == self._recovery_hostname or is_nt6_exempt(host, self._dataset):
+                return "allow", "Essential Policy recovery exception"
+            reason = self._restriction
+            self._last_event = {"blocked_reason": reason, "reason": reason,
+                                "rule_id": reason, "set_by": "agent", "subject": host,
+                                "observed_at": time.time()}
+            return "block", reason
+        action, reason = decide_domain(name, self._dataset, self._whitelist, self._blacklist,
+                                       whitelist_first=True)
+        if action == "block":
+            rule = find_rule(name, self._blacklist)
+            if rule is not None:
+                rule_id, actor, domain, why = rule["rule_id"], rule["set_by"], rule["domain"], "dns_blacklist"
+            else:
+                rule = find_rule(name, self._dataset)
+                domain = rule["domain"] if rule is not None else name
+                rule_id, actor, why = f"dataset:{domain}", "dataset", "dns_dataset"
+            self._last_event = {"blocked_reason": why, "reason": reason, "rule_id": rule_id,
+                                "set_by": actor, "subject": domain, "observed_at": time.time()}
+        return action, reason
 
     def _handle(self, query: dns.message.Message) -> dns.message.Message:
-        return resolve_query(query, self._decide, (self.settings.upstream, 53))
+        try:
+            return resolve_query(query, self._decide, (self.settings.upstream, 53))
+        except sqlite3.Error:
+            # Surface an outbox failure to the lifecycle monitor; don't silently
+            # allow an unaudited query. The Agent performs its existing rollback.
+            self._group.failed.set()
+            logging.error("DNS event storage unavailable")
+            return make_reply(query, dns.rcode.SERVFAIL)
 
     def status(self) -> DnsStatus:
         with self._lock:

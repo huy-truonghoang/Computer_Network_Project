@@ -9,7 +9,7 @@ from pathlib import Path
 import sys
 import threading
 import time
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 import psutil
 
@@ -19,6 +19,9 @@ from .windows_process import ProcessIdentity, process_image, terminate_verified
 
 logger = logging.getLogger(__name__)
 FileStamp = tuple[int, int, int, int, int]
+ProcessKey = tuple[int, float]
+LifecycleKind = Literal["app_start", "app_stop"]
+LifecycleSink = Callable[[LifecycleKind, ProcessKey, str, int, str | None], bool]
 PROTECTED_NAMES = {
     "system", "registry", "smss.exe", "csrss.exe", "wininit.exe", "winlogon.exe",
     "lsass.exe", "services.exe", "svchost.exe", "dwm.exe", "fontdrvhost.exe",
@@ -96,7 +99,9 @@ def find_app_rule(name: str, digest: str | None, rules: tuple[AppRule, ...]) -> 
 class AppController:
     def __init__(self, *, target_user: str | None = None,
                  target_session: int | None = None,
-                 terminate: Callable[[ProcessIdentity], str] = terminate_verified) -> None:
+                  terminate: Callable[[ProcessIdentity], str] = terminate_verified,
+                 on_blocked: Callable[[AppEvent, float, str | None, int], None] | None = None,
+                 on_lifecycle: LifecycleSink | None = None) -> None:
         own = psutil.Process()
         self._target_user = (target_user or own.username()).casefold()
         self._target_session = target_session
@@ -105,16 +110,23 @@ class AppController:
                                  Path(__file__).resolve().parents[3])
         self._interpreter = Path(sys.executable).resolve()
         self._terminate = terminate
+        self._on_blocked = on_blocked
+        self._on_lifecycle = on_lifecycle
+        self._observed_apps: set[ProcessKey] | None = None
+        self._unverified_pids: set[int] = set()
+        self._sampled_apps: dict[ProcessKey, tuple[str, float]] = {}
+        self._policy_context: tuple[str | None, int] = (None, 0)
         self._rules: tuple[AppRule, ...] = ()
         self._cache = HashCache()
         self._lock = threading.Lock()
         self._last_event: AppEvent | None = None
         self._errors = 0
 
-    def set_rules(self, raw: object) -> None:
+    def set_rules(self, raw: object, *, policy_id: str | None = None, policy_version: int = 0) -> None:
         rules = parse_app_rules(raw)
         with self._lock:
             self._rules = rules
+            self._policy_context = (policy_id, policy_version)
 
     def status(self) -> AppStatus:
         with self._lock:
@@ -139,10 +151,14 @@ class AppController:
     def scan_once(self, processes: Iterable[psutil.Process] | None = None) -> None:
         with self._lock:
             rules = self._rules
-        if not rules:
+            policy_id, policy_version = self._policy_context
+        if not rules and self._on_lifecycle is None:
             return
         has_hash = any(rule.sha256 is not None for rule in rules)
+        observed: dict[ProcessKey, str] = {}
+        seen_pids: set[int] = set()
         for process in processes if processes is not None else psutil.process_iter():
+            seen_pids.add(process.pid)
             try:
                 if process.pid <= 4 or process.pid in self._protected_pids:
                     continue
@@ -152,13 +168,33 @@ class AppController:
                 if self._protected(process, exe, name):
                     continue
                 identity = ProcessIdentity(process.pid, process.create_time(), exe)
+                if self._on_lifecycle is not None and process.is_running():
+                    observed[(identity.pid, identity.created_at)] = name
+                if not rules:
+                    continue
                 digest, stamp = self._cache.digest(exe) if has_hash else (None, file_stamp(exe))
                 rule = find_app_rule(name, digest, rules)
                 if rule is None:
                     continue
+                # Persist the matching decision before an irreversible external
+                # action. A crash after termination must not lose its audit event.
+                # The final OS outcome remains in IPC, outside Event's seven fields.
+                event: AppEvent = {
+                    "blocked_reason": "app_blacklist", "rule_id": rule.rule_id,
+                    "set_by": rule.set_by, "pid": process.pid, "process_name": name,
+                    "matched_by": "sha256" if rule.sha256 is not None else "process_name",
+                    "outcome": "termination_pending", "observed_at": time.time(),
+                }
+                with self._lock:
+                    if self._rules != rules or self._policy_context != (policy_id, policy_version):
+                        return
+                # IPC holds the Agent state lock before reading App status, so
+                # no callback may run under the App lock.
+                if self._on_blocked is not None:
+                    self._on_blocked(event, identity.created_at, policy_id, policy_version)
                 # Rules can be removed during a long scan. Check again before action.
                 with self._lock:
-                    if self._rules != rules:
+                    if self._rules != rules or self._policy_context != (policy_id, policy_version):
                         return
                     if not process.is_running() or file_stamp(exe) != stamp:
                         continue
@@ -167,12 +203,7 @@ class AppController:
                     except (psutil.AccessDenied, PermissionError):
                         outcome = "access_denied"
                         self._errors += 1
-                    self._last_event = {
-                        "blocked_reason": "app_blacklist", "rule_id": rule.rule_id,
-                        "set_by": rule.set_by, "pid": process.pid, "process_name": name,
-                        "matched_by": "sha256" if rule.sha256 is not None else "process_name",
-                        "outcome": outcome, "observed_at": time.time(),
-                    }
+                    self._last_event = {**event, "outcome": outcome}
                 logger.info("App enforcement rule=%s pid=%s outcome=%s", rule.rule_id, process.pid, outcome)
             except psutil.NoSuchProcess:
                 continue
@@ -180,3 +211,25 @@ class AppController:
                 with self._lock:
                     self._errors += 1
                 logger.debug("App inspection skipped (%s)", type(error).__name__)
+        if self._on_lifecycle is not None:
+            self._publish_lifecycle(observed, seen_pids, policy_id, self._on_lifecycle)
+
+    def _publish_lifecycle(self, observed: dict[ProcessKey, str], seen_pids: set[int],
+                           policy_id: str | None, emit: LifecycleSink) -> None:
+        observed_pids = {pid for pid, _ in observed}
+        unverified = seen_pids - observed_pids
+        previous = self._observed_apps
+        if previous is not None:
+            now = time.monotonic()
+            known_pids = {pid for pid, _ in previous}
+            for key, (name, first_seen) in list(self._sampled_apps.items()):
+                if key not in observed and key[0] not in unverified:
+                    emit("app_stop", key, name, max(0, int(now - first_seen)), policy_id)
+                    del self._sampled_apps[key]
+            for key, name in observed.items():
+                if key not in previous and (key[0] not in self._unverified_pids or key[0] in known_pids):
+                    if emit("app_start", key, name, 0, policy_id):
+                        self._sampled_apps[key] = (name, now)
+        # First pass is a baseline. A temporarily inaccessible PID is not a stop.
+        self._observed_apps = set(observed) | {key for key in previous or () if key[0] in unverified}
+        self._unverified_pids = unverified

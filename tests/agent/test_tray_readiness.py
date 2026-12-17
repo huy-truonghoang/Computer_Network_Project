@@ -8,6 +8,7 @@ import json
 import logging
 import math
 import os
+import sqlite3
 import threading
 import unittest
 from datetime import date, datetime
@@ -165,6 +166,37 @@ class TrayReadinessTests(unittest.TestCase):
         self.assertFalse(poller.is_alive())
         self.env["send_command"].assert_not_called()
 
+    def test_shell_probe_matches_installed_pystray_notification_id(self):
+        from unittest.mock import patch
+        from pystray import _win32
+        from agent.ogk_agent.tray.activity import icon_registered
+        import ctypes
+        icon = Mock(visible=True, _hwnd=1234)
+        with patch.object(_win32.win32, "Shell_NotifyIcon") as notify:
+            _win32.Icon._message(icon, 0, 0)
+            sent = notify.call_args.args[1]
+        with patch.object(ctypes.windll.shell32, "Shell_NotifyIconGetRect", return_value=0) as lookup:
+            self.assertTrue(icon_registered(icon))
+            probe = lookup.call_args.args[0]._obj
+            self.assertEqual((probe.hwnd, probe.uid), (sent.hWnd, sent.uID))
+            lookup.return_value = -1
+            self.assertFalse(icon_registered(icon))
+
+    def test_missing_icon_suppresses_activity_even_after_startup(self):
+        ready = threading.Event()
+        ready.set()
+        poller = self.env["AgentPoller"](ready)
+        checked = threading.Event()
+        poller.icon_present = lambda: checked.set() or False
+        self.env["send_command"] = Mock()
+        poller.start()
+        try:
+            self.assertTrue(checked.wait(2))
+        finally:
+            poller.stop()
+        self.env["send_command"].assert_not_called()
+        self.assertEqual(poller.latest(), (None, "tray_not_ready"))
+
     def test_quit_during_request_does_not_execute_late_lock(self):
         ready = threading.Event()
         ready.set()
@@ -260,6 +292,9 @@ class AgentReadinessTests(unittest.TestCase):
                         "datetime": SimpleNamespace(now=lambda: datetime(2026, 11, 27, 12)),
                         "stop_event": SimpleNamespace(wait=wait), "state_lock": threading.Lock(),
                         "request_stop": stop.set, "logging": Mock(),
+                        "observe_policy_expiry": lambda: None, "policy_expiry": None,
+                         "event_queue": None, "sqlite3": sqlite3,
+                         "active_policy": {},
                         "counter": counter, "grace_period": GracePeriod(60),
                         "weekly_schedule": WeeklySchedule([[True] * 48 for _ in range(7)]),
                         "warning_tracker": WarningTracker(), "IDLE_TIMEOUT_SECONDS": 300,
@@ -339,12 +374,16 @@ class AgentReadinessTests(unittest.TestCase):
                         "time": SimpleNamespace(monotonic=lambda: 100.0),
                         "request_stop": stop.set, "run_counter": Mock(), "tray_activity": None,
                         "run_app_control": Mock(),
+                         "record_app_event": Mock(),
                         "network_status": {"websocket": "not_started", "heartbeat": "not_started"},
+                        "observe_policy_expiry": lambda: None, "policy_expiry": None,
                         "dns_runtime": None,
                         "initialize_state": Mock(), "DeviceClient": SimpleNamespace(load=Mock(return_value=None)),
                         "DEFAULT_DATA_DIR": PROJECT_ROOT, "os": os,
                         "can_use_tray_report": can_use_tray_report, "TRAY_REPORT_TIMEOUT_SECONDS": 6,
                         "active_policy": {"version": 2},
+                        "datetime": datetime,
+                        "weekly_schedule": WeeklySchedule([[True] * 48 for _ in range(7)]),
                         "counter": SimpleNamespace(used_seconds=180.0, remaining_seconds=0.0,
                                                    exhausted=True, current_day=date(2026, 11, 27), quota_seconds=180),
                         "warning_state": {}, "time_status": {"state": "blocked", "blocked_reason": "quota_exhausted"},
@@ -353,6 +392,7 @@ class AgentReadinessTests(unittest.TestCase):
                     },
                 )
                 env["run_agent"](use_tray_activity=service)
+                self.assertTrue(all(r["data"]["schedule_allowed"] for r in responses))
                 self.assertEqual(
                     [r["data"]["lock_requested"] for r in responses],
                     [True, False, False] if service else [False, False, False],

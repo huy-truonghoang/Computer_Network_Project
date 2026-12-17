@@ -29,6 +29,21 @@ class TimeRulesTests(unittest.TestCase):
         grace.update(counter.exhausted, 160)
         self.assertEqual(grace.state, "blocked")
 
+    def test_hour_trace_with_idle_lock_and_irregular_ticks(self):
+        counter = TimeCounter(7200, 7200, date(2026, 12, 14))
+        # Integer millisecond timeline. Five minutes idle, then two minutes locked.
+        tick = 0
+        for step in range(5000):
+            end = min(3600000, tick + (920, 1100, 1017)[step % 3])
+            inactive = 900000 <= end < 1200000 or 2400000 <= end < 2520000
+            counter.update((end - tick) / 1000, active=not inactive)
+            tick = end
+            if tick == 3600000:
+                break
+        self.assertEqual(tick, 3600000)
+        print(f"T13 simulated hour expected=3180 actual={counter.used_seconds:.3f}")
+        self.assertAlmostEqual(counter.used_seconds, 3180, delta=30)
+
     def test_warning_thresholds_and_no_repeat(self):
         tracker = WarningTracker()
         for threshold, minutes in ((600, 10), (300, 5), (60, 1)):
@@ -65,7 +80,8 @@ class ServiceConfigTests(unittest.TestCase):
             path.write_text(json.dumps(base), encoding="utf-8")
             config = load_service_config(path)
             self.assertIsNone(config["heartbeat_url"])
-            self.assertEqual(config["data_dir"], PROJECT_ROOT / "data/local/service")
+            from agent.ogk_agent.service.storage_location import program_data_dir
+            self.assertEqual(config["data_dir"], program_data_dir())
             for key, value in (("allowed_session_id", True), ("allowed_session_id", 0),
                                ("data_dir", ""), ("heartbeat_url", "file:///secret"),
                                ("policy_url", 3), ("api_access_token", 7)):
@@ -73,6 +89,20 @@ class ServiceConfigTests(unittest.TestCase):
                     path.write_text(json.dumps({**base, key: value}), encoding="utf-8")
                     with self.assertRaises(ValueError):
                         load_service_config(path)
+
+    def test_recovery_configuration_and_readback(self):
+        from agent.ogk_agent.service import windows_service as service
+        scm = service.win32service
+        actions = ((scm.SC_ACTION_RESTART, 60000), (scm.SC_ACTION_RESTART, 60000), (scm.SC_ACTION_NONE, 0))
+        policy = {"ResetPeriod": 86400, "Actions": actions}
+        with (patch.object(scm, "OpenSCManager"), patch.object(scm, "OpenService", return_value=42),
+              patch.object(scm, "ChangeServiceConfig2") as change, patch.object(scm, "CloseServiceHandle"),
+              patch.object(scm, "QueryServiceConfig2", side_effect=[policy, True, policy, False])):
+            service.configure_recovery()
+            change.assert_any_call(42, scm.SERVICE_CONFIG_FAILURE_ACTIONS, policy)
+            change.assert_any_call(42, scm.SERVICE_CONFIG_FAILURE_ACTIONS_FLAG, True)
+            with self.assertRaises(RuntimeError):
+                service.configure_recovery()
 
     def test_service_start_and_stop_callbacks_without_scm(self):
         from agent.ogk_agent.service import windows_service as service
@@ -82,8 +112,13 @@ class ServiceConfigTests(unittest.TestCase):
                       "allowed_session_id": None, "heartbeat_url": None, "policy_url": None}
             instance = service.OpenGuardAgentService.__new__(service.OpenGuardAgentService)
             instance.ReportServiceStatus = Mock()
-            with patch.object(service, "console", fake_console), patch.object(service, "load_service_config", return_value=config):
+            with (patch.object(service, "console", fake_console),
+                  patch.object(service, "validate_managed_config") as check_config,
+                  patch.object(service, "validate_cache_tree") as check_cache,
+                  patch.object(service, "load_service_config", return_value=config)):
                 instance.SvcDoRun()
+                check_config.assert_called_once()
+                check_cache.assert_called_once_with(Path(folder))
                 fake_console.run_agent.assert_called_once_with(
                     use_tray_activity=True, secure_pipe=True,
                     allowed_user_sid=config["allowed_user_sid"],

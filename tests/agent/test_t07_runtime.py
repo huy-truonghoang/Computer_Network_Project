@@ -21,7 +21,7 @@ from agent.ogk_agent.dns.runtime import DnsRuntime, DnsSettings, parse_dns_setti
 from agent.ogk_agent.dns.windows_config import WindowsDnsLease, restore_lease, watch_lease
 from contracts.dns_rules import parse_dns_rules
 from agent.ogk_agent.service import console
-from agent.ogk_agent.tray.tray_ui import agent_status_text
+from agent.ogk_agent.tray.tray_ui_custom import agent_status_text
 
 
 class T07RuntimeTests(unittest.TestCase):
@@ -51,7 +51,7 @@ class T07RuntimeTests(unittest.TestCase):
         self.assertEqual(runtime._decide("a.example.com")[0], "allow")
 
     def test_windows_lease_apply_restore_and_watchdog_eof_are_mocked(self):
-        with tempfile.TemporaryDirectory(dir=r"C:\Users\DELL\AppData\Local\Temp", prefix="ogk-dns-lease-") as folder:
+        with tempfile.TemporaryDirectory(prefix="ogk-dns-lease-") as folder:
             directory = Path(folder)
             lease = WindowsDnsLease(7, directory)
             child = Mock(stdin=BytesIO(), stdout=BytesIO(b"ready\n"))
@@ -78,7 +78,7 @@ class T07RuntimeTests(unittest.TestCase):
             self.assertFalse((directory / "active.json").exists())
 
     def test_failed_rollback_retains_backup_marker_and_closes_dns_listeners(self):
-        with tempfile.TemporaryDirectory(dir=r"C:\Users\DELL\AppData\Local\Temp", prefix="ogk-dns-failure-") as folder:
+        with tempfile.TemporaryDirectory(prefix="ogk-dns-failure-") as folder:
             directory = Path(folder)
             backup = directory / "backup.json"
             backup.write_text("mock", encoding="utf-8")
@@ -101,7 +101,7 @@ class T07RuntimeTests(unittest.TestCase):
                 probe.bind(("127.0.0.1", port))
 
     def test_dead_watchdog_prevents_windows_dns_apply(self):
-        with tempfile.TemporaryDirectory(dir=r"C:\Users\DELL\AppData\Local\Temp", prefix="ogk-dns-dead-guard-") as folder:
+        with tempfile.TemporaryDirectory(prefix="ogk-dns-dead-guard-") as folder:
             lease = WindowsDnsLease(7, Path(folder))
             child = Mock(stdin=BytesIO(), stdout=BytesIO(b"ready\n"))
             child.poll.return_value = 1
@@ -142,13 +142,16 @@ try { Restore-AdapterDns $adapter $families } catch { $refused=$true }
 if (-not $refused -or $script:count -ne 0) { throw 'Unowned DNS was overwritten' }
 Write-Output 'MOCK static/DHCP rollback and ownership PASS'
 '''
-        with tempfile.TemporaryDirectory(dir=r"C:\Users\DELL\AppData\Local\Temp", prefix="ogk-dns-ps-") as folder:
+        # Pure mock, no NetTCPIP module or NIC. Use the installed shell's normal policy.
+        import shutil
+        shell = shutil.which("pwsh.exe") or "powershell.exe"
+        with tempfile.TemporaryDirectory(prefix="ogk-dns-ps-") as folder:
             script = Path(folder) / "mock-rollback.ps1"
             script.write_text(mock + function + assertions, encoding="utf-8-sig")
-            result = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File", str(script)],
+            result = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-File", str(script)],
                                     capture_output=True, text=True, timeout=15, creationflags=subprocess.CREATE_NO_WINDOW)
         if result.returncode and "running scripts" in result.stderr and "disabled" in result.stderr:
-            self.skipTest("Windows PowerShell execution policy blocks .ps1 files; no bypass enabled")
+            self.skipTest(f"{Path(shell).name} execution policy blocks .ps1 files; no bypass enabled")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("ownership PASS", result.stdout)
 
@@ -164,6 +167,36 @@ Write-Output 'MOCK static/DHCP rollback and ownership PASS'
             again.start()
         finally:
             again.close()
+
+    def test_ephemeral_udp_port_unavailable_for_tcp(self):
+        from agent.ogk_agent.dns import transport
+        tcp = transport._TCPServer
+        ports = []
+
+        def bind(address, handler):
+            ports.append(address[1])
+            if len(ports) == 1:
+                error = PermissionError("TCP port unavailable")
+                error.winerror = 10013
+                raise error
+            return tcp(address, handler)
+
+        group = DnsServerGroup(0, lambda query: make_reply(query, dns.rcode.REFUSED), ipv6=False)
+        with patch.object(transport, "_TCPServer", side_effect=bind):
+            try:
+                group.start()
+                self.assertEqual(len(ports), 2)
+                self.assertEqual(group.port, ports[-1])
+            finally:
+                group.close()
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.bind(("127.0.0.1", ports[0]))
+        ports.clear()
+        fixed = DnsServerGroup(group.port, lambda query: make_reply(query, dns.rcode.REFUSED), ipv6=False)
+        with patch.object(transport, "_TCPServer", side_effect=bind):
+            with self.assertRaises(PermissionError):
+                fixed.start()
+        self.assertEqual(ports, [group.port])
 
     def test_partial_bind_failure_closes_previously_bound_sockets(self):
         group = DnsServerGroup(0, lambda query: make_reply(query, dns.rcode.REFUSED))
@@ -228,7 +261,7 @@ Write-Output 'MOCK static/DHCP rollback and ownership PASS'
                 self.ident = 1
         stop = threading.Event()
         listener = Mock()
-        with tempfile.TemporaryDirectory(dir=r"C:\Users\DELL\AppData\Local\Temp", prefix="ogk-runtime-") as folder, \
+        with tempfile.TemporaryDirectory(prefix="ogk-runtime-") as folder, \
              patch.object(console.DeviceClient, "load", return_value=None), \
              patch.object(console, "Listener", return_value=listener), \
              patch.object(console.threading, "Thread", LabThread), \

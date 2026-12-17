@@ -16,6 +16,7 @@ dist/
 .env
 .env.*
 /data/local/service_config.json
+/data/local/service_config.*.json
 /data/local/benchmark_*.json
 !.env.example
 *.key

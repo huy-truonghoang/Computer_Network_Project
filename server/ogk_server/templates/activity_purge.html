@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Xóa dữ liệu hoạt động · OpenGuard Kids</title>
+</head>
+<body>
+  <main>
+    <h1>Xóa dữ liệu hoạt động</h1>
+    <p>Hồ sơ <strong id="profile"></strong></p>
+    <p>Xóa lịch sử hoạt động và dữ liệu báo cáo từ lịch sử đó. Thiết bị ngoại tuyến sẽ dọn dữ liệu khi kết nối lại.</p>
+    <form id="login" action="/auth/login" method="post">
+      <label>Tài khoản phụ huynh <input name="username" autocomplete="username" required></label>
+      <label>Mật khẩu <input type="password" name="password" autocomplete="current-password" required></label>
+      <button>Đăng nhập</button>
+    </form>
+    <button type="button" id="purge" disabled>Xóa dữ liệu hoạt động</button>
+    <button type="button" id="check" hidden>Kiểm tra trạng thái</button>
+    <p id="status" role="status"></p>
+  </main>
+  <script>
+    const endpoint = location.pathname.slice(0, -3);
+    const profile = "#" + endpoint.split("/")[2];
+    document.querySelector("#profile").textContent = profile;
+    const login = document.querySelector("#login");
+    const purge = document.querySelector("#purge");
+    const check = document.querySelector("#check");
+    const status = document.querySelector("#status");
+    const keyStore = endpoint + "/request-key";
+    let csrf;
+    let epoch;
+    let requestKey = sessionStorage.getItem(keyStore);
+    if (requestKey) purge.textContent = "Gửi lại yêu cầu xóa";
+
+    async function request(path, options) {
+      const response = await fetch(path, options);
+      if (!response.ok) throw new Error(response.status);
+      return response.json();
+    }
+
+    function show(result) {
+      status.textContent = result.status === "complete"
+        ? "Đã xóa dữ liệu hoạt động trên máy chủ và các thiết bị đã ghép."
+        : "Đã xóa dữ liệu hoạt động trên máy chủ. Số thiết bị còn chờ: " + result.pending_device_ids.length;
+    }
+
+    login.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submit = login.querySelector("button");
+      submit.disabled = true;
+      try {
+        const result = await request("/auth/login", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(Object.fromEntries(new FormData(login))),
+        });
+        csrf = result.csrf_token;
+        login.reset();
+        login.hidden = true;
+        purge.disabled = false;
+        status.textContent = "";
+      } catch {
+        status.textContent = "Đăng nhập chưa thành công.";
+      } finally {
+        submit.disabled = false;
+      }
+    });
+
+    purge.addEventListener("click", async () => {
+      if (!requestKey && !confirm("Xóa lịch sử hoạt động của hồ sơ " + profile + "?")) return;
+      purge.disabled = true;
+      try {
+        requestKey ||= crypto.randomUUID();
+        sessionStorage.setItem(keyStore, requestKey);
+        const result = await request(endpoint.replace(/\/purges$/, "/data"), {
+          method: "DELETE",
+          headers: {"X-CSRF-Token": csrf, "Idempotency-Key": requestKey},
+        });
+        epoch = result.purge_epoch;
+        sessionStorage.removeItem(keyStore);
+        requestKey = null;
+        purge.textContent = "Xóa dữ liệu hoạt động";
+        check.hidden = false;
+        show(result);
+      } catch {
+        if (requestKey) purge.textContent = "Gửi lại yêu cầu xóa";
+        status.textContent = "Chưa xác nhận được yêu cầu. Kiểm tra quyền truy cập và thử lại.";
+      } finally {
+        purge.disabled = false;
+      }
+    });
+
+    check.addEventListener("click", async () => {
+      try {
+        show(await request(endpoint + "/" + epoch));
+      } catch {
+        status.textContent = "Chưa kiểm tra được trạng thái. Hãy thử lại.";
+      }
+    });
+  </script>
+</body>
+</html>

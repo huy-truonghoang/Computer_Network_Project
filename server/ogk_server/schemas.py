@@ -1,11 +1,18 @@
-from datetime import datetime
-from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-<<<<<<< HEAD
+from datetime import datetime, timezone
+from typing import Generic, Literal, TypeVar
+from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 from contracts.app_rules import parse_app_rules
 from contracts.dns_rules import parse_dns_rules
-=======
->>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
+
+T = TypeVar("T")
+
+
+class PaginatedResponse(BaseModel, Generic[T]):
+    items: list[T]
+    total: int
+    page: int
+    limit: int
+    total_pages: int
 
 
 # 1. Parent
@@ -78,6 +85,40 @@ class EventCreate(BaseModel):
     subject: str = Field(max_length=255)
     duration_sec: int = Field(ge=0)
     policy_id: str | None = None
+    client_event_id: str | None = Field(default=None, min_length=1, max_length=128)
+    @field_validator("ts")
+    @classmethod
+    def normalize_ts_to_utc(cls, value: datetime) -> datetime:
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+
+class EventBatchRequest(BaseModel):
+    events: list[EventCreate] = Field(min_length=1, max_length=500)
+    purge_epoch: int = Field(default=0, strict=True, ge=0, le=2**63 - 1)
+
+
+class EventBatchResponse(BaseModel):
+    received: int
+    inserted: int
+    skipped: int
+    acked_ids: list[str]
+    event_ids: list[int]
+    purge_epoch: int = Field(default=0, strict=True, ge=0, le=2**63 - 1)
+
+
+class EventResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    ts: datetime
+    device_id: int
+    child_id: int
+    type: str
+    subject: str
+    duration_sec: int
+    policy_id: str | None = None
+    client_event_id: str | None = None
 
 
 # 6. Audit
@@ -171,16 +212,21 @@ class HeartbeatRequest(BaseModel):
     status: Literal["online", "locked", "idle"]
     quota_used_sec: int = Field(ge=0)
     policy_version: int = Field(ge=0)
+    purge_child_id: int | None = Field(default=None, strict=True, gt=0, le=2**63 - 1)
+    purge_epoch: int = Field(default=0, strict=True, ge=0, le=2**63 - 1)
 
 class HeartbeatResponse(BaseModel):
     server_time: datetime
     latest_policy_version: int
     needs_policy_update: bool
     pending_commands: list[dict] = []
+    purge_child_id: int | None = None
+    purge_epoch: int = 0
+    purge_acked_epoch: int = 0
 
 # 7. Device Commands (WS + Heartbeat fallback)
 class DeviceCommandCreate(BaseModel):
-    command_type: Literal["lock", "unlock", "add_time"]
+    command_type: Literal["lock", "unlock", "add_time", "purge"]
     minutes: int | None = Field(
         default=None,
         ge=1,
@@ -203,7 +249,7 @@ class DeviceCommandResponse(BaseModel):
     id: int
     device_id: int
     issued_by: int
-    command_type: Literal["lock", "unlock", "add_time"]
+    command_type: Literal["lock", "unlock", "add_time", "purge"]
     payload: str
     status: Literal["pending", "delivered", "acked"]
     created_at: datetime
@@ -249,8 +295,52 @@ class ChildRequestResponse(BaseModel):
     reviewed_by: int | None = None
     review_note: str | None = None
     created_at: datetime
-<<<<<<< HEAD
     reviewed_at: datetime | None = None
-=======
-    reviewed_at: datetime | None = None
->>>>>>> 1fecd98d67076a8dcb947e6e6cd103e48b614ecb
+
+
+# 9. Reports (Ngày / Tuần, Top 10, Block / Request)
+class ReportDailyBreakdownItem(BaseModel):
+    date: str
+    total_duration_sec: int
+    event_count: int
+    blocked_count: int
+
+
+class ReportTopUsageItem(BaseModel):
+    subject: str
+    duration_sec: int
+    count: int
+
+
+class ReportTopBlockedItem(BaseModel):
+    type: Literal["blocked_app", "blocked_domain"]
+    subject: str
+    count: int
+
+
+class ReportBlocksSummary(BaseModel):
+    total: int
+    blocked_app: int
+    blocked_domain: int
+    top_blocked: list[ReportTopBlockedItem]
+
+
+class ReportRequestsSummary(BaseModel):
+    total: int
+    pending: int
+    approved: int
+    rejected: int
+
+
+class ChildReportResponse(BaseModel):
+    child_id: int
+    period: Literal["day", "week"]
+    timezone: str
+    start_date: str
+    end_date: str
+    total_duration_sec: int
+    daily_breakdown: list[ReportDailyBreakdownItem]
+    top_apps: list[ReportTopUsageItem]
+    top_domains: list[ReportTopUsageItem]
+    blocks: ReportBlocksSummary
+    requests: ReportRequestsSummary

@@ -294,7 +294,29 @@
       </section>
 
       {% elif tab == 'reports' %}
-      <section class="card"><h3 class="sec-title">Báo cáo minh bạch hai chiều (F3, NT5)</h3><div class="empty-box">Chưa có dữ liệu sử dụng ứng dụng và tên miền cấp hai được đồng bộ về.</div></section>
+      <section class="card">
+        <h3 class="sec-title">Báo cáo hoạt động</h3>
+        <form method="get" action="/">
+          <input type="hidden" name="tab" value="reports">
+          <input type="hidden" name="view" value="parent">
+          <label>Hồ sơ trẻ <input name="child_id" type="number" min="1" required value="{{ report_child_id or '' }}"></label>
+          <label>Kỳ báo cáo <select name="period">
+            <option value="day">Ngày</option>
+            <option value="week" {% if report_period == 'week' %}selected{% endif %}>Tuần</option>
+          </select></label>
+          <button type="submit">Xem báo cáo</button>
+        </form>
+        {% if report %}
+          <p>{{ report.start_date }} – {{ report.end_date }}</p>
+          <p>Thời lượng {{ report.total_duration_sec }} giây · {{ report.blocks.total }} lượt chặn · {{ report.requests.total }} yêu cầu</p>
+          <h4>Ứng dụng</h4>
+          {% for item in report.top_apps %}<p>{{ item.subject }} · {{ item.duration_sec }} giây</p>{% endfor %}
+          <h4>Tên miền</h4>
+          {% for item in report.top_domains %}<p>{{ item.subject }} · {{ item.count }} sự kiện</p>{% endfor %}
+        {% elif report_child_id %}
+          <div class="empty-box">Chưa tải được báo cáo. Kiểm tra phiên phụ huynh, mã hồ sơ và Server API.</div>
+        {% endif %}
+      </section>
 
       {% elif tab == 'requests' %}
       <section class="card">

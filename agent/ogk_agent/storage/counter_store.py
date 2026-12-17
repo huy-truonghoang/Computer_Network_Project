@@ -1,9 +1,11 @@
 import json
 import sqlite3
+from collections.abc import Callable
 from contextlib import closing
 from datetime import date
 from pathlib import Path
 from typing import TypedDict
+from agent.ogk_agent.policy.expiry import PolicyConfirmation, PolicyExpiry
 
 
 class EmergencyState(TypedDict):
@@ -75,9 +77,17 @@ class CounterStore:
                 )
             """)
             ensure_emergency_schema(connection)
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS policy_confirmation (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    confirmed_at REAL NOT NULL,
+                    observed_until REAL NOT NULL,
+                    clock_rollback INTEGER NOT NULL
+                )
+            """)
             connection.commit()
 
-    def save_policy(self, policy: dict) -> None:
+    def save_policy(self, policy: dict, *, confirmation: PolicyConfirmation | None = None) -> None:
         # Chỉ lưu Policy đã được Agent kiểm tra; không chứa token API.
         payload = json.dumps(policy, ensure_ascii=False, allow_nan=False)
         with closing(sqlite3.connect(self.db_path, timeout=SQLITE_TIMEOUT_SEC)) as connection:
@@ -85,7 +95,28 @@ class CounterStore:
                 INSERT INTO policy_state (id, policy_json) VALUES (1, ?)
                 ON CONFLICT(id) DO UPDATE SET policy_json = excluded.policy_json
             """, (payload,))
+            if confirmation is None:
+                connection.execute("DELETE FROM policy_confirmation WHERE id = 1")
+            else:
+                connection.execute("""
+                    INSERT INTO policy_confirmation VALUES (1, ?, ?, ?)
+                    ON CONFLICT(id) DO UPDATE SET confirmed_at = excluded.confirmed_at,
+                        observed_until = excluded.observed_until, clock_rollback = excluded.clock_rollback
+                """, (confirmation.confirmed_at, confirmation.observed_until, confirmation.clock_rollback))
             connection.commit()
+
+    def load_policy_confirmation(self) -> PolicyConfirmation | None:
+        with closing(sqlite3.connect(self.db_path, timeout=SQLITE_TIMEOUT_SEC)) as connection:
+            row = connection.execute("SELECT confirmed_at, observed_until, clock_rollback FROM policy_confirmation WHERE id = 1").fetchone()
+        return PolicyExpiry.restore(row[0], row[1], bool(row[2])) if row is not None else None
+
+    def checkpoint_policy_confirmation(self, confirmation: PolicyConfirmation) -> None:
+        with closing(sqlite3.connect(self.db_path, timeout=SQLITE_TIMEOUT_SEC)) as connection, connection:
+            connection.execute("""
+                UPDATE policy_confirmation
+                SET observed_until = MAX(observed_until, ?), clock_rollback = MAX(clock_rollback, ?)
+                WHERE id = 1 AND confirmed_at = ?
+            """, (confirmation.observed_until, confirmation.clock_rollback, confirmation.confirmed_at))
 
     def load_policy(self) -> dict | None:
         with closing(sqlite3.connect(self.db_path, timeout=SQLITE_TIMEOUT_SEC)) as connection:
@@ -101,6 +132,7 @@ class CounterStore:
     # Ghi ngày và số giây đã dùng xuống db sau mỗi counter cập nhật
     def save(self, day: date, used_seconds: float,grace_state: dict[str, float | None] | None = None,
              base_quota_seconds: float | None = None,
+             *, write_events: Callable[[sqlite3.Connection], None] | None = None,
     ) -> None:
         # Nhận dictionary ân hạn; lời gọi cũ chưa truyền thì dùng dữ liệu rỗng.
         grace_data = grace_state or {}
@@ -127,6 +159,9 @@ class CounterStore:
             ))
 
 
+            # Counter state and its warning/lock observations commit or roll back together.
+            if write_events is not None:
+                write_events(connection)
             # Xác nhận ghi thay đổi xuống database.
             connection.commit()
     #tải dữ liệu vào counter mới

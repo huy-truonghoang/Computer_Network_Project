@@ -12,7 +12,8 @@ from agent.ogk_agent.network.command_processor import (
 )
 from agent.ogk_agent.network.device_client import DeviceClient
 from agent.ogk_agent.storage.counter_store import CounterStore, EmergencyState
-from contracts.command_protocol import CommandResult
+from agent.ogk_agent.storage.event_queue import EventQueue
+from contracts.command_protocol import CommandResult, PURGE_COMMAND, valid_id
 
 MIN_ADD_TIME_MINUTES = 1
 MAX_ADD_TIME_MINUTES = 240
@@ -93,6 +94,8 @@ class EmergencyCommandController:
         snapshot_ram_usage: Callable[[], tuple[date, float, float | None]] | None = None,
         enforce_os_lock: Callable[[], bool] | None = None,
         today_fn: Callable[[], date] | None = None,
+        event_queue: EventQueue | None = None,
+        snapshot_policy_id: Callable[[], str | None] | None = None,
     ) -> None:
         self._store = store
         self._on_state_synced = on_state_synced
@@ -101,6 +104,12 @@ class EmergencyCommandController:
         self._today_fn = today_fn or (lambda: datetime.now().date())
         self._exec_lock = threading.Lock()
         self._pending_snapshot: tuple[date, float, float | None] | None = None
+        if event_queue is not None and (event_queue.path.resolve() != store.db_path.resolve()
+                                        or event_queue.device_id != device_id):
+            raise ValueError("Command events must share the device's state transaction")
+        self._events = event_queue
+        self._snapshot_policy_id = snapshot_policy_id
+        self._pending_policy_id: str | None = None
         self._processor = CommandProcessor(
             store.db_path,
             device_id,
@@ -108,9 +117,24 @@ class EmergencyCommandController:
             self._apply_in_tx,
         )
 
+    def _record_override(self, db: sqlite3.Connection, command_type: str, seconds: int = 0) -> None:
+        if self._events is not None:
+            event = self._events.prepare("override_granted", command_type,
+                                         policy_id=self._pending_policy_id, duration_sec=seconds,
+                                         purge_epoch=self._events.current_epoch(db))
+            self._events.enqueue(event, connection=db)
+
     def _apply_in_tx(self, db: sqlite3.Connection, fields: dict) -> dict:
         command_type = fields["command_type"]
         payload = fields["payload"]
+        if command_type == PURGE_COMMAND:
+            queue = self._events
+            epoch = payload.get("purge_epoch")
+            if (queue is None or set(payload) != {"child_id", "purge_epoch"}
+                    or not valid_id(payload["child_id"]) or payload["child_id"] != queue.child_id
+                    or not valid_id(epoch)):
+                raise CommandRejected()
+            return {"purge_epoch": queue.apply_server_purge(db, epoch)}
         current = _read_emergency_state_tx(db)
         # Persist the latest usage with the effect and command result. A restart
         # between this commit and the next counter tick must not refund usage.
@@ -135,6 +159,7 @@ class EmergencyCommandController:
                 bonus_seconds=float(current["bonus_seconds"]),
                 pending_os_lock=True,
             )
+            self._record_override(db, "lock")
             return {"emergency_locked": True, "pending_os_lock": True}
 
         if command_type == "unlock":
@@ -145,6 +170,7 @@ class EmergencyCommandController:
                 bonus_seconds=float(current["bonus_seconds"]),
                 pending_os_lock=False,
             )
+            self._record_override(db, "unlock")
             return {"emergency_locked": False, "pending_os_lock": False}
 
         if command_type == "add_time":
@@ -190,6 +216,7 @@ class EmergencyCommandController:
                 bonus_seconds=new_bonus,
                 pending_os_lock=bool(current["pending_os_lock"]),
             )
+            self._record_override(db, "add_time", minutes * 60)
             return {
                 "minutes": minutes,
                 "added_seconds": added_seconds,
@@ -202,13 +229,18 @@ class EmergencyCommandController:
     def process(self, message: dict, *, now: datetime | None = None) -> CommandResult | None:
         """Verify, commit atomically, sync RAM state, and enforce OS lock before ACKing."""
         with self._exec_lock:
+            if message.get("command_type") == PURGE_COMMAND:
+                return self._processor.process(message, now=now)
             self._pending_snapshot = (
                 self._snapshot_ram_usage() if self._snapshot_ram_usage is not None else None
             )
+            # Snapshot before acquiring SQLite's write lock to preserve lock ordering.
+            self._pending_policy_id = self._snapshot_policy_id() if self._snapshot_policy_id is not None else None
             try:
                 result = self._processor.process(message, now=now)
             finally:
                 self._pending_snapshot = None
+                self._pending_policy_id = None
 
             if result is None or result.reason is not None:
                 return result
