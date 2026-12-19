@@ -180,6 +180,22 @@ class EmergencyCommandController:
 
             today = self._today_fn()
             today_iso = today.isoformat()
+            # Optional Agent extension. The DB belongs to one enrollment.
+            if "reward_id" in payload:
+                reward = payload["reward_id"]
+                if (not isinstance(reward, str) or not 1 <= len(reward) <= 128
+                        or not reward.isprintable() or reward != reward.strip()):
+                    raise CommandRejected(retryable=False)
+                receipt = db.execute("SELECT minutes FROM applied_rewards WHERE reward_id=?",
+                                     (reward,)).fetchone()
+                if receipt is not None:
+                    if receipt[0] != minutes:
+                        raise CommandRejected(retryable=False)
+                    return {"already_granted": True, "added_seconds": 0}
+                # CommandProcessor holds BEGIN IMMEDIATE and rolls back this
+                # savepoint on any later failure, including the override event.
+                db.execute("INSERT INTO applied_rewards(reward_id, minutes, granted_day) VALUES (?, ?, ?)",
+                           (reward, minutes, today_iso))
             existing_bonus = (
                 float(current["bonus_seconds"]) if current["bonus_day"] == today_iso else 0.0
             )

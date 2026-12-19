@@ -112,6 +112,33 @@ class ChildDevice(Base):
     device_id: Mapped[int] = mapped_column(
         ForeignKey("devices.id"), nullable=False
     )
+
+
+class BudgetSnapshot(Base):
+    """Only the latest per-device aggregate, no process identities."""
+    __tablename__ = "budget_snapshots"
+
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), primary_key=True)
+    child_id: Mapped[int] = mapped_column(ForeignKey("children.id", ondelete="CASCADE"))
+    version: Mapped[int]
+    usage: Mapped[str] = mapped_column(Text)
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class RewardTask(Base):
+    __tablename__ = "reward_tasks"
+    __table_args__ = (CheckConstraint("reward_min BETWEEN 1 AND 240"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
+    child_id: Mapped[int] = mapped_column(ForeignKey("children.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(100))
+    reward_min: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    command_id: Mapped[int | None] = mapped_column(ForeignKey("device_commands.id"), unique=True)
+
+
 class Policy(Base):
     __tablename__ = "policies"
 

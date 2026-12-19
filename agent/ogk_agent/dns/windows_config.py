@@ -119,7 +119,7 @@ class WindowsDnsLease:
             child = self._watchdog
             ready = threading.Event()
             def read_ready() -> None:
-                if child.stdout is not None and child.stdout.readline() == b"ready\n":
+                if child.stdout is not None and child.stdout.readline() in (b"ready\n", b"ready\r\n"):
                     ready.set()
             self._ready_thread = threading.Thread(target=read_ready, name="dns-watchdog-ready", daemon=True)
             self._ready_thread.start()

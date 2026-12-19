@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+import sqlite3
 from contextlib import ExitStack
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -112,6 +114,47 @@ class EmergencyCommandsConsoleTests(unittest.TestCase):
              patch.object(console, "get_idle_seconds", return_value=0.0), \
              patch.object(console, "is_session_locked", return_value=False):
             console.run_counter()
+
+    def test_reward_atomic_retry_restart_conflict_and_ordinary_time(self):
+        ctrl = self._controller()
+
+        def command(cid, minutes=15, reward="task-8"):
+            return _signed_command(self.key, cid, "add_time", payload={"minutes": minutes, "reward_id": reward})
+
+        for cid, invalid in enumerate(("", None, 1, True, " bad", "x" * 129), 20):
+            self.assertEqual(ctrl.process(command(cid, reward=invalid)).reason, "rejected")
+        first = command(1)
+        def receipts():
+            with closing(sqlite3.connect(console.counter_store.db_path)) as db:
+                return db.execute("SELECT reward_id, minutes FROM applied_rewards").fetchall()
+
+        self.assertEqual(ctrl.process({**first, "signature": "0" * 64}).reason, "invalid_signature")
+        with patch.object(ctrl, "_record_override", side_effect=RuntimeError("rollback")):
+            self.assertEqual(ctrl.process(first).reason, "temporary_failure")
+        self.assertEqual(console.counter_store.load_emergency_state(date.today())["bonus_seconds"], 0)
+        self.assertEqual(receipts(), [])
+        self.assertIsNone(ctrl.process(first).reason)
+        self.assertEqual(console.counter_store.load_emergency_state(date.today())["bonus_seconds"], 900)
+        self.assertIsNone(ctrl.process(first).reason)
+        console.initialize_state(self.folder)
+        restarted = self._controller()
+        self.assertIsNone(restarted.process(command(2)).reason)
+        self.assertEqual(restarted.process(command(3, 20)).reason, "rejected")
+        self.assertEqual(console.counter.bonus_seconds, 900)
+        ordinary = _signed_command(self.key, 4, "add_time", payload={"minutes": 1})
+        self.assertIsNone(restarted.process(ordinary).reason)
+        self.assertEqual(console.counter.bonus_seconds, 960)
+        self.assertEqual(receipts(), [("task-8", 15)])
+        self.assertEqual(console.counter_store.load_emergency_state(date.today())["bonus_seconds"], 960)
+
+    def test_reward_concurrent_different_ids(self):
+        controllers = [self._controller(), self._controller()]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            jobs = [pool.submit(ctrl.process, _signed_command(
+                self.key, i, "add_time", payload={"minutes": 5, "reward_id": "r"}))
+                for i, ctrl in enumerate(controllers, 1)]
+            self.assertEqual([job.result().reason for job in jobs], [None, None])
+        self.assertEqual(console.counter_store.load_emergency_state(date.today())["bonus_seconds"], 300)
 
     def test_hmac_rejection_and_invalid_add_time_payload_do_not_mutate_state(self):
         ctrl = self._controller()

@@ -561,6 +561,85 @@ class T04T05IntegrationTests(unittest.TestCase):
             self.assertEqual(db.query(self.server.ChildRequest).count(), 11)
             self.assertEqual(db.query(self.server.Event).filter_by(type="unlock_request").count(), 10)
 
+    def test_family_budget_and_reward_roundtrip(self):
+        with patch.dict(os.environ, {"COMMAND_HMAC_MASTER_KEY": secrets.token_hex(32)}):
+            device = self.pair()
+            child = f"/children/{device.child_id}"
+            path = f"{child}/devices/{device.device_id}/rewards"
+            self.assertIn("Giao nhiệm vụ", self.api.get("/family").text)
+            self.assertEqual(self.api.get("/family/devices").json()["items"][0]["device_id"], device.device_id)
+            original = self.api_json(200, self.api.get(child + "/policy"))
+            self.assertNotIn("app_budgets", original["content"])
+            groups = [
+                {"group_id": "study", "limit_minutes": None, "apps": [{"process_name": "learn.exe"}]},
+                {"group_id": "game", "limit_minutes": 1, "apps": [{"process_name": "play.exe"}]},
+            ]
+            content = dict(original["content"], app_budgets=groups, schedule=[[1]*48 for _ in range(7)])
+            def update(data, version):
+                return self.api.put(child + "/policy", headers=self.csrf,
+                                    json={"content": data, "expected_version": version})
+            self.assertEqual(update(dict(content, app_budgets=groups*2), 1).status_code, 422)
+            self.api_json(200, update(content, 1))
+            self.assertEqual(update(content, 1).status_code, 409)
+            legacy = self.api_json(200, update({k:v for k,v in content.items() if k != "app_budgets"}, 2))
+            self.assertEqual(legacy["content"]["app_budgets"], groups)
+            ctrl = console.build_emergency_controller(device)
+            console.sync_policy_once(device, ctrl)
+            self.tick_counter()
+            budgets = console.build_status_data()["app_budgets"]
+            self.assertIsNone(budgets["study"]["limit_seconds"])
+            self.assertEqual(budgets["game"]["remaining_seconds"], 60)
+            console.sync_policy_once(device, ctrl)
+            snapshot = self.api_json(200, self.api.get(path))["snapshot"]
+            self.assertEqual(snapshot["version"], 3)
+            self.assertEqual(set(snapshot["usage"]), {"day", "study", "game"})
+            from agent.ogk_agent.app_control.controller import AppController
+            with patch.object(sys, "path", [str(ROOT / "tests/agent"), *sys.path]):
+                from test_app_control import sleeping_lab
+            groups[1]["limit_minutes"] = 0
+            self.api_json(200, update(content, 3))
+            controller = AppController()
+            with (sleeping_lab("play.exe") as (_, game, child_proc),
+                  sleeping_lab("learn.exe") as (_, study, book),
+                  patch.object(console, "app_controller", controller)):
+                console.sync_policy_once(device, ctrl)
+                self.tick_counter()
+                controller.scan_once([game, study])
+                self.assertEqual(child_proc.wait(timeout=3), 1)
+                block = console.build_status_data()["last_block"]
+                self.assertEqual((block["subject"], block["blocked_reason"]), ("play.exe", "app_budget_exhausted"))
+                self.assertIsNone(book.poll())
+                self.assertFalse(console.counter.exhausted)
+
+            body = {"title": "Đọc sách", "reward_min": 15}
+            self.assertEqual(self.api.post(path, json=body).status_code, 403)
+            self.assertEqual(self.api.post(child + "/devices/999/rewards", headers=self.csrf,
+                                           json=body).status_code, 404)
+            task = self.api_json(201, self.api.post(path, headers=self.csrf, json=body))["id"]
+            approve = path + "/" + task + "/approve"
+            self.assertEqual(self.api.post(approve, headers=self.csrf).status_code, 409)
+            def tray_status():
+                return console.forward_tray_data(device, {"type":"get_rewards"})["data"]["reward_tasks"][0]
+            self.assertEqual(tray_status()["id"], task)
+            for _ in range(2):
+                self.assertTrue(console.forward_tray_data(device, {"type":"complete_reward","task_id":task})["ok"])
+            self.assertEqual(tray_status()["status"], "submitted")
+            with patch.object(self.server, "queue_command", side_effect=RuntimeError("abort")):
+                with self.assertRaises(RuntimeError):
+                    self.api.post(approve, headers=self.csrf)
+            self.assertEqual(tray_status()["status"], "submitted")
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                ids = list(pool.map(lambda _: self.api_json(200, self.api.post(
+                    approve, headers=self.csrf))["command_id"], range(2)))
+            self.assertEqual(ids[0], ids[1])
+            self.assertEqual(tray_status()["status"], "approved")
+            console.sync_policy_once(device, ctrl)
+            self.assertEqual(self.api_json(200, self.api.get(path))["reward_tasks"][0]["status"], "acked")
+            console.initialize_state(self.lab, device)
+            self.assertEqual(console.counter.bonus_seconds, 900)
+            with closing(sqlite3.connect(console.counter_store.db_path)) as db:
+                self.assertEqual(db.execute("SELECT reward_id, minutes FROM applied_rewards").fetchall(), [(task, 15)])
+
     def test_app_policy_api_signature_cache_and_worker_ipc(self):
         from agent.ogk_agent.app_control.controller import AppController
         device = self.pair()

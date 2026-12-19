@@ -54,7 +54,7 @@ class T07RuntimeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="ogk-dns-lease-") as folder:
             directory = Path(folder)
             lease = WindowsDnsLease(7, directory)
-            child = Mock(stdin=BytesIO(), stdout=BytesIO(b"ready\n"))
+            child = Mock(stdin=BytesIO(), stdout=BytesIO(b"ready\r\n"))
             child.poll.return_value = None
             def configure(action, adapter, backup):
                 self.assertEqual(adapter, 7)

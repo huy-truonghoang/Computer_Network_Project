@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from typing import Generic, Literal, TypeVar
 from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 from contracts.app_rules import parse_app_rules
+from contracts.app_budget import parse_budgets
 from contracts.dns_rules import parse_dns_rules
 
 T = TypeVar("T")
@@ -181,13 +182,27 @@ class PolicyContent(BaseModel):
     grace_period_sec: int = Field(default=60, ge=0, le=300)
     app_rules: list[AppRuleModel] = Field(default_factory=list, max_length=256)
     dns_rules: DnsRulesModel = Field(default_factory=DnsRulesModel)
+    app_budgets: list[dict] = Field(default_factory=list, max_length=2)
+
+    @field_validator("app_budgets")
+    @classmethod
+    def validate_budgets(cls, groups):
+        parse_budgets(groups)
+        return groups
 
     @model_validator(mode="after")
     def validate_app_rules(self):
         parse_app_rules([rule.model_dump() for rule in self.app_rules])
         return self
 
+class RewardCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=100)
+    reward_min: int = Field(strict=True, ge=1, le=240)
+
+
 class PolicyUpdateRequest(BaseModel):
+    expected_version: int | None = Field(default=None, gt=0)
     content: PolicyContent
 
 class PolicyDetailResponse(BaseModel):
@@ -208,7 +223,15 @@ class AuditLogItem(BaseModel):
     after_value: str | None
     created_at: datetime
 
+class BudgetUsage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    day: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    study: int | None = Field(default=None, ge=0, strict=True)
+    game: int | None = Field(default=None, ge=0, strict=True)
+
+
 class HeartbeatRequest(BaseModel):
+    budget_usage: BudgetUsage | None = None
     status: Literal["online", "locked", "idle"]
     quota_used_sec: int = Field(ge=0)
     policy_version: int = Field(ge=0)

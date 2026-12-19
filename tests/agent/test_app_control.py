@@ -56,6 +56,37 @@ def sleeping_lab(name="ogk-lab.exe"):
 
 
 class AppControlTests(unittest.TestCase):
+    def test_budget_foreground_native_identity_session_and_group_enforcement(self):
+        import win32ts
+        from contracts.app_budget import parse_budgets
+
+        with sleeping_lab("t16-game.exe") as (exe, proc, child):
+            digest = hashlib.sha256(exe.read_bytes()).hexdigest()
+            _, rules = parse_budgets([
+                {"group_id": "game", "limit_minutes": 1, "apps": [{"sha256": digest}]},
+                {"group_id": "study", "limit_minutes": None, "apps": [{"process_name": exe.name}]},
+            ])
+            session = win32ts.ProcessIdToSessionId(proc.pid)
+            sample = {"pid": proc.pid, "created_at": proc.create_time()}
+            controller = AppController(target_session=session)
+            self.assertEqual(controller.foreground_group(sample, rules), "game")
+            for invalid in (None, {}, dict(sample, created_at=0), dict(sample, pid=True)):
+                self.assertIsNone(controller.foreground_group(invalid, rules))
+            service = AppController()
+            service.bind_budget_session(session + 1)
+            self.assertIsNone(service.foreground_group(sample, rules))
+            service.bind_budget_session(session)
+            self.assertEqual(service.foreground_group(sample, rules), "game")
+            self.assertIsNone(AppController(target_session=session + 1).foreground_group(sample, rules))
+            self.assertIsNone(AppController(target_user="other").foreground_group(sample, rules))
+            controller.set_budget(rules, frozenset({"study"}))
+            controller.scan_once([proc])
+            self.assertIsNone(child.poll())
+            controller.set_budget(rules, frozenset({"game"}))
+            controller.scan_once([proc])
+            self.assertEqual(child.wait(timeout=3), 1)
+            self.assertEqual(controller.status()["last_event"]["blocked_reason"], "app_budget_exhausted")
+
     def test_contract_and_hash_priority_over_descriptive_name(self):
         rules = parse_app_rules([raw_rule(digest="a" * 64, name="old.exe")])
         self.assertEqual(find_app_rule("renamed.exe", "a" * 64, rules), rules[0])
