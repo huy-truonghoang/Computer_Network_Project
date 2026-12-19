@@ -1,264 +1,185 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="vi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if tab == "family" %}Ngân sách và thưởng giờ · OpenGuard Kids{% else %}Người Bạn Đồng Hành — OpenGuard Kids (Tuần 2 &amp; 3){% endif %}</title>
-  {% if tab != "family" %}<link rel="stylesheet" href="/static/dashboard.css">{% endif %}
+  <title>Người Bạn Đồng Hành — OpenGuard Kids</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Pacifico&display=swap&subset=vietnamese" rel="stylesheet">
   <style>
     :root {
-      --teal-dark: #2f7d73;
-      --teal-mid: #3a9287;
-      --teal-light: #e6f4f1;
-      --teal-soft: #f2f9f8;
-      --bg-page: #f5f7f8;
-      --card-bg: #ffffff;
-      --border: #dce5e4;
-      --text-main: #1f2d2c;
-      --text-muted: #647775;
-      --amber-bg: #fef7e6;
-      --amber-text: #b7791f;
-      --danger: #d9534f;
+      --paper: #f4e8d0;
+      --paper-2: #fbf4e4;
+      --card: rgba(255, 252, 243, .88);
+      --line: #e3d2aa;
+      --ink: #4a3b2a;
+      --muted: #8a7757;
+      --moss: #3f6b45;
+      --moss-dark: #2f5436;
+      --moss-soft: #e4ecd6;
+      --orange: #d9582b;
+      --orange-dark: #bf4720;
+      --gold: #c49a1a;
+      --gold-soft: #f7ecc8;
+      --danger: #a8372a;
+      --ok-bg: #e1ecd3; --ok-text: #35633c;
+      --warn-bg: #f8e9c2; --warn-text: #8a6410;
+      --script: "Pacifico", "Brush Script MT", cursive;
+      --sans: "Be Vietnam Pro", "Segoe UI", -apple-system, Roboto, Arial, sans-serif;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg-page); color: var(--text-main); }
-    .topbar { background: linear-gradient(90deg, var(--teal-dark), var(--teal-mid)); color: #fff; padding: 14px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; font-family: var(--sans); color: var(--ink); min-height: 100vh;
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 420' preserveAspectRatio='xMidYMax slice'%3E%3Cpath d='M0 420V250L170 130 260 210 400 90 560 230 700 160 860 250 1000 140 1200 260V420Z' fill='%23778f8c' fill-opacity='.13'/%3E%3Cpath d='M0 420V320Q200 250 380 310T760 290T1200 280V420Z' fill='%234f8a82' fill-opacity='.16'/%3E%3Cpath d='M0 420V370Q250 330 520 365T1200 350V420Z' fill='%234f8a82' fill-opacity='.14'/%3E%3C/svg%3E") bottom / 100% auto no-repeat fixed,
+        radial-gradient(ellipse at 12% 8%, #fff9e8, transparent 55%),
+        radial-gradient(ellipse at 90% 40%, rgba(120,170,160,.18), transparent 50%),
+        var(--paper);
+    }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+    /* Header */
+    .topbar { max-width: 1180px; margin: 0 auto; padding: 18px 16px 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
     .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-icon { width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; font-size: 20px; }
-    .brand-title { font-size: 17px; font-weight: 700; margin: 0; }
-    .brand-sub { font-size: 12px; opacity: 0.9; margin: 2px 0 0; }
-    .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .pill-live { background: rgba(255,255,255,0.18); padding: 6px 12px; border-radius: 999px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
-    .dot-live { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; display: inline-block; }
-    .dot-live.online { background: #6ee7b7; }
-    .mode-btn { text-decoration: none; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,0.15); color: #fff; }
-    .mode-btn.active { background: #fff; color: var(--teal-dark); }
-    .subbanner { background: #eaf3f2; border-bottom: 1px solid var(--border); padding: 8px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-muted); }
-    .badge-privacy { background: #dff0ec; color: var(--teal-dark); padding: 4px 10px; border-radius: 999px; font-weight: 600; }
-    .layout { max-width: 1180px; margin: 0 auto; padding: 18px 16px; display: grid; grid-template-columns: 230px 1fr; gap: 18px; }
-    @media (max-width: 780px) { .layout { grid-template-columns: 1fr; } }
-    .sidebar { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 14px; align-self: start; }
-    .profile-box { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; margin-bottom: 10px; border-bottom: 1px solid var(--border); }
-    .avatar-ph { width: 38px; height: 38px; border-radius: 50%; background: #e2e8f0; color: #334155; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 13px; }
-    .nav-item { display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: var(--text-main); padding: 9px 12px; border-radius: 9px; font-size: 13.5px; margin-bottom: 4px; }
-    .nav-item:hover { background: var(--teal-soft); }
-    .nav-item.active { background: var(--teal-light); color: var(--teal-dark); font-weight: 600; }
-    .badge-count { background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
-    .page-head h2 { margin: 0; font-size: 21px; }
-    .page-head p { margin: 4px 0 16px; font-size: 13px; color: var(--text-muted); }
+    .brand-title { margin: 0; font-family: var(--script); font-size: 27px; font-weight: 400; color: var(--orange); line-height: 1.2; }
+    .brand-title em { font-style: normal; color: var(--moss); }
+    .brand-sub { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+    .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .box-btn {
+      text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 18px; border-radius: 6px; font-size: 14.5px; font-weight: 600; color: var(--ink);
+      background: rgba(255, 250, 235, .7); border: 1px solid var(--gold);
+    }
+    .box-btn:hover { background: var(--gold-soft); }
+    .box-btn.active { background: #fff; border-color: #fff; border-radius: 999px; color: var(--orange); box-shadow: 0 2px 10px rgba(120, 90, 30, .18); }
+    .pill-live { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--warn-bg); color: var(--warn-text); }
+    .pill-live.is-online { background: var(--ok-bg); color: var(--ok-text); }
+    .dot-live { width: 9px; height: 9px; border-radius: 50%; background: #d97706; }
+    .dot-live.online { background: #3f9a4a; }
+    .subbanner { max-width: 1180px; margin: 6px auto 0; padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--muted); border-top: 1px dashed var(--line); }
+    .badge-privacy { background: var(--moss-soft); color: var(--moss-dark); padding: 5px 12px; border-radius: 999px; font-weight: 600; }
+
+    /* Layout */
+    .layout { max-width: 1180px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: 240px 1fr; gap: 20px; }
+    .layout.child { grid-template-columns: 1fr; max-width: 780px; }
+    @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+
+    .sidebar { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; align-self: start; box-shadow: 0 6px 24px rgba(120, 90, 30, .08); }
+    .profile-box { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; margin-bottom: 10px; border-bottom: 1px dashed var(--line); }
+    .avatar-ph { width: 40px; height: 40px; border-radius: 50%; background: var(--moss); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+    .nav-item { display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: var(--ink); padding: 10px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+    .nav-item:hover { background: var(--gold-soft); }
+    .nav-item.active { background: var(--moss); color: #fff; font-weight: 600; }
+    .badge-count { background: var(--orange); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    @media (max-width: 800px) {
+      .sidebar { display: flex; gap: 6px; overflow-x: auto; padding: 10px; border-radius: 999px; }
+      .profile-box { display: none; }
+      .nav-item { white-space: nowrap; margin: 0; gap: 8px; }
+    }
+
+    /* Hero */
+    .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; min-height: min(66vh, 560px); padding: 24px 4px 36px; }
+    @media (max-width: 980px) { .hero { grid-template-columns: 1fr; min-height: 0; text-align: center; } .cta-row { justify-content: center; } }
+    .hero-kicker { margin: 0; font-size: clamp(18px, 2.2vw, 24px); color: var(--moss-dark); font-weight: 500; }
+    .hero-title { margin: 10px 0 34px; font-family: var(--script); font-weight: 400; font-size: clamp(44px, 6.4vw, 78px); line-height: 1.2; color: var(--moss); text-wrap: balance; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+    .cta { text-decoration: none; padding: 13px 26px; border-radius: 4px; font-size: 16.5px; font-weight: 600; color: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.14); }
+    .cta.orange { background: var(--orange); } .cta.orange:hover { background: var(--orange-dark); }
+    .cta.gold { background: var(--gold); } .cta.gold:hover { background: #a9820f; }
+
+    .device { position: relative; max-width: 470px; margin: 0 auto 30px; width: 100%; }
+    .laptop-screen { background: #2b2b2b; border-radius: 14px 14px 0 0; padding: 9px; }
+    .laptop-inner { display: grid; grid-template-columns: 58px 1fr; height: 215px; background: #fbf6ea; border-radius: 5px; overflow: hidden; }
+    .mk-side { background: var(--moss); padding: 10px 8px; display: flex; flex-direction: column; gap: 8px; }
+    .mk-side i { display: block; height: 6px; border-radius: 3px; background: rgba(255,255,255,.55); }
+    .mk-main { padding: 10px; }
+    .mk-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .mk-kpis i { display: block; height: 38px; border-radius: 6px; background: #fff; border: 1px solid var(--line); }
+    .mk-bars { display: flex; align-items: flex-end; gap: 8px; height: 100px; padding: 8px; background: #fff; border: 1px dashed var(--line); border-radius: 6px; }
+    .mk-bars i { flex: 1; border-radius: 3px 3px 0 0; background: var(--moss); }
+    .mk-bars i:nth-child(n+6) { background: var(--gold); }
+    .laptop-base { height: 12px; margin: 0 -22px; border-radius: 0 0 16px 16px; background: linear-gradient(#d8d8d8, #9d9d9d); }
+    .phone { position: absolute; right: -10px; bottom: -22px; width: 92px; height: 178px; background: #222; border-radius: 16px; padding: 6px; box-shadow: 0 10px 24px rgba(0,0,0,.25); transform: rotate(5deg); }
+    .phone-in { height: 100%; border-radius: 11px; background: var(--paper-2); padding: 12px 8px; text-align: center; }
+    .phone-in b { display: block; font-size: 24px; color: var(--moss); margin: 14px 0 2px; }
+    .phone-in span { font-size: 9px; color: var(--muted); line-height: 1.3; display: block; }
+    .device-cap { text-align: center; margin: 30px 0 0; font-family: var(--script); font-size: 19px; color: var(--moss); }
+
+    /* Content */
+    .page-head h2 { margin: 0; font-family: var(--script); font-weight: 400; font-size: 29px; color: var(--moss); line-height: 1.35; }
+    .page-head p { margin: 4px 0 18px; font-size: 14px; color: var(--muted); line-height: 1.55; }
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 16px; }
-    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
-    .kpi-label { font-size: 12.5px; color: var(--text-muted); margin-bottom: 8px; }
-    .kpi-value { font-size: 26px; font-weight: 700; color: var(--teal-dark); }
-    .kpi-value span { font-size: 15px; font-weight: 400; color: var(--text-muted); }
-    .progress { height: 7px; background: #e6eded; border-radius: 999px; overflow: hidden; margin-top: 10px; }
-    .progress-bar { height: 100%; background: var(--teal-mid); }
-    .progress-bar.amber { background: #d69e2e; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: 0 6px 24px rgba(120, 90, 30, .08); }
+    .kpi-label { font-size: 13.5px; color: var(--muted); margin-bottom: 8px; font-weight: 500; }
+    .kpi-value { font-size: 28px; font-weight: 700; color: var(--moss-dark); }
+    .kpi-value span { font-size: 15px; font-weight: 400; color: var(--muted); }
+    .progress { height: 9px; background: #eadfc3; border-radius: 999px; overflow: hidden; margin-top: 12px; }
+    .progress-bar { height: 100%; background: var(--moss); border-radius: 999px; }
+    .progress-bar.amber { background: var(--gold); }
+    .link-more { font-size: 14px; color: var(--orange); font-weight: 600; text-decoration: none; }
     .two-col { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; }
-    @media (max-width: 780px) { .two-col { grid-template-columns: 1fr; } }
-    .sec-title { font-size: 12px; font-weight: 700; letter-spacing: 0.4px; color: var(--text-muted); text-transform: uppercase; margin: 0 0 14px; }
-    .chart-wrap { display: flex; align-items: flex-end; justify-content: space-between; height: 165px; padding-top: 22px; gap: 8px; }
+    @media (max-width: 800px) { .two-col { grid-template-columns: 1fr; } }
+    .sec-title { font-size: 14.5px; font-weight: 700; color: var(--moss-dark); margin: 0 0 14px; padding-left: 10px; border-left: 4px solid var(--gold); line-height: 1.4; }
+
+    .chart-wrap { display: flex; align-items: flex-end; justify-content: space-between; height: 160px; padding: 18px 8px 8px; gap: 8px; background: var(--paper-2); border-radius: 12px; border: 1px dashed var(--line); }
     .bar-col { flex: 1; text-align: center; }
-    .bar-val { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
-    .bar-rect { width: 100%; max-width: 28px; min-height: 6px; margin: 0 auto; border-radius: 6px 6px 2px 2px; background: #cbd5e1; }
-    .bar-rect.has-data { background: #5aa399; }
-    .bar-rect.has-data.weekend { background: #c59b6d; }
-    .bar-day { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
-    .matrix-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-    .matrix-day { width: 26px; font-size: 11px; font-weight: 600; color: var(--text-muted); }
-    .matrix-cells { display: grid; grid-template-columns: repeat(48, 1fr); gap: 1px; flex: 1; }
-    .cell { height: 10px; background: #e2e8f0; border-radius: 1px; }
-    .cell.on { background: var(--teal-mid); }
-    .empty-box { border: 1px dashed var(--border); background: var(--teal-soft); border-radius: 10px; padding: 16px; text-align: center; color: var(--text-muted); font-size: 13px; }
-    .sched-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #edf2f2; }
+    .bar-val { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .bar-rect { width: 100%; max-width: 28px; min-height: 8px; margin: 0 auto; border-radius: 6px 6px 2px 2px; background: #d9ccaa; }
+    .bar-rect.has-data { background: var(--moss); }
+    .bar-rect.has-data.weekend { background: var(--gold); }
+    .bar-day { font-size: 12.5px; font-weight: 600; margin-top: 6px; }
+    .empty-box { border: 1px dashed var(--line); background: var(--paper-2); border-radius: 12px; padding: 14px; text-align: center; color: var(--muted); font-size: 13.5px; line-height: 1.55; }
+    .sched-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed var(--line); gap: 8px; }
     .sched-row:last-child { border-bottom: none; }
-    .pill-status { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
-    .pill-open { background: #e6f4f1; color: var(--teal-dark); }
-    .pill-warn { background: var(--amber-bg); color: var(--amber-text); }
-    .pill-closed { background: #edf2f7; color: #64748b; }
-    label { display: block; font-size: 13px; font-weight: 600; margin-top: 10px; }
-    input, select, button { width: 100%; padding: 9px 10px; margin-top: 4px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13.5px; }
-    button { background: var(--teal-dark); color: #fff; border: none; font-weight: 600; cursor: pointer; margin-top: 10px; }
-    button.reject { background: #b91c1c; }
-    .btn-row { display: flex; gap: 8px; }
-    .req-card { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
-    .notice-box { background: var(--amber-bg); border-left: 4px solid #d69e2e; padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 13.5px; }
-    .footer-note { margin-top: 14px; background: var(--teal-soft); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--text-muted); }
+    .pill-status { font-size: 12px; font-weight: 600; padding: 4px 11px; border-radius: 999px; white-space: nowrap; }
+    .pill-open { background: var(--ok-bg); color: var(--ok-text); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .pill-closed { background: #ece4d2; color: #75664a; }
+
+    label { display: block; font-size: 14px; font-weight: 600; margin-top: 12px; }
+    input, select, button { width: 100%; padding: 10px 12px; margin-top: 5px; border-radius: 8px; border: 1px solid #d9c79d; font: inherit; font-size: 14px; background: #fffdf6; color: var(--ink); }
+    input:focus, select:focus { border-color: var(--moss); }
+    button { background: var(--orange); color: #fff; border: none; font-weight: 600; cursor: pointer; margin-top: 14px; box-shadow: 0 3px 0 rgba(0,0,0,.14); }
+    button:hover { background: var(--orange-dark); }
+    button.approve, button.green { background: var(--moss); } button.approve:hover, button.green:hover { background: var(--moss-dark); }
+    button.reject { background: var(--danger); } button.reject:hover { background: #8a2c21; }
+    .btn-row { display: flex; gap: 10px; }
+    .req-card { border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 12px; }
+    .notice-box { background: var(--warn-bg); border-left: 4px solid var(--gold); padding: 12px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; line-height: 1.6; }
+    .footer-note { margin-top: 12px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+    .to-top { position: fixed; right: 18px; bottom: 22px; width: 46px; height: 46px; border-radius: 50%; background: var(--gold); display: flex; align-items: center; justify-content: center; text-decoration: none; color: #fff; font-size: 20px; box-shadow: 0 4px 14px rgba(0,0,0,.22); }
+    .to-top:hover { background: #a9820f; }
   </style>
 </head>
-<body>
-  {% if tab == 'family' %}
-  <main style="max-width:940px;margin:auto;padding:24px">
-    <div class="page-head">
-      <h2>Nhóm ứng dụng và thưởng giờ</h2>
-      <p>OpenGuard Kids · Phụ huynh</p>
-    </div>
-    <p id="notice" role="status" aria-live="polite"></p>
-    <form class="card" id="login" method="post" action="/auth/login">
-      <label>Tài khoản<input id="username" autocomplete="username" required></label>
-      <label>Mật khẩu<input type="password" id="password" autocomplete="current-password" required></label>
-      <button>Đăng nhập</button>
-    </form>
-    <section id="family" hidden>
-      <div class="card">
-        <label>Hồ sơ và thiết bị<select id="devices"></select></label>
-        <div class="btn-row"><button id="reload">Cập nhật số liệu</button><button id="logout">Đăng xuất</button></div>
-        <p id="usage" class="footer-note"></p>
-      </div>
-      <div id="controls" hidden>
-        <form id="budgets" class="card">
-          <h3 class="sec-title">Ngân sách theo ngày · áp dụng cho hồ sơ trẻ</h3>
-          <p>Nhập tên tệp .exe hoặc SHA-256, cách nhau bằng dấu phẩy. Xóa danh sách để tắt nhóm.
-             Để trống số phút nếu không giới hạn. Nhập 0 để chặn ngay.</p>
-          <div class="two-col">
-          {% for key, title in [('study','Học tập'), ('game','Trò chơi')] %}
-            <div><label>{{ title }}<input id="{{ key }}" placeholder="Tên ứng dụng hoặc SHA-256"></label>
-            <label>Phút mỗi ngày<input id="{{ key }}Min" type="number" min="0" max="1440" placeholder="Không giới hạn"></label></div>
-          {% endfor %}
-          </div>
-          <button>Lưu ngân sách</button>
-        </form>
-        <section class="card">
-          <h3 class="sec-title">Nhiệm vụ · chỉ thưởng trên thiết bị đã chọn</h3>
-          <form id="assign">
-            <div class="two-col">
-              <label>Nội dung<input id="task" required maxlength="100"></label>
-              <label>Phút thưởng<input type="number" min="1" max="240" value="15" required id="minutes"></label>
-            </div>
-            <button>Giao nhiệm vụ</button>
-          </form>
-          <div id="tasks"></div>
-        </section>
-      </div>
-    </section>
-  </main>
-  <script>
-  const el = id => document.getElementById(id);
-  const labels = {pending:"Chờ hoàn thành", submitted:"Chờ duyệt", approved:"Đã duyệt, chờ Agent",
-                  acked:"Agent đã xác nhận", failed:"Chưa xác nhận được thưởng"};
-  let csrf, devices, policy, path, endpoint;
-  async function api(url, method="GET", body) {
-    const headers = {"Content-Type":"application/json"};
-    if (csrf && method !== "GET") headers["X-CSRF-Token"] = csrf;
-    const r = await fetch(url, {method,headers,body:JSON.stringify(body),cache:"no-store"});
-    const data = await r.json();
-    if (!r.ok) {
-      if (r.status===401) {el("family").hidden=true; el("login").hidden=false; csrf=null;}
-      throw Error(typeof data.detail==="string" ? data.detail : "Kiểm tra lại dữ liệu nhập và quyền truy cập.");
-    }
-    return data;
-  }
-  function action(fn) {
-    return async event => {
-      event.preventDefault();
-      if (document.body.hasAttribute("aria-busy")) return;
-      document.body.setAttribute("aria-busy","true");
-      document.querySelectorAll("button,select").forEach(x=>x.disabled=true);
-      el("notice").textContent="";
-      try { await fn(); } catch(e) { el("notice").textContent=e.message; }
-      finally {
-        document.body.removeAttribute("aria-busy");
-        document.querySelectorAll("button,select").forEach(x=>x.disabled=false);
-      }
-    };
-  }
-  async function refresh() {
-    if (!endpoint) return;
-    const {reward_tasks,snapshot}=await api(endpoint);
-    const u=snapshot?.usage;
-    el("usage").textContent=snapshot && snapshot.version===policy.version
-      ? "Ngày "+u.day+" · Học tập "+(u.study ?? "—")+" s · Trò chơi "+(u.game ?? "—")+" s · Cập nhật "+new Date(snapshot.observed_at).toLocaleString()
-      : "Chờ thiết bị báo thời gian sử dụng theo chính sách v"+policy.version;
-    el("tasks").replaceChildren();
-    for(const t of reward_tasks) {
-      const row=document.createElement("div");
-      row.className="req-card";
-      row.textContent=t.title+" · +"+t.reward_min+" phút · "+labels[t.status];
-      if(t.status==="submitted") {
-        const btn=document.createElement("button");
-        btn.textContent="Duyệt thưởng";
-        btn.onclick=action(async()=>{await api(endpoint+"/"+t.id+"/approve","POST",{});await refresh();});
-        row.append(btn);
-      }
-      el("tasks").append(row);
-    }
-  }
-  const groups=["study","game"];
-  async function loadDevice() {
-    el("controls").hidden=true;
-    el("usage").textContent="";
-    endpoint=null;
-    const d=devices[el("devices").selectedIndex];
-    if (!d) {el("notice").textContent="Chưa có thiết bị ghép đôi.";return;}
-    path="/children/"+d.child_id;
-    policy=await api(path+"/policy");
-    endpoint=path+"/devices/"+d.device_id+"/rewards";
-    for(const key of groups) {
-      const g=policy.content.app_budgets?.find(x=>x.group_id===key);
-      el(key).value=g?.apps.map(a=>a.sha256 || a.process_name).join(", ") ?? "";
-      el(key+"Min").value=g?.limit_minutes ?? "";
-    }
-    el("task").value="";
-    await refresh();
-    el("controls").hidden=false;
-  }
-  el("login").onsubmit=action(async()=>{
-    const password=el("password").value;
-    el("password").value="";
-    csrf=(await api("/auth/login","POST",{username:el("username").value,password})).csrf_token;
-    devices=(await api("/family/devices")).items;
-    el("devices").replaceChildren(...devices.map(d=>new Option(d.child+" · "+d.device+" #"+d.device_id)));
-    el("family").hidden=false;
-    el("login").hidden=true;
-    await loadDevice();
-  });
-  el("devices").onchange=action(loadDevice);
-  el("reload").onclick=action(()=>el("controls").hidden ? loadDevice() : refresh());
-  el("logout").onclick=action(async()=>{await api("/auth/logout","POST",{});location.reload();});
-  el("budgets").onsubmit=action(async()=>{
-    const app_budgets=[];
-    for(const group_id of groups) {
-      const limit=el(group_id+"Min").value;
-      const apps=el(group_id).value.split(",").map(x=>x.trim()).filter(Boolean)
-        .map(x=>/^[a-f0-9]{64}$/i.test(x)?{sha256:x}:{process_name:x});
-      if(apps.length) app_budgets.push({group_id,apps,limit_minutes:limit===""?null:Number(limit)});
-    }
-    policy=await api(path+"/policy","PUT",{expected_version:policy.version,content:{...policy.content,app_budgets}});
-    el("notice").textContent="Đã lưu chính sách v"+policy.version+". Thiết bị sẽ đồng bộ ở lần heartbeat tiếp theo.";
-    await refresh();
-  });
-  el("assign").onsubmit=action(async()=>{
-    await api(endpoint,"POST",{title:el("task").value,reward_min:Number(el("minutes").value)});
-    el("task").value="";
-    await refresh();
-  });
-  </script>
-  {% else %}
+<body id="top">
+  {% set online = state.connected or (state.daily_quota_min + state.bonus_min) > 0 %}
   <header class="topbar">
     <div class="brand">
-      <div class="brand-icon">🛡️</div>
+      <svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#fff6dc" stroke="#c8921f" stroke-width="3"/><path d="M32 12l16 6v12c0 11-7 19-16 22-9-3-16-11-16-22V18z" fill="#3f6b45"/><path d="M25 32l5 5 10-11" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <div>
-        <h1 class="brand-title">Người Bạn Đồng Hành — OpenGuard Kids</h1>
-        <p class="brand-sub">Tuần 2 &amp; Tuần 3 hợp nhất · Minh bạch &amp; Đồng thuận (Luật v{{ state.policy_version }})</p>
+        <h1 class="brand-title">OpenGuard <em>Kids</em></h1>
+        <p class="brand-sub">Người Bạn Đồng Hành — minh bạch &amp; đồng thuận (Luật v{{ state.policy_version }})</p>
       </div>
     </div>
     <div class="top-actions">
-      <span class="pill-live">
-        <span class="dot-live {{ 'online' if state.connected else '' }}"></span>
-        {{ 'Đang chạy công khai' if state.connected else 'Chờ kết nối Agent' }}
+      <span class="pill-live {{ 'is-online' if online else '' }}">
+        <span class="dot-live {{ 'online' if online else '' }}"></span>
+        {{ 'Đang hoạt động' if online else 'Chờ kết nối Agent' }}
       </span>
-      <a class="mode-btn {{ 'active' if view == 'parent' else '' }}" href="/?tab={{ tab }}&view=parent">App Phụ huynh</a>
-      <a class="mode-btn {{ 'active' if view == 'child' else '' }}" href="/?tab=overview&view=child">Máy của Trẻ (Agent)</a>
+      <a class="box-btn {{ 'active' if view == 'parent' else '' }}" href="/?tab={{ tab }}&view=parent">👨‍👩‍👧 App Phụ huynh</a>
+      <a class="box-btn {{ 'active' if view == 'child' else '' }}" href="/?tab=overview&view=child">💻 Máy của Trẻ (Agent)</a>
     </div>
   </header>
 
   <div class="subbanner">
-    <div>Trạng thái dữ liệu: <strong>{{ 'Đã đồng bộ từ thiết bị' if state.connected else 'Chưa kết nối dữ liệu (sẵn sàng nhận sự kiện từ Agent)' }}</strong></div>
+    <div>Trạng thái dữ liệu: <strong>{{ 'Đã đồng bộ từ thiết bị' if online else 'Chưa kết nối dữ liệu (sẵn sàng nhận sự kiện)' }}</strong></div>
     <div class="badge-privacy">🚫 Không chụp màn hình / không giám sát lén</div>
   </div>
 
   {% if view == 'child' %}
-  <div class="layout" style="grid-template-columns: 1fr; max-width: 760px;">
+  <div class="layout child">
     <main>
       <div class="page-head">
         <h2>{{ 'Xin chào ' ~ state.child_name if state.child_name else 'Màn hình minh bạch phía trẻ (NT1, NT3, NT4)' }}</h2>
@@ -276,7 +197,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" style="margin-bottom: 14px;">
         <h3 class="sec-title">Giải thích khi bị chặn hoặc hết giờ (NT4)</h3>
         {% if state.last_block %}
         <div class="notice-box">
@@ -285,35 +206,41 @@
           <div style="font-size:12px; margin-top:4px;">Đối tượng: {{ state.last_block.subject }}</div>
         </div>
         {% else %}
-        <div class="empty-box" style="margin-bottom: 12px;">Hiện chưa có sự kiện chặn hoặc hết giờ nào được ghi nhận.</div>
+        <div class="empty-box" style="margin-bottom: 12px;">
+          Hiện chưa có sự kiện chặn hoặc hết giờ nào được ghi nhận.
+        </div>
         {% endif %}
 
         <form method="post" action="/child/requests">
           <input type="hidden" name="source_view" value="child">
-          <label>Em muốn gửi yêu cầu gì tới Ba/Mẹ? (NT3)</label>
+          <label>Con muốn gửi yêu cầu gì tới Ba/Mẹ? (NT3)</label>
           <select name="kind">
             <option value="time_extension">Xin thêm giờ sử dụng</option>
-            <option value="false_positive">Em nghĩ trang này bị chặn nhầm</option>
+            <option value="false_positive">Con nghĩ trang này bị chặn nhầm</option>
           </select>
+
           <label>Số phút xin thêm (nếu xin thêm giờ)</label>
           <select name="minutes">
             <option value="15">+15 phút</option>
             <option value="30">+30 phút</option>
             <option value="45">+45 phút</option>
           </select>
+
           <label>Tên miền hoặc mục liên quan</label>
           <input name="subject" value="quota_daily" placeholder="ví dụ: quota_daily hoặc edu.example.org">
+
           <label>Lời nhắn gửi Ba/Mẹ</label>
           <input name="note" placeholder="Nhập lý do gửi phụ huynh">
+
           <button type="submit">Gửi yêu cầu cho Ba/Mẹ</button>
         </form>
       </div>
 
       <div class="card">
-        <h3 class="sec-title">Ứng dụng này ghi nhận gì về em? (NT1, NT2, NT5)</h3>
-        <p style="font-size:13.5px; line-height:1.5;">
+        <h3 class="sec-title">Ứng dụng này ghi nhận gì về con? (NT1, NT2, NT5)</h3>
+        <p style="font-size:14px; line-height:1.7; margin:0;">
           • <strong>Chỉ ghi nhận:</strong> Tên ứng dụng, tên miền cấp hai, số phút sử dụng và thời điểm.<br>
-          • <strong>Không bao giờ ghi nhận:</strong> Địa chỉ trang đầy đủ (URL), chữ em gõ trên bàn phím, nội dung tin nhắn hay ảnh chụp màn hình.<br>
+          • <strong>Không bao giờ ghi nhận:</strong> Địa chỉ trang đầy đủ (URL), chữ con gõ trên bàn phím, nội dung tin nhắn hay ảnh chụp màn hình.<br>
           • <strong>Luôn được phép mở (NT6):</strong> Cổng thông tin trường học, Tổng đài bảo vệ trẻ em <strong>111</strong>, dịch vụ cứu hộ khẩn cấp.
         </p>
       </div>
@@ -327,33 +254,60 @@
         <div class="avatar-ph">PH</div>
         <div>
           <div style="font-weight:700; font-size:14px;">Phụ huynh</div>
-          <div style="font-size:12px; color:var(--text-muted);">Quản lý · đã bật 2FA</div>
+          <div style="font-size:12px; color:var(--muted);">Quản lý · đã bật 2FA</div>
         </div>
       </div>
+
       <a class="nav-item {{ 'active' if tab == 'overview' else '' }}" href="/?tab=overview&view=parent"><span>🏠 Tổng quan</span></a>
-      <a class="nav-item" href="{{ family_url }}" target="_blank" rel="noopener">Nhóm app &amp; Thưởng giờ</a>
       <a class="nav-item {{ 'active' if tab == 'schedule' else '' }}" href="/?tab=schedule&view=parent"><span>🕒 Ứng dụng &amp; Khung giờ</span></a>
-      <a class="nav-item {{ 'active' if tab == 'webfilter' else '' }}" href="/?tab=webfilter&view=parent"><span>🌐 Lọc web (Dataset)</span></a>
+      <a class="nav-item {{ 'active' if tab == 'webfilter' else '' }}" href="/?tab=webfilter&view=parent"><span>🌐 Lọc web</span></a>
       <a class="nav-item {{ 'active' if tab == 'reports' else '' }}" href="/?tab=reports&view=parent"><span>📊 Báo cáo</span></a>
       <a class="nav-item {{ 'active' if tab == 'requests' else '' }}" href="/?tab=requests&view=parent">
         <span>✋ Yêu cầu</span>
         {% if pending_count > 0 %}<span class="badge-count">{{ pending_count }}</span>{% endif %}
       </a>
       <a class="nav-item {{ 'active' if tab == 'remote' else '' }}" href="/?tab=remote&view=parent"><span>🎛️ Điều khiển từ xa</span></a>
-      <a class="nav-item {{ 'active' if tab == 'profile' else '' }}" href="/?tab=profile&view=parent"><span>👤 Hồ sơ &amp; Ghép đôi</span></a>
+      <a class="nav-item {{ 'active' if tab == 'profile' else '' }}" href="/?tab=profile&view=parent"><span>👤 Hồ sơ &amp; Độ tuổi</span></a>
     </aside>
 
     <main>
+      {% if tab == 'overview' and not state.connected %}
+      <section class="hero">
+        <div>
+          <p class="hero-kicker">Phần mềm đồng hành cùng con trên máy tính</p>
+          <h2 class="hero-title">Minh Bạch Cùng Con</h2>
+          <div class="cta-row">
+            <a class="cta orange" href="/?tab=profile&view=parent">Ghép đôi thiết bị</a>
+            <a class="cta gold" href="/?tab=schedule&view=parent">Đặt hạn mức &amp; khung giờ</a>
+          </div>
+        </div>
+        <div>
+          <div class="device" aria-hidden="true">
+            <div class="laptop-screen"><div class="laptop-inner">
+              <div class="mk-side"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="mk-main">
+                <div class="mk-kpis"><i></i><i></i><i></i></div>
+                <div class="mk-bars"><i style="height:45%"></i><i style="height:60%"></i><i style="height:38%"></i><i style="height:72%"></i><i style="height:55%"></i><i style="height:90%"></i><i style="height:80%"></i></div>
+              </div>
+            </div></div>
+            <div class="laptop-base"></div>
+            <div class="phone"><div class="phone-in"><span>Còn lại hôm nay</span><b>45p</b><span>Ba/Mẹ đặt luật, con luôn được giải thích</span></div></div>
+            <p class="device-cap">Minh bạch &amp; đồng thuận</p>
+          </div>
+        </div>
+      </section>
+      {% else %}
       <div class="page-head">
         <h2>{{ 'Tổng quan — ' ~ state.child_name if state.child_name else 'Tổng quan — Chưa kết nối hồ sơ trẻ' }}</h2>
         <p>
           {% if state.connected %}
-            {{ state.age ~ ' tuổi · ' if state.age else '' }}máy "{{ state.device_name }}" · <strong style="color:var(--teal-dark);">đang online</strong>. Phần mềm chạy công khai trên máy của con.
+            {{ state.age }} tuổi · máy "{{ state.device_name }}" · <strong style="color:var(--ok-text);">đang online</strong>. Phần mềm chạy công khai trên máy của con.
           {% else %}
             Chưa có thiết bị nào được ghép đôi. Số liệu thời gian và hoạt động sẽ tự động hiển thị sau khi kết nối với Agent &amp; Server.
           {% endif %}
         </p>
       </div>
+      {% endif %}
 
       {% if tab == 'overview' %}
       <div class="kpi-grid">
@@ -362,15 +316,19 @@
           <div class="kpi-value">{{ used_hm }} <span>/ {{ total_quota_hm }}</span></div>
           <div class="progress"><div class="progress-bar" style="width: {{ used_pct }}%;"></div></div>
         </div>
+
         <div class="card">
           <div class="kpi-label">🎮 Giải trí còn lại hôm nay</div>
           <div class="kpi-value">{{ ent_remaining }} <span>/ {{ ent_quota }}</span></div>
           <div class="progress"><div class="progress-bar amber" style="width: {{ ent_pct }}%;"></div></div>
         </div>
+
         <div class="card">
           <div class="kpi-label">✋ Yêu cầu đang chờ duyệt</div>
           <div class="kpi-value">{{ pending_count }}</div>
-          <div style="margin-top:8px;"><a href="/?tab=requests&view=parent" style="font-size:13px; color:var(--teal-dark); font-weight:600; text-decoration:none;">Xem yêu cầu →</a></div>
+          <div style="margin-top:8px;">
+            <a href="/?tab=requests&view=parent" class="link-more">Xem yêu cầu →</a>
+          </div>
         </div>
       </div>
 
@@ -381,107 +339,55 @@
             {% for d in state.weekly_usage %}
             <div class="bar-col">
               <div class="bar-val">{{ d.minutes }}p</div>
-              <div class="bar-rect {{ 'has-data' if d.minutes > 0 else '' }} {{ 'weekend' if d.day in ['T7', 'CN'] else '' }}" style="height: {{ (d.minutes / 160 * 115)|int if d.minutes > 0 else 6 }}px;"></div>
+              <div class="bar-rect {{ 'has-data' if d.minutes > 0 else '' }} {{ 'weekend' if d.day in ['T7', 'CN'] else '' }}" style="height: {{ (d.minutes / 160 * 115)|int if d.minutes > 0 else 8 }}px;"></div>
               <div class="bar-day">{{ d.day }}</div>
             </div>
             {% endfor %}
           </div>
         </section>
+
         <section class="card">
           <h3 class="sec-title">Khung giờ được phép hôm nay</h3>
           {% if state.today_schedules %}
             {% for s in state.today_schedules %}
             <div class="sched-row">
-              <div><strong>{{ s.category }}</strong> — <span style="font-size:12px; color:var(--text-muted);">{{ s.window }}</span></div>
+              <div><strong>{{ s.category }}</strong> — <span style="font-size:12px; color:var(--muted);">{{ s.window }}</span></div>
               <span class="pill-status pill-{{ s.badge_type }}">{{ s.status }}</span>
             </div>
             {% endfor %}
           {% else %}
-            <div class="empty-box">Chưa có lịch khung giờ nào được cấu hình.<br>Vào tab <strong>Ứng dụng &amp; Khung giờ</strong> để thiết lập ma trận 7×48.</div>
+            <div class="empty-box">
+              Chưa có lịch khung giờ nào được cấu hình.<br>Dữ liệu sẽ hiển thị sau khi thiết lập ở Tuần 2 / kết nối Server.
+            </div>
           {% endif %}
-          <div class="footer-note">Chỉ ghi nhận siêu dữ liệu thời lượng để áp hạn mức. Không lưu URL đầy đủ, nội dung gõ phím hay ảnh màn hình.</div>
+
+          <div class="footer-note">
+            Chỉ ghi nhận siêu dữ liệu thời lượng để áp hạn mức. Không lưu URL đầy đủ, nội dung gõ phím hay ảnh màn hình.
+          </div>
         </section>
       </div>
 
-      {% elif tab == 'schedule' %}
-      <section class="card">
-        <h3 class="sec-title">Cấu hình Hạn mức &amp; Ma trận lịch tuần 7×48 (Tuần 2 - F1)</h3>
-        <form method="post" action="/parent/policy/update">
-          <div class="two-col">
-            <div><label>Hạn mức ngày thường (phút)</label><input type="number" name="weekday_quota_min" value="{{ state.weekday_quota_min or 90 }}" min="0" max="720"></div>
-            <div><label>Hạn mức cuối tuần (phút)</label><input type="number" name="weekend_quota_min" value="{{ state.weekend_quota_min or 120 }}" min="0" max="720"></div>
-          </div>
-          <div class="two-col">
-            <div><label>Hạn mức nhóm Giải trí (phút/ngày)</label><input type="number" name="entertainment_quota_min" value="{{ state.entertainment_quota_min or 45 }}" min="0" max="360"></div>
-            <div><label>Khe bắt đầu – kết thúc (0..48, mỗi khe 30p)</label><div class="btn-row"><input type="number" name="start_slot" value="16" min="0" max="47"><input type="number" name="end_slot" value="40" min="1" max="48"></div></div>
-          </div>
-          <button type="submit">Lưu chính sách &amp; Cập nhật ma trận 7×48</button>
-        </form>
-        <div style="margin-top: 16px;">
-          <div class="sec-title">Xem trước ma trận 7×48 ({{ active_slots }}/336 khe cho phép)</div>
-          {% for d_idx in range(7) %}
-          <div class="matrix-row">
-            <div class="matrix-day">{{ days[d_idx] }}</div>
-            <div class="matrix-cells">{% for s_idx in range(48) %}<div class="cell {{ 'on' if state.schedule_matrix[d_idx][s_idx] == 1 else '' }}"></div>{% endfor %}</div>
-          </div>
-          {% endfor %}
-        </div>
-      </section>
-
-      {% elif tab == 'webfilter' %}
-      <section class="card">
-        <h3 class="sec-title">Bộ dữ liệu 210 tên miền phân loại 6 nhóm (Tuần 2 - F2)</h3>
-        <p style="font-size:13px; color:var(--text-muted);">Tổng số mục: <strong>{{ dataset.total_items }}</strong> · Bộ kiểm chuẩn giáo dục (0 false positive): <strong>{{ dataset.fp_edu_benchmark_count }} tên miền</strong>.</p>
-        {% for item in dataset['items'][:12] %}
-        <div class="sched-row">
-          <div><strong>{{ item.domain }}</strong> <span style="font-size:12px; color:var(--text-muted);">({{ item.category }})</span></div>
-          <span class="pill-status {{ 'pill-open' if item.default_action_6_11 == 'allow' else 'pill-closed' }}">{{ item.default_action_6_11 }}</span>
-        </div>
-        {% endfor %}
-        <div class="footer-note"><strong>Miễn chặn vĩnh viễn (NT6):</strong> {{ dataset.nt6_permanent_allow | join(', ') }}.</div>
-      </section>
-
-      {% elif tab == 'reports' %}
-      <section class="card">
-        <h3 class="sec-title">Báo cáo hoạt động</h3>
-        <form method="get" action="/">
-          <input type="hidden" name="tab" value="reports">
-          <input type="hidden" name="view" value="parent">
-          <label>Hồ sơ trẻ <input name="child_id" type="number" min="1" required value="{{ report_child_id or '' }}"></label>
-          <label>Kỳ báo cáo <select name="period">
-            <option value="day">Ngày</option>
-            <option value="week" {% if report_period == 'week' %}selected{% endif %}>Tuần</option>
-          </select></label>
-          <button type="submit">Xem báo cáo</button>
-        </form>
-        {% if report %}
-          <p>{{ report.start_date }} – {{ report.end_date }}</p>
-          <p>Thời lượng {{ report.total_duration_sec }} giây · {{ report.blocks.total }} lượt chặn · {{ report.requests.total }} yêu cầu</p>
-          <h4>Ứng dụng</h4>
-          {% for item in report.top_apps %}<p>{{ item.subject }} · {{ item.duration_sec }} giây</p>{% endfor %}
-          <h4>Tên miền</h4>
-          {% for item in report.top_domains %}<p>{{ item.subject }} · {{ item.count }} sự kiện</p>{% endfor %}
-        {% elif report_child_id %}
-          <div class="empty-box">Chưa tải được báo cáo. Kiểm tra phiên phụ huynh, mã hồ sơ và Server API.</div>
-        {% endif %}
-      </section>
-
       {% elif tab == 'requests' %}
       <section class="card">
-        <h3 class="sec-title">Hộp yêu cầu xin thêm giờ &amp; báo chặn nhầm (Tuần 3 - NT3, F4)</h3>
+        <h3 class="sec-title">Hộp yêu cầu xin thêm giờ &amp; báo chặn nhầm (NT3, F4)</h3>
         {% if state.requests %}
           {% for r in state.requests %}
           <div class="req-card">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
               <strong>{{ "Xin thêm +" ~ r.minutes ~ " phút" if r.kind == "time_extension" else "Báo trang bị chặn nhầm" }}</strong>
               <span class="pill-status {{ 'pill-warn' if r.status == 'pending' else ('pill-open' if r.status == 'approved' else 'pill-closed') }}">{{ r.status }}</span>
             </div>
-            <div style="font-size:13px; color:var(--text-muted); margin-top:4px;">Mục: <strong>{{ r.subject }}</strong> · Lý do: {{ r.note }}</div>
-            {% if r.parent_reply %}<div style="font-size:13px; margin-top:4px;">Phản hồi của Ba/Mẹ: <strong>{{ r.parent_reply }}</strong></div>{% endif %}
+            <div style="font-size:13px; color:var(--muted); margin-top:4px;">Mục: <strong>{{ r.subject }}</strong> · Lý do: {{ r.note }}</div>
+            {% if r.parent_reply %}
+            <div style="font-size:13px; margin-top:4px;">Phản hồi của Ba/Mẹ: <strong>{{ r.parent_reply }}</strong></div>
+            {% endif %}
             {% if r.status == 'pending' %}
             <form method="post" action="/parent/requests/{{ r.id }}/decide">
               <input type="text" name="reply" placeholder="Nhập lời nhắn phản hồi cho con (tùy chọn)">
-              <div class="btn-row"><button type="submit" name="decision" value="approved">Chấp thuận</button><button type="submit" name="decision" value="rejected" class="reject">Từ chối</button></div>
+              <div class="btn-row">
+                <button type="submit" name="decision" value="approved" class="approve">Chấp thuận</button>
+                <button type="submit" name="decision" value="rejected" class="reject">Từ chối</button>
+              </div>
             </form>
             {% endif %}
           </div>
@@ -491,24 +397,94 @@
         {% endif %}
       </section>
 
+      {% elif tab == 'schedule' %}
+      <section class="card">
+        <h3 class="sec-title">Khung giờ 7×48, Hạn mức Ngày thường / Cuối tuần &amp; Warning/Grace (T06)</h3>
+        <form method="post" action="/parent/quota-schedule">
+          <label>Hạn mức ngày thường T2–T6 (phút)</label>
+          <input type="number" name="weekday_quota_min" value="{{ state.weekday_quota_min }}" min="0" max="720">
+
+          <label>Hạn mức cuối tuần T7–CN (phút)</label>
+          <input type="number" name="weekend_quota_min" value="{{ state.weekend_quota_min }}" min="0" max="720">
+
+          <label>Áp dụng ngay hôm nay theo</label>
+          <select name="apply_mode">
+            <option value="weekday">Ngày thường ({{ state.weekday_quota_min }} phút)</option>
+            <option value="weekend">Cuối tuần ({{ state.weekend_quota_min }} phút)</option>
+          </select>
+
+          <label>Mốc cảnh báo trước khi hết giờ — Warning (phút)</label>
+          <input type="number" name="warning_min" value="{{ state.warning_min }}" min="1" max="60">
+
+          <label>Thời gian ân hạn sau khi hết giờ — Grace (phút)</label>
+          <input type="number" name="grace_min" value="{{ state.grace_min }}" min="0" max="30">
+
+          <label>Khung giờ cho phép T2–T6 (Lịch 7×48)</label>
+          <input type="text" name="window_weekday" value="{{ state.schedule_7x48.T2 }}">
+
+          <label>Khung giờ cho phép T7–CN (Lịch 7×48)</label>
+          <input type="text" name="window_weekend" value="{{ state.schedule_7x48.T7 }}">
+
+          <button type="submit">Lưu hạn mức &amp; lịch 7×48</button>
+        </form>
+      </section>
+
+      {% elif tab == 'webfilter' %}
+      <section class="card">
+        <h3 class="sec-title">Lọc web theo 6 nhóm &amp; Danh sách miễn chặn NT6 (F2)</h3>
+        <div class="empty-box">Chưa nhận danh sách tên miền chặn từ chính sách Server.</div>
+        <div class="footer-note">
+          <strong>Miễn chặn vĩnh viễn (NT6):</strong> Cổng thông tin trường học, Tổng đài quốc gia bảo vệ trẻ em 111, dịch vụ cứu hộ khẩn cấp.
+        </div>
+      </section>
+
+      {% elif tab == 'reports' %}
+      <section class="card">
+        <h3 class="sec-title">Báo cáo minh bạch hai chiều (F3, NT5)</h3>
+        <div class="empty-box">Chưa có dữ liệu sử dụng ứng dụng và tên miền cấp hai được đồng bộ về.</div>
+      </section>
+
       {% elif tab == 'remote' %}
       <section class="card">
         <h3 class="sec-title">Điều khiển khẩn từ xa (&lt; 5 giây — F4)</h3>
         <form method="post" action="/parent/remote-action" class="btn-row">
-          <button type="submit" name="action" value="add_15">Cộng khẩn +15 phút</button>
+          <button type="submit" name="action" value="add_15" class="green">Cộng khẩn +15 phút</button>
           <button type="submit" name="action" value="lock_now" class="reject">Khóa ngay thiết bị</button>
         </form>
       </section>
 
       {% elif tab == 'profile' %}
+      <section class="card" style="margin-bottom: 14px;">
+        <h3 class="sec-title">Ghép đôi thiết bị &amp; Hồ sơ trẻ (Login / Enroll — T06)</h3>
+        <form method="post" action="/parent/enroll">
+          <label>Tên của trẻ</label>
+          <input type="text" name="child_name" value="{{ state.child_name }}" placeholder="Ví dụ: Minh Anh" required>
+
+          <label>Độ tuổi</label>
+          <input type="number" name="age" value="{{ state.age or 10 }}" min="4" max="18">
+
+          <label>Tên thiết bị</label>
+          <input type="text" name="device_name" value="{{ state.device_name or 'PC-GiaDinh' }}">
+
+          <label>Mã ghép đôi 8 ký tự (để trống để tạo tự động)</label>
+          <input type="text" name="pairing_code" maxlength="8" placeholder="Ví dụ: OGK82026">
+
+          <button type="submit">Ghép đôi &amp; Kích hoạt hồ sơ</button>
+        </form>
+      </section>
+
       <section class="card">
-        <h3 class="sec-title">Ghép đôi thiết bị 8 ký tự (Tuần 2) &amp; Nhật ký kiểm toán (Tuần 3 - NT5)</h3>
-        <form method="post" action="/parent/pairing/generate"><button type="submit">Tạo mã ghép đôi 8 ký tự (hạn 10 phút — Nghị định 13/2023)</button></form>
-        {% if state.pairing.code %}<div class="notice-box" style="margin-top: 10px;">Mã ghép đôi: <strong style="font-size: 16px;">{{ state.pairing.code }}</strong> · Hết hạn lúc: {{ state.pairing.expires_at }}</div>{% endif %}
-        <h4 style="margin-top:16px;">Nhật ký thay đổi luật (v{{ state.policy_version }})</h4>
+        <h3 class="sec-title">Hồ sơ &amp; Nhật ký kiểm toán thay đổi luật (NT5, F4)</h3>
+        <p style="font-size:14px;">
+          Trạng thái thiết bị: <strong>{{ state.device_id if state.device_id else 'Chưa ghép đôi' }}</strong> ·
+          Phiên bản chính sách: <strong>v{{ state.policy_version }}</strong>
+        </p>
         {% if state.audit_log %}
           {% for log in state.audit_log %}
-          <div class="req-card"><div><strong>{{ log.action }}</strong> (v{{ log.policy_version }})</div><div style="font-size:12.5px; color:var(--text-muted);">{{ log.old_val }} → {{ log.new_val }} · IP: {{ log.ip }} · {{ log.ts }}</div></div>
+          <div class="req-card">
+            <div><strong>{{ log.action }}</strong> (v{{ log.policy_version }})</div>
+            <div style="font-size:12.5px; color:var(--muted);">{{ log.old_val }} → {{ log.new_val }} · IP: {{ log.ip }} · {{ log.ts }}</div>
+          </div>
           {% endfor %}
         {% else %}
           <div class="empty-box">Chưa có bản ghi thay đổi luật nào.</div>
@@ -518,6 +494,7 @@
     </main>
   </div>
   {% endif %}
-  {% endif %}
+
+  <a class="to-top" href="#top" aria-label="Lên đầu trang">⌃</a>
 </body>
 </html>
