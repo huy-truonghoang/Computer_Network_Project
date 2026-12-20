@@ -34,11 +34,16 @@ from schemas import (
     AuditLogItem, PolicyUpdateRequest, HeartbeatResponse, HeartbeatRequest,
     DeviceCommandCreate, DeviceCommandResponse,
     ChildRequestCreate, ChildRequestReview, ChildRequestResponse,
-    ChildReportResponse, RewardCreate
+    ChildReportResponse, RewardCreate,
+    TotpSetupResponse, TotpCodeRequest, TotpStatusResponse
 )
 from services.rate_limiter import SlidingWindowRateLimiter
 from services.report_service import DEFAULT_TIMEZONE, build_child_report
 from services.retention_service import DEFAULT_RETENTION_DAYS, purge_expired_activity_data
+from services.totp_service import (
+    build_otpauth_uri, generate_totp_secret, protect_totp_secret,
+    unprotect_totp_secret, verify_totp_code
+)
 
 import asyncio
 from contextlib import asynccontextmanager
@@ -114,6 +119,21 @@ rate_limiter = SlidingWindowRateLimiter(
     window_seconds=RATE_LIMIT_WINDOW_SECONDS,
 )
 
+AUTH_RATE_LIMIT_PATHS = {"/auth/login", "/devices/enroll", "/devices/refresh"}
+AUTH_RATE_LIMIT_MAX_REQUESTS = int(os.environ.get("AUTH_RATE_LIMIT_MAX_REQUESTS", "20"))
+AUTH_RATE_LIMIT_WINDOW_SECONDS = int(os.environ.get("AUTH_RATE_LIMIT_WINDOW_SECONDS", "60"))
+auth_rate_limiter = SlidingWindowRateLimiter(
+    max_requests=AUTH_RATE_LIMIT_MAX_REQUESTS,
+    window_seconds=AUTH_RATE_LIMIT_WINDOW_SECONDS,
+)
+
+
+def is_cookie_secure() -> bool:
+    """Bật cờ Secure cho cookie khi chạy HTTPS (COOKIE_SECURE=true/1)."""
+    return os.environ.get("COOKIE_SECURE", "false").strip().lower() in {
+        "1", "true", "yes", "on"
+    }
+
 
 def _resolve_rate_limit_key(request: Request) -> str:
     """Xác định khóa rate limit theo device_id, parent_id (nếu có) hoặc IP."""
@@ -146,6 +166,20 @@ def _resolve_rate_limit_key(request: Request) -> str:
 async def rate_limit_middleware(request: Request, call_next):
     if request.url.path in {"/health", "/docs", "/redoc", "/openapi.json"}:
         return await call_next(request)
+
+    if request.url.path in AUTH_RATE_LIMIT_PATHS:
+        client_host = request.client.host if request.client else "unknown"
+        auth_allowed, _, auth_retry_after = auth_rate_limiter.check(f"auth-ip:{client_host}")
+        if not auth_allowed:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Quá nhiều yêu cầu xác thực từ IP này, vui lòng thử lại sau"},
+                headers={
+                    "Retry-After": str(auth_retry_after),
+                    "X-RateLimit-Limit": str(auth_rate_limiter.max_requests),
+                    "X-RateLimit-Remaining": "0",
+                },
+            )
 
     key = _resolve_rate_limit_key(request)
     allowed, remaining, retry_after = rate_limiter.check(key)
@@ -187,6 +221,20 @@ ensure_event_idempotency_schema()
 
 
 migrate_activity_purge(engine)
+
+
+def ensure_parent_totp_schema():
+    """Bổ sung cột totp_secret và totp_enabled vào bảng parents cho DB cũ."""
+    with engine.begin() as conn:
+        columns = conn.execute(text("PRAGMA table_info(parents)")).fetchall()
+        column_names = {row[1] for row in columns}
+        if "totp_secret" not in column_names:
+            conn.execute(text("ALTER TABLE parents ADD COLUMN totp_secret TEXT"))
+        if "totp_enabled" not in column_names:
+            conn.execute(text("ALTER TABLE parents ADD COLUMN totp_enabled BOOLEAN NOT NULL DEFAULT 0"))
+
+
+ensure_parent_totp_schema()
 
 
 def base64url_encode(data: bytes) -> str:
@@ -346,19 +394,26 @@ def verify_csrf(
 
     return auth_session
 
-POLICY_HMAC_SECRET = os.environ.get("POLICY_HMAC_SECRET", "ogk-default-policy-hmac-secret-2026")
+def get_policy_hmac_secret() -> str:
+    secret = os.environ.get("POLICY_HMAC_SECRET")
+    if not secret:
+        raise RuntimeError("POLICY_HMAC_SECRET chưa được cấu hình")
+    return secret
+
 
 def canonicalize_json(data: dict) -> str:
     """Chuẩn hóa JSON: sắp xếp key và bỏ khoảng trắng thừa"""
     return json.dumps(data, sort_keys=True, separators=(',', ':'))
 
+
 def sign_policy(content_dict: dict, version: int) -> str:
     """Ký HMAC-SHA256 trên chuỗi 'version:canonical_json'"""
+    policy_secret = get_policy_hmac_secret()
     canonical_content = canonicalize_json(content_dict)
     payload_to_sign = f"{version}:{canonical_content}"
-    
+
     return hmac.new(
-        POLICY_HMAC_SECRET.encode("utf-8"),
+        policy_secret.encode("utf-8"),
         payload_to_sign.encode("utf-8"),
         hashlib.sha256
     ).hexdigest()
@@ -800,79 +855,98 @@ def login(
             parent.password_hash,
             request.password
         )
-        # Đăng nhập thành công
-
-        # 1. Reset trạng thái chống brute-force
-        parent.failed_attempts = 0
-        parent.locked_until = None
-
-        # 2. Tạo session ID và CSRF token ngẫu nhiên
-        session_id = secrets.token_urlsafe(32)
-        csrf_token = secrets.token_urlsafe(32)
-
-        now = datetime.now(timezone.utc)
-        expires_at = now + timedelta(
-            seconds=SESSION_EXPIRE_SECONDS
-        )
-
-        # 3. Tạo bản ghi session
-        auth_session = AuthSession(
-            parent_id=parent.id,
-            session_token_hash=hash_token(session_id),
-            csrf_token_hash=hash_token(csrf_token),
-            created_at=now,
-            expires_at=expires_at
-        )
-
-        db.add(auth_session)
-
-        # 4. Commit Parent và Session cùng nhau
-        db.commit()
-
-        # 5. Thiết lập cookie
-        response.set_cookie(
-            key="session_id",
-            value=session_id,
-            max_age=SESSION_EXPIRE_SECONDS,
-            httponly=True,
-            secure=False,
-            samesite="lax",
-            path="/"
-        )
-
-        # 6. Trả CSRF token cho frontend
-        return {
-            "message": "Đăng nhập thành công",
-            "parent_id": parent.id,
-            "username": parent.username,
-            "csrf_token": csrf_token
-        }
-
-        
     except VerifyMismatchError:
-
         parent.failed_attempts += 1
 
-    # 7. Đạt giới hạn: khóa tài khoản 15 phút
+        # Đạt giới hạn: khóa tài khoản 15 phút
         if parent.failed_attempts >= MAX_FAILED_ATTEMPTS:
-    
             parent.locked_until = (
                 now + timedelta(minutes=LOCK_DURATION_MINUTES)
             )
-    
             db.commit()
-    
             raise HTTPException(
                 status_code=403,
                 detail="Tài khoản bị tạm khóa 15 phút do nhập sai quá nhiều lần"
             )
-    
+
         db.commit()
-    
         raise HTTPException(
             status_code=401,
             detail="Tên tài khoản hoặc mật khẩu không chính xác"
         )
+
+    # 5. Kiểm tra TOTP nếu tài khoản đã bật 2FA (không phá luồng login cũ khi totp_enabled=False)
+    if parent.totp_enabled:
+        if not request.otp_code:
+            raise HTTPException(
+                status_code=401,
+                detail="Tài khoản đã bật TOTP, vui lòng nhập mã OTP 6 chữ số"
+            )
+        if not parent.totp_secret:
+            raise HTTPException(status_code=500, detail="Cấu hình TOTP không hợp lệ")
+        secret = unprotect_totp_secret(parent.totp_secret, parent.id)
+        if not verify_totp_code(secret, request.otp_code):
+            parent.failed_attempts += 1
+            if parent.failed_attempts >= MAX_FAILED_ATTEMPTS:
+                parent.locked_until = now + timedelta(minutes=LOCK_DURATION_MINUTES)
+                db.commit()
+                raise HTTPException(
+                    status_code=403,
+                    detail="Tài khoản bị tạm khóa 15 phút do nhập sai quá nhiều lần"
+                )
+            db.commit()
+            raise HTTPException(
+                status_code=401,
+                detail="Mã OTP không chính xác hoặc đã hết hạn"
+            )
+
+    # Đăng nhập thành công
+    # 6. Reset trạng thái chống brute-force
+    parent.failed_attempts = 0
+    parent.locked_until = None
+
+    # 7. Tạo session ID và CSRF token ngẫu nhiên
+    session_id = secrets.token_urlsafe(32)
+    csrf_token = secrets.token_urlsafe(32)
+
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(
+        seconds=SESSION_EXPIRE_SECONDS
+    )
+
+    # 8. Tạo bản ghi session
+    auth_session = AuthSession(
+        parent_id=parent.id,
+        session_token_hash=hash_token(session_id),
+        csrf_token_hash=hash_token(csrf_token),
+        created_at=now,
+        expires_at=expires_at
+    )
+
+    db.add(auth_session)
+
+    # 9. Commit Parent và Session cùng nhau
+    db.commit()
+
+    # 10. Thiết lập cookie
+    response.set_cookie(
+        key="session_id",
+        value=session_id,
+        max_age=SESSION_EXPIRE_SECONDS,
+        httponly=True,
+        secure=is_cookie_secure(),
+        samesite="lax",
+        path="/"
+    )
+
+    # 11. Trả CSRF token cho frontend
+    return {
+        "message": "Đăng nhập thành công",
+        "parent_id": parent.id,
+        "username": parent.username,
+        "csrf_token": csrf_token,
+        "totp_enabled": bool(parent.totp_enabled),
+    }
         
 
 
@@ -1148,13 +1222,124 @@ def logout(
     response.delete_cookie(
         key="session_id",
         httponly=True,
-        secure=False,
+        secure=is_cookie_secure(),
         samesite="lax",
         path="/"
     )
 
     return {
         "message": "Đăng xuất thành công"
+    }
+
+
+@app.get("/auth/totp/status", response_model=TotpStatusResponse)
+def get_totp_status(current_parent: Parent = Depends(get_current_parent)):
+    return {
+        "totp_enabled": bool(current_parent.totp_enabled),
+        "message": "TOTP đang bật" if current_parent.totp_enabled else "TOTP chưa được bật",
+    }
+
+
+@app.post("/auth/totp/setup", response_model=TotpSetupResponse)
+def setup_totp(
+    response: Response,
+    http_request: Request,
+    current_parent: Parent = Depends(get_current_parent),
+    auth_session: AuthSession = Depends(verify_csrf),
+    db: Session = Depends(get_db),
+):
+    if current_parent.totp_enabled:
+        raise HTTPException(status_code=400, detail="TOTP đã được bật trước đó")
+
+    secret = generate_totp_secret()
+    current_parent.totp_secret = protect_totp_secret(secret, current_parent.id)
+    current_parent.totp_enabled = False
+
+    db.add(Audit(
+        actor_id=current_parent.id,
+        action="SETUP_TOTP",
+        target_type="parent",
+        target_id=str(current_parent.id),
+        ip_address=http_request.client.host if http_request.client else None,
+        before_value=json.dumps({"totp_enabled": False}),
+        after_value=json.dumps({"totp_enabled": False, "secret_provisioned": True}),
+    ))
+    db.commit()
+    response.headers["Cache-Control"] = "no-store"
+
+    return {
+        "secret": secret,
+        "otpauth_uri": build_otpauth_uri(current_parent.username, secret),
+        "totp_enabled": False,
+    }
+
+
+@app.post("/auth/totp/enable", response_model=TotpStatusResponse)
+def enable_totp(
+    body: TotpCodeRequest,
+    http_request: Request,
+    current_parent: Parent = Depends(get_current_parent),
+    auth_session: AuthSession = Depends(verify_csrf),
+    db: Session = Depends(get_db),
+):
+    if current_parent.totp_enabled:
+        raise HTTPException(status_code=400, detail="TOTP đã được bật trước đó")
+    if not current_parent.totp_secret:
+        raise HTTPException(status_code=400, detail="Chưa khởi tạo cấu hình TOTP, hãy gọi /auth/totp/setup trước")
+
+    secret = unprotect_totp_secret(current_parent.totp_secret, current_parent.id)
+    if not verify_totp_code(secret, body.otp_code):
+        raise HTTPException(status_code=401, detail="Mã OTP không chính xác hoặc đã hết hạn")
+
+    current_parent.totp_enabled = True
+    db.add(Audit(
+        actor_id=current_parent.id,
+        action="ENABLE_TOTP",
+        target_type="parent",
+        target_id=str(current_parent.id),
+        ip_address=http_request.client.host if http_request.client else None,
+        before_value=json.dumps({"totp_enabled": False}),
+        after_value=json.dumps({"totp_enabled": True}),
+    ))
+    db.commit()
+
+    return {
+        "totp_enabled": True,
+        "message": "Đã bật xác thực 2 bước (TOTP) thành công",
+    }
+
+
+@app.post("/auth/totp/disable", response_model=TotpStatusResponse)
+def disable_totp(
+    body: TotpCodeRequest,
+    http_request: Request,
+    current_parent: Parent = Depends(get_current_parent),
+    auth_session: AuthSession = Depends(verify_csrf),
+    db: Session = Depends(get_db),
+):
+    if not current_parent.totp_enabled or not current_parent.totp_secret:
+        raise HTTPException(status_code=400, detail="Tài khoản chưa bật TOTP")
+
+    secret = unprotect_totp_secret(current_parent.totp_secret, current_parent.id)
+    if not verify_totp_code(secret, body.otp_code):
+        raise HTTPException(status_code=401, detail="Mã OTP không chính xác hoặc đã hết hạn")
+
+    current_parent.totp_enabled = False
+    current_parent.totp_secret = None
+    db.add(Audit(
+        actor_id=current_parent.id,
+        action="DISABLE_TOTP",
+        target_type="parent",
+        target_id=str(current_parent.id),
+        ip_address=http_request.client.host if http_request.client else None,
+        before_value=json.dumps({"totp_enabled": True}),
+        after_value=json.dumps({"totp_enabled": False}),
+    ))
+    db.commit()
+
+    return {
+        "totp_enabled": False,
+        "message": "Đã tắt xác thực 2 bước (TOTP)",
     }
 
 
@@ -1580,7 +1765,7 @@ def get_device_policy(
     }
 
 @app.post("/devices/{device_id}/revoke")
-def revoke_device(
+async def revoke_device(
     device_id: int,
     http_request: Request,
     current_parent: Parent = Depends(get_current_parent),
@@ -1615,6 +1800,7 @@ def revoke_device(
         raise HTTPException(status_code=404, detail="Không tìm thấy thông tin thiết bị")
 
     if credential.revoked_at is not None:
+        await ws_manager.close_device(device_id)
         return {"message": "Thiết bị đã được thu hồi trước đó"}
 
     now = datetime.now(timezone.utc)
@@ -1634,9 +1820,12 @@ def revoke_device(
     db.add(audit_entry)
     db.commit()
 
+    ws_closed = await ws_manager.close_device(device_id)
+
     return {
         "message": "Đã thu hồi quyền thiết bị thành công",
-        "device_id": device_id
+        "device_id": device_id,
+        "ws_closed": ws_closed,
     }
 
 class DeviceConnectionManager:
@@ -1670,6 +1859,22 @@ class DeviceConnectionManager:
         except Exception:
             self.disconnect(device_id, ws)
             return False
+
+    async def close_device(
+        self,
+        device_id: int,
+        code: int = 1008,
+        reason: str = "Device revoked",
+    ) -> bool:
+        ws = self.active_devices.get(device_id)
+        if ws is None:
+            return False
+        self.disconnect(device_id, ws)
+        try:
+            await ws.close(code=code, reason=reason)
+        except Exception:
+            pass
+        return True
 
 
 ws_manager = DeviceConnectionManager()
