@@ -1,5 +1,5 @@
 from sqlalchemy import (
-    Column, String, Integer, ForeignKey, DateTime,
+    Boolean, Column, String, Integer, ForeignKey, DateTime,
     Text, UniqueConstraint, CheckConstraint
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -26,6 +26,15 @@ class Parent(Base):
     locked_until: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True
+    )
+    totp_secret: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+    totp_enabled: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        nullable=False
     )
 
 

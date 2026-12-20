@@ -133,6 +133,13 @@ class AuditResponse(BaseModel):
 class ParentLogin(BaseModel):
     username: str
     password: str
+    otp_code: str | None = Field(
+        default=None,
+        min_length=6,
+        max_length=6,
+        pattern=r"^\d{6}$",
+        description="Mã TOTP 6 chữ số (bắt buộc nếu tài khoản đã bật 2FA)"
+    )
 
 
 class DeviceRefreshRequest(BaseModel):
@@ -367,3 +374,18 @@ class ChildReportResponse(BaseModel):
     top_domains: list[ReportTopUsageItem]
     blocks: ReportBlocksSummary
     requests: ReportRequestsSummary
+
+
+class TotpSetupResponse(BaseModel):
+    secret: str
+    otpauth_uri: str
+    totp_enabled: bool
+
+
+class TotpCodeRequest(BaseModel):
+    otp_code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class TotpStatusResponse(BaseModel):
+    totp_enabled: bool
+    message: str
