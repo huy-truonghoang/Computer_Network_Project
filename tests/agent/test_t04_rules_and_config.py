@@ -94,7 +94,7 @@ class ServiceConfigTests(unittest.TestCase):
         from agent.ogk_agent.service import windows_service as service
         scm = service.win32service
         actions = ((scm.SC_ACTION_RESTART, 60000), (scm.SC_ACTION_RESTART, 60000), (scm.SC_ACTION_NONE, 0))
-        policy = {"ResetPeriod": 86400, "Actions": actions}
+        policy = {"ResetPeriod": 86400, "Actions": actions, "RebootMsg": "", "Command": ""}
         with (patch.object(scm, "OpenSCManager"), patch.object(scm, "OpenService", return_value=42),
               patch.object(scm, "ChangeServiceConfig2") as change, patch.object(scm, "CloseServiceHandle"),
               patch.object(scm, "QueryServiceConfig2", side_effect=[policy, True, policy, False])):
@@ -111,6 +111,7 @@ class ServiceConfigTests(unittest.TestCase):
             config = {"data_dir": Path(folder), "allowed_user_sid": get_process_user_sid(),
                       "allowed_session_id": None, "heartbeat_url": None, "policy_url": None}
             instance = service.OpenGuardAgentService.__new__(service.OpenGuardAgentService)
+            instance._service_stopping = service.threading.Event()
             instance.ReportServiceStatus = Mock()
             with (patch.object(service, "console", fake_console),
                   patch.object(service, "validate_managed_config") as check_config,
@@ -122,9 +123,10 @@ class ServiceConfigTests(unittest.TestCase):
                 fake_console.run_agent.assert_called_once_with(
                     use_tray_activity=True, secure_pipe=True,
                     allowed_user_sid=config["allowed_user_sid"],
-                    allowed_session_id=None, data_dir=Path(folder), dns_config=None,
+                    allowed_session_id=None, data_dir=Path(folder), dns_config=None, check_profile_erasure=False,
                 )
                 instance.SvcStop()
+                self.assertTrue(instance._service_stopping.is_set())
                 fake_console.request_stop.assert_called_once()
             instance.ReportServiceStatus.assert_called_once_with(service.win32service.SERVICE_STOP_PENDING, waitHint=15000)
 

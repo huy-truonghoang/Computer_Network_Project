@@ -43,3 +43,39 @@ Chưa kết luận đạt toàn bộ T04: khóa desktop vật lý / ngoài lịc
 ## Chạy lại
 
 `scripts/benchmark_t04_service.ps1` yêu cầu Administrator, Tray đang chạy ở chế độ mô phỏng, Service đã cài và Agent console đã dừng. Script chỉ điều khiển OpenGuardKidsAgent, thử 3 lượt và để Service Stopped ở cuối. Kết quả máy cục bộ lưu trong `data/local/benchmark_service_latest.json` và không đưa vào Git.
+
+
+---
+
+## Cập nhật Final Integration QA: `test_t04_t05.py` (29/12/2026)
+
+- **Workspace:** `C:\workspace\OGK-FINAL-QA-RUN\work` (đã xác minh khớp 203/203 tệp với `OGK-FINAL-DATASET210-source.zip` trước khi sửa test).
+- **Trước xử lý (lần chạy timeout 90s):** 11 PASS, 3 FAIL, 2 test `test_t08_*` chưa chạy tới.
+- **Sau xử lý (chỉ sửa `tests/integration/test_t04_t05.py`, 0 sửa mã sản phẩm):**
+  - **15/16 PASS** (`25,440s`, không treo, không timeout; log: `logs/32-t04_t05-full-16.log`).
+  - **1/16 FAIL** do **PRODUCT BUG (P2) thực tế mới phát hiện** tại `agent/ogk_agent/network/device_client.py:190` (`exc.close()` bị gọi **trước** `if exc.code != 401: raise`).
+- **Regression liên quan (`logs/33-t04_t05-related-regressions.log`):**
+  - `test_bug12_pending_requests`: **3/3 PASS** (`2,953s`).
+  - `test_t07_ws_client`: **9/9 PASS** (`12,795s`).
+  - `test_t07_emergency_commands`: **3/3 PASS** (`8,793s`).
+- **Lưu ý WTS boundary:** Trong `test_t07_agent_lifecycle_with_dns_apps_signed_ws_and_tray`, transport in-memory không có phiên WTS thật nên test mock `is_session_locked=True` và `verified_session=7` (giống `test_t07_emergency_commands.py`). Kết quả này là **Lab/Mock PASS**, không đồng nghĩa Live OS desktop lock PASS.
+
+### Lỗi sản phẩm P2 mới phát hiện (CHƯA sửa — chờ phê duyệt)
+- **Vị trí:** `agent/ogk_agent/network/device_client.py:189-192`.
+- **Nguyên nhân:** Hàm `DeviceClient.request()` gọi `exc.close()` trước khi kiểm tra `if exc.code != 401: raise`, làm đóng stream body của `HTTPError` trên mọi lỗi khác 401 (bao gồm HTTP `409 Conflict` của BUG-12).
+- **Ảnh hưởng:**
+  1. `console.forward_time_request()` (`console.py:963`) đọc `exc.read(8192)` nhận dữ liệu rỗng/`ValueError` và nuốt lỗi → luôn trả mã chung `time_request_not_confirmed` thay vì `pending_time_request_exists` (không ảnh hưởng ràng buộc chặn trùng ở Server, chỉ ảnh hưởng thông báo lỗi chi tiết phía Tray).
+  2. `console.forward_tray_data()` (`console.py:1076`) cũng mất chuỗi `detail` trả về từ Server trên mọi lỗi HTTP khác 401.
+- **Đề xuất sửa (chưa áp dụng):** Chuyển `exc.close()` xuống sau `if exc.code != 401: raise`.
+
+
+### Cập nhật sau khi phê duyệt sửa P2 (29/12/2026)
+- **Bản sửa:** Chuyển `exc.close()` xuống sau `if exc.code != 401: raise` tại `agent/ogk_agent/network/device_client.py:189-192` (backup tại `backup-pre-p2fix/device_client.py`, diff tại `logs/34-p2-device_client-diff.log`).
+- **Rà soát caller (7/7):** Tất cả caller sản phẩm của `DeviceClient.request()` (`command_processor.py:40`, `event_sync.py:115`, `console.py:459`, `console.py:485`, `console.py:966`, `console.py:1081`, `console.py:1437`) đều đóng stream `HTTPError`. Không phát sinh rò rỉ stream.
+- **Kết quả kiểm thử sau sửa:**
+  - `tests.integration.test_t04_t05`: **16/16 PASS** (`23,134s`, `logs/35-p2-t04_t05-full-16.log`) — trước đó 11 PASS / 3 FAIL / 2 chưa chạy tới.
+  - `tests.server.test_bug12_pending_requests`: **3/3 PASS** (`2,534s`, `logs/36-p2-bug12.log`).
+  - `tests.integration.test_t07_ws_client`: **9/9 PASS** (`10,875s`, `logs/37-p2-t07_ws.log`).
+  - `tests.integration.test_t07_emergency_commands`: **3/3 PASS** (`6,192s`, `logs/38-p2-t07_emergency.log`).
+  - Test liên quan `DeviceClient`/auth/refresh/Tray (`logs/39-p2-deviceclient-auth-related.log`): `test_ws_client` (**17/17**), `test_policy_expiry` (**8/8**), `test_rc1_apps_and_tray` (**6/6**), `test_rc2_tray_dns` (**4/4**), `test_service_storage` (**7 PASS, 1 SKIP elevated ACL**), `test_tray_ui_polish` (**6/6**), `test_rc2` (**2/2**), và 3/3 kiểm tra đóng stream (`401` refresh, `409` `forward_time_request`, `400` `forward_tray_data`).
+- **Trạng thái đóng gói (29/12/2026):** **Đã phê duyệt đóng gói lại và cập nhật bản bàn giao `FINAL VERSION - DATASET210`**. Bộ cài `Final_version_update.zip` đã được rebuild (`e58f59a71ce4f9de2c5d896c5419e785cdc96876aefc3ec344fd73b27b549987`); mã băm đầy đủ xem `SHA256SUMS.txt` và `FINAL_QA_REPORT.md`. Bản sửa P2 đã **PASS regression tự động**; các minh chứng Live VM demo trước đó thuộc bản **trước sửa P2**.

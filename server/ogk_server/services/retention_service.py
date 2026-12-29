@@ -2,7 +2,15 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
-from models import Event
+from models import Event, ChildRequest, BudgetSnapshot
+
+
+def erase_requests(db, criterion, model=ChildRequest):
+    # Preserve the primary key and retry linkage, never the child's text.
+    return db.query(model).filter(criterion, model.erased == 0).update(
+        {"reason": None, "target": None, "review_note": None, "requested_minutes": None,
+         "reviewed_by": None, "reviewed_at": None, "erased": 1}, synchronize_session=False)
+
 
 DEFAULT_RETENTION_DAYS = 90
 
@@ -31,6 +39,8 @@ def purge_expired_activity_data(
         .filter(Event.ts < cutoff)
         .delete(synchronize_session=False)
     )
+    erase_requests(db, ChildRequest.created_at < cutoff)
+    db.query(BudgetSnapshot).filter(BudgetSnapshot.observed_at < cutoff).delete(synchronize_session=False)
     db.commit()
 
     return {

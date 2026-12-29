@@ -1,9 +1,13 @@
 from datetime import datetime, timezone
-from typing import Generic, Literal, TypeVar
-from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
+from typing import Annotated, Generic, Literal, TypeVar
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator, field_validator
 from contracts.app_rules import parse_app_rules
 from contracts.app_budget import parse_budgets
 from contracts.dns_rules import parse_dns_rules
+from contracts.display_time import as_utc
+from contracts.daily_quota import DEFAULT_TIMEZONE
+
+UTCDateTime = Annotated[datetime, AfterValidator(as_utc)]
 
 T = TypeVar("T")
 
@@ -18,12 +22,14 @@ class PaginatedResponse(BaseModel, Generic[T]):
 
 # 1. Parent
 class ParentCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     username: str = Field(min_length=3, max_length=100)
     password: str = Field(min_length=10)
 
 
 # 2. Child
 class ChildCreate(BaseModel):
+    age: int | None = Field(default=None, ge=1, le=17, strict=True)
     display_name: str = Field(min_length=1, max_length=100)
 
 
@@ -35,7 +41,7 @@ class EnrollmentCodeRequest(BaseModel):
 
 class EnrollmentCodeResponse(BaseModel):
     enrollment_code: str
-    expires_at: datetime
+    expires_at: UTCDateTime
 
 
 # Agent xác nhận ghép máy
@@ -86,7 +92,22 @@ class EventCreate(BaseModel):
     subject: str = Field(max_length=255)
     duration_sec: int = Field(ge=0)
     policy_id: str | None = None
-    client_event_id: str | None = Field(default=None, min_length=1, max_length=128)
+    model_config = {"extra": "forbid"}
+
+    @field_validator("subject")
+    @classmethod
+    def minimize(cls, value, info):
+        from contracts.event_privacy import subject_for
+        return subject_for(info.data.get("type"), value)
+
+    @field_validator("policy_id")
+    @classmethod
+    def check_policy_id(cls, value):
+        import re
+        if value is not None and not re.fullmatch(r"[\w.:-]{1,128}", value):
+            raise ValueError("Invalid policy id")
+        return value
+
     @field_validator("ts")
     @classmethod
     def normalize_ts_to_utc(cls, value: datetime) -> datetime:
@@ -94,8 +115,28 @@ class EventCreate(BaseModel):
             return value.replace(tzinfo=timezone.utc)
         return value.astimezone(timezone.utc)
 
+class EventTransport(EventCreate):
+    # Compatibility with older agents sending the receipt inline.
+    client_event_id: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_.:-]{1,128}$")
+
+
 class EventBatchRequest(BaseModel):
-    events: list[EventCreate] = Field(min_length=1, max_length=500)
+    model_config = ConfigDict(extra="forbid")
+    event_ids: list[str] | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="before")
+    @classmethod
+    def attach_receipts(cls, data):
+        if isinstance(data, dict) and data.get("event_ids") is not None:
+            ids, items = data["event_ids"], data.get("events")
+            if (not isinstance(ids, list) or not isinstance(items, list) or len(ids) != len(items)
+                    or any(not isinstance(i, str) for i in ids)
+                    or any(not isinstance(x, dict) or "client_event_id" in x for x in items)):
+                raise ValueError("Expected a single receipt for each event")
+            return {**data, "events": [dict(x, client_event_id=i) for x,i in zip(items,ids)]}
+        return data
+
+    events: list[EventTransport] = Field(min_length=1, max_length=500)
     purge_epoch: int = Field(default=0, strict=True, ge=0, le=2**63 - 1)
 
 
@@ -112,7 +153,7 @@ class EventResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    ts: datetime
+    ts: UTCDateTime
     device_id: int
     child_id: int
     type: str
@@ -128,18 +169,12 @@ class AuditResponse(BaseModel):
     action: str
     target_type: str
     target_id: str
-    created_at: datetime
+    created_at: UTCDateTime
 
 class ParentLogin(BaseModel):
+    otp: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
     username: str
     password: str
-    otp_code: str | None = Field(
-        default=None,
-        min_length=6,
-        max_length=6,
-        pattern=r"^\d{6}$",
-        description="Mã TOTP 6 chữ số (bắt buộc nếu tài khoản đã bật 2FA)"
-    )
 
 
 class DeviceRefreshRequest(BaseModel):
@@ -154,6 +189,7 @@ class AppRuleModel(BaseModel):
     rule_id: str = Field(min_length=1, max_length=128)
     sha256: str | None = None
     process_name: str | None = None
+    action: Literal["allow", "block"] = "block"
     set_by: str = Field(min_length=1, max_length=128)
 
     @model_validator(mode="after")
@@ -173,6 +209,7 @@ class DnsRulesModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
     whitelist: list[DomainRuleModel] = Field(default_factory=list, max_length=256)
     blacklist: list[DomainRuleModel] = Field(default_factory=list, max_length=256)
+    safesearch: bool = True
 
     @model_validator(mode="after")
     def validate_rules(self):
@@ -180,7 +217,29 @@ class DnsRulesModel(BaseModel):
         return self
 
 
+class TodayQuotaUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_version: int = Field(strict=True, gt=0)
+    minutes: int | None = Field(strict=True, ge=0, le=1440)
+
+
 class PolicyContent(BaseModel):
+    timezone: str = "Asia/Ho_Chi_Minh"
+    daily_quota_overrides: dict[str, int] = Field(default_factory=dict)
+
+    @field_validator("timezone")
+    @classmethod
+    def valid_timezone(cls, value):
+        from contracts.daily_quota import policy_timezone
+        policy_timezone(value)
+        return value
+
+    @field_validator("daily_quota_overrides", mode="before")
+    @classmethod
+    def valid_overrides(cls, value):
+        from contracts.daily_quota import validate_overrides
+        return validate_overrides(value)
+
     daily_quota_minutes: DailyQuota
     # schedule gồm 7 phần tử (Thứ 2 -> Chủ nhật), mỗi phần tử là mảng 48 số (0 hoặc 1)
     schedule: list[list[int]] = Field(
@@ -208,6 +267,62 @@ class RewardCreate(BaseModel):
     reward_min: int = Field(strict=True, ge=1, le=240)
 
 
+class RewardEvidenceUpload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    filename: str = Field(min_length=1, max_length=120)
+    content_base64: str = Field(min_length=1, max_length=7_000_000)
+
+
+class RewardCompleteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    evidence: RewardEvidenceUpload | None = None
+    evidences: list[RewardEvidenceUpload] | None = None
+
+    @model_validator(mode="after")
+    def validate_evidences(self):
+        if self.evidence is not None and self.evidences is not None:
+            raise ValueError("Chỉ gửi 'evidence' hoặc 'evidences', không gửi đồng thời cả hai.")
+        if self.evidences is not None and len(self.evidences) > 5:
+            raise ValueError("Mỗi nhiệm vụ chỉ được đính kèm tối đa 5 tệp minh chứng.")
+        return self
+
+
+class DetectedAppReportItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    process_name: str = Field(min_length=5, max_length=255)
+    display_name: str = Field(min_length=1, max_length=120)
+    sha256: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{64}$")
+    last_seen_at: datetime | None = None
+
+    @field_validator("process_name")
+    @classmethod
+    def check_basename(cls, value: str) -> str:
+        import re
+        cleaned = value.strip()
+        if not re.fullmatch(r'[^\\/:*?"<>|\x00-\x1f]{1,251}\.exe', cleaned, re.I):
+            raise ValueError("process_name must be an exact .exe basename")
+        return cleaned.casefold()
+
+    @field_validator("sha256")
+    @classmethod
+    def normalize_hash(cls, value: str | None) -> str | None:
+        return value.lower() if value else None
+
+
+class DetectedAppBatchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    apps: list[DetectedAppReportItem] = Field(min_length=1, max_length=100)
+
+
+class DetectedAppResponse(BaseModel):
+    process_name: str
+    display_name: str
+    sha256: str | None = None
+    last_seen_at: UTCDateTime | None = None
+    device_id: int | None = None
+    device_name: str | None = None
+
+
 class PolicyUpdateRequest(BaseModel):
     expected_version: int | None = Field(default=None, gt=0)
     content: PolicyContent
@@ -228,7 +343,7 @@ class AuditLogItem(BaseModel):
     ip_address: str | None
     before_value: str | None
     after_value: str | None
-    created_at: datetime
+    created_at: UTCDateTime
 
 class BudgetUsage(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -238,15 +353,17 @@ class BudgetUsage(BaseModel):
 
 
 class HeartbeatRequest(BaseModel):
+    manual_locked: bool | None = Field(default=None, strict=True)
     budget_usage: BudgetUsage | None = None
     status: Literal["online", "locked", "idle"]
     quota_used_sec: int = Field(ge=0)
+    bonus_sec: int | None = Field(default=None, ge=0)
     policy_version: int = Field(ge=0)
     purge_child_id: int | None = Field(default=None, strict=True, gt=0, le=2**63 - 1)
     purge_epoch: int = Field(default=0, strict=True, ge=0, le=2**63 - 1)
 
 class HeartbeatResponse(BaseModel):
-    server_time: datetime
+    server_time: UTCDateTime
     latest_policy_version: int
     needs_policy_update: bool
     pending_commands: list[dict] = []
@@ -282,9 +399,9 @@ class DeviceCommandResponse(BaseModel):
     command_type: Literal["lock", "unlock", "add_time", "purge"]
     payload: str
     status: Literal["pending", "delivered", "acked"]
-    created_at: datetime
-    delivered_at: datetime | None = None
-    acked_at: datetime | None = None
+    created_at: UTCDateTime
+    delivered_at: UTCDateTime | None = None
+    acked_at: UTCDateTime | None = None
 
 # 8. Child Requests (xin giờ / báo chặn nhầm)
 class ChildRequestCreate(BaseModel):
@@ -295,7 +412,12 @@ class ChildRequestCreate(BaseModel):
 
     @model_validator(mode="after")
     def validate_request_fields(self):
+        if self.target:
+            from contracts.event_privacy import subject_for
+            self.target = subject_for("blocked_app", self.target.strip())
         if self.request_type == "extra_time":
+            if self.target not in (None, "budget_game", "budget_study"):
+                raise ValueError("Invalid time scope")
             if self.requested_minutes is None:
                 self.requested_minutes = 15
         elif self.request_type == "unblock_mistake":
@@ -306,6 +428,7 @@ class ChildRequestCreate(BaseModel):
 
 
 class ChildRequestReview(BaseModel):
+    confirm_daily_budget: bool = Field(default=False, strict=True)
     decision: Literal["approve", "reject"]
     granted_minutes: int | None = Field(default=15, ge=1, le=240)
     review_note: str | None = Field(default=None, max_length=500)
@@ -324,8 +447,13 @@ class ChildRequestResponse(BaseModel):
     status: Literal["pending", "approved", "rejected"]
     reviewed_by: int | None = None
     review_note: str | None = None
-    created_at: datetime
-    reviewed_at: datetime | None = None
+    created_at: UTCDateTime
+    reviewed_at: UTCDateTime | None = None
+
+
+class DeviceRequestsResponse(PaginatedResponse[ChildRequestResponse]):
+    has_pending_extra_time: bool = False
+    timezone: str = DEFAULT_TIMEZONE
 
 
 # 9. Reports (Ngày / Tuần, Top 10, Block / Request)
@@ -340,12 +468,20 @@ class ReportTopUsageItem(BaseModel):
     subject: str
     duration_sec: int
     count: int
+    display_name: str | None = None
+    detected_filenames: list[str] = Field(default_factory=list)
+    rename_detected: bool = False
+    sha256_matched: bool = False
 
 
 class ReportTopBlockedItem(BaseModel):
     type: Literal["blocked_app", "blocked_domain"]
     subject: str
     count: int
+    display_name: str | None = None
+    detected_filenames: list[str] = Field(default_factory=list)
+    rename_detected: bool = False
+    sha256_matched: bool = False
 
 
 class ReportBlocksSummary(BaseModel):
@@ -374,18 +510,3 @@ class ChildReportResponse(BaseModel):
     top_domains: list[ReportTopUsageItem]
     blocks: ReportBlocksSummary
     requests: ReportRequestsSummary
-
-
-class TotpSetupResponse(BaseModel):
-    secret: str
-    otpauth_uri: str
-    totp_enabled: bool
-
-
-class TotpCodeRequest(BaseModel):
-    otp_code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
-
-
-class TotpStatusResponse(BaseModel):
-    totp_enabled: bool
-    message: str

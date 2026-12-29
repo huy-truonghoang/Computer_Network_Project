@@ -360,6 +360,67 @@ class WebSocketClientStateTests(unittest.TestCase):
         self.assertIn("auth_failed", states)
         self.assertEqual(client.state, "stopped")
 
+    def test_server_time_header_pong_and_resync_ping_on_not_yet_valid(self):
+        from types import SimpleNamespace
+        from contracts.command_protocol import CommandResult
+
+        stop = threading.Event()
+        device = FakeDevice()
+        observed: list[str] = []
+        clock = {"now": 0.0}
+
+        class HeaderWS(FakeWebSocket):
+            def __init__(self, incoming):
+                super().__init__(incoming)
+                self.response = SimpleNamespace(headers={"x-ogk-server-time": "2026-12-25T06:50:00+00:00"})
+
+        def on_command(cmd):
+            return CommandResult(cmd["command_id"], "not_yet_valid")
+
+        fake_conn = HeaderWS([
+            json.dumps({"type": "command", "command_id": 9, "command_type": "lock", "payload": {}}),
+            json.dumps({"type": "pong", "server_time": "2026-12-25T06:50:05+00:00"}),
+        ])
+        orig_send = fake_conn.send
+
+        def send_and_stop(data: str) -> None:
+            orig_send(data)
+            parsed = json.loads(data)
+            if parsed["type"] == "ping":
+                # Keep loop alive to read pong; stop on next recv timeout.
+                pass
+
+        fake_conn.send = send_and_stop
+        orig_recv = fake_conn.recv
+
+        def recv_and_stop(timeout=None):
+            if not fake_conn._incoming:
+                stop.set()
+            return orig_recv(timeout=timeout)
+
+        fake_conn.recv = recv_and_stop
+
+        client = DeviceWebSocketClient(
+            device,
+            on_command=on_command,
+            connect_fn=lambda url, **kwargs: fake_conn,
+            monotonic=lambda: clock["now"],
+            on_server_time=observed.append,
+            ping_interval=60.0,
+            ping_timeout=5.0,
+            recv_timeout=0.05,
+            signed_commands=True,
+        )
+        client.run_forever(stop)
+
+        self.assertEqual(observed, [
+            "2026-12-25T06:50:00+00:00",
+            "2026-12-25T06:50:05+00:00",
+        ])
+        self.assertEqual(fake_conn.sent[0]["type"], "nack")
+        self.assertEqual(fake_conn.sent[0]["reason"], "not_yet_valid")
+        self.assertEqual(fake_conn.sent[1], {"type": "ping"})
+
 
 class CommandVerificationAndStoreTests(unittest.TestCase):
     def setUp(self):
@@ -483,6 +544,42 @@ CommandProcessor(Path(fixture["path"]), 42, bytes.fromhex(fixture["key"]), parti
         self.assertEqual(self._count(), 0)
         self.assertIsNone(self._processor().process(command).reason)
         self.assertEqual(self._count(), 1)
+
+    def test_server_clock_tolerates_host_vm_skew_while_enforcing_window(self):
+        from datetime import datetime, timedelta, timezone
+        from agent.ogk_agent.network.command_processor import CommandProcessor, ServerClock
+
+        mono = {"t": 100.0}
+        clock = ServerClock(monotonic=lambda: mono["t"])
+        self.assertFalse(clock.observe(None))
+        self.assertFalse(clock.observe("not-a-timestamp"))
+        self.assertFalse(clock.observe(12345))
+
+        server_now = datetime(2026, 12, 25, 6, 50, 0, tzinfo=timezone.utc)
+        self.assertTrue(clock.observe(server_now.isoformat().replace("+00:00", "Z")))
+        mono["t"] = 102.5
+        self.assertEqual(clock.now(), server_now + timedelta(seconds=2.5))
+
+        # Local wall clock is skewed 25s behind the server, yet ServerClock keeps validation accurate.
+        processor = CommandProcessor(self.path, 42, self.key, self._effect, clock=clock.now)
+        skewed_local = server_now - timedelta(seconds=25)
+        with patch("agent.ogk_agent.network.command_processor.datetime") as mock_dt:
+            mock_dt.now.return_value = skewed_local
+            mock_dt.fromisoformat.side_effect = datetime.fromisoformat
+            self.assertIsNone(processor.process(self._command(10, created=server_now)).reason)
+            self.assertEqual(
+                processor.process(self._command(11, created=server_now + timedelta(seconds=10))).reason,
+                "not_yet_valid",
+            )
+            self.assertEqual(
+                processor.process(self._command(12, created=server_now - timedelta(seconds=60))).reason,
+                "expired",
+            )
+        self.assertEqual(self._count(), 1)
+        clock.reset()
+        with patch("agent.ogk_agent.network.command_processor.datetime") as mock_dt:
+            mock_dt.now.return_value = skewed_local
+            self.assertEqual(clock.now(), skewed_local)
 
 
 class AgentTLSTests(unittest.TestCase):

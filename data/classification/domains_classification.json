@@ -1,5 +1,5 @@
 {
-  "version": "w2-w3-repo-1.0",
+  "version": "2026.12-final-dataset-approved",
   "total_items": 210,
   "categories": [
     "giao_duc",
@@ -7,8 +7,7 @@
     "mang_xa_hoi",
     "tro_choi",
     "khong_phu_hop",
-    "chua_phan_loai",
-    "doh_endpoint"
+    "chua_phan_loai"
   ],
   "nt6_permanent_allow": [
     "Cổng thông tin trường học (*.edu.vn)",
@@ -17,1021 +16,1051 @@
   ],
   "items": [
     {
-      "domain": "portal-truonghoc-01.edu.vn",
+      "domain": "hcmus.edu.vn",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "portal-truonghoc-02.edu.vn",
+      "domain": "vnuhcm.edu.vn",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "portal-truonghoc-03.edu.vn",
+      "domain": "hcmut.edu.vn",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "portal-truonghoc-04.edu.vn",
+      "domain": "uit.edu.vn",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "portal-truonghoc-05.edu.vn",
+      "domain": "hust.edu.vn",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "portal-truonghoc-06.edu.vn",
+      "domain": "vnu.edu.vn",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "portal-truonghoc-07.edu.vn",
+      "domain": "ctu.edu.vn",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "portal-truonghoc-08.edu.vn",
+      "domain": "hcmue.edu.vn",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "portal-truonghoc-09.edu.vn",
+      "domain": "hanu.edu.vn",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "portal-truonghoc-10.edu.vn",
+      "domain": "ueh.edu.vn",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "thuvien-so-11.edu.vn",
+      "domain": "mit.edu",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "thuvien-so-12.edu.vn",
+      "domain": "stanford.edu",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "thuvien-so-13.edu.vn",
+      "domain": "harvard.edu",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "thuvien-so-14.edu.vn",
+      "domain": "ox.ac.uk",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "thuvien-so-15.edu.vn",
+      "domain": "cam.ac.uk",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "hoctructuyen-16.edu.vn",
+      "domain": "khanacademy.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "openstax.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "coursera.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "edx.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "dictionary.cambridge.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hcmussh.edu.vn",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "hoctructuyen-17.edu.vn",
+      "domain": "hcmiu.edu.vn",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "hoctructuyen-18.edu.vn",
+      "domain": "uel.edu.vn",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "hoctructuyen-19.edu.vn",
+      "domain": "uhsvnu.edu.vn",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "hoctructuyen-20.edu.vn",
+      "domain": "agu.edu.vn",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": true
     },
     {
-      "domain": "hoctap-morong-01.edu.vn",
+      "domain": "hcmier.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "ptnk.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "duolingo.com",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-02.edu.vn",
+      "domain": "cornell.edu",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-03.edu.vn",
+      "domain": "instructure.com",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-04.edu.vn",
+      "domain": "quizlet.com",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-05.edu.vn",
+      "domain": "udemy.com",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-06.edu.vn",
+      "domain": "berkeley.edu",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-07.edu.vn",
+      "domain": "clever.com",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-08.edu.vn",
+      "domain": "ixl.com",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-09.edu.vn",
+      "domain": "collegeboard.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-10.edu.vn",
+      "domain": "wisc.edu",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-11.edu.vn",
+      "domain": "ubc.ca",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-12.edu.vn",
+      "domain": "umn.edu",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-13.edu.vn",
+      "domain": "asu.edu",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-14.edu.vn",
+      "domain": "wordwall.net",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-15.edu.vn",
+      "domain": "uci.edu",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-16.edu.vn",
+      "domain": "classlink.com",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-17.edu.vn",
+      "domain": "padlet.com",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-18.edu.vn",
+      "domain": "ucla.edu",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-19.edu.vn",
+      "domain": "utoronto.ca",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-20.edu.vn",
+      "domain": "columbia.edu",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-21.edu.vn",
+      "domain": "kahoot.it",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-22.edu.vn",
+      "domain": "psu.edu",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-23.edu.vn",
+      "domain": "colorado.edu",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-24.edu.vn",
+      "domain": "wayground.com",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-25.edu.vn",
+      "domain": "ted.com",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-26.edu.vn",
+      "domain": "illinois.edu",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-27.edu.vn",
+      "domain": "umich.edu",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-28.edu.vn",
+      "domain": "code.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-29.edu.vn",
+      "domain": "unesco.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-30.edu.vn",
+      "domain": "geeksforgeeks.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-31.edu.vn",
+      "domain": "britishcouncil.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-32.edu.vn",
+      "domain": "geogebra.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-33.edu.vn",
+      "domain": "zearn.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-34.edu.vn",
+      "domain": "learningapps.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-35.edu.vn",
+      "domain": "cambridgeenglish.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-36.edu.vn",
+      "domain": "poets.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-37.edu.vn",
+      "domain": "greatschools.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-38.edu.vn",
+      "domain": "lausd.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-39.edu.vn",
+      "domain": "microbit.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-40.edu.vn",
+      "domain": "quill.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-41.edu.vn",
+      "domain": "edutopia.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-42.edu.vn",
+      "domain": "ielts.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-43.edu.vn",
+      "domain": "brilliant.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-44.edu.vn",
+      "domain": "raz-kids.com",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-45.edu.vn",
+      "domain": "readingrockets.org",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-46.edu.vn",
+      "domain": "timeforkids.com",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-47.edu.vn",
+      "domain": "getepic.com",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-48.edu.vn",
+      "domain": "factmonster.com",
       "category": "giao_duc",
       "default_action_6_11": "allow",
       "nt6_exempt": false
     },
     {
-      "domain": "hoctap-morong-49.edu.vn",
-      "category": "giao_duc",
-      "default_action_6_11": "allow",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "hoctap-morong-50.edu.vn",
-      "category": "giao_duc",
-      "default_action_6_11": "allow",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "thieunhi-video-01.example.org",
+      "domain": "pbskids.org",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-02.example.org",
+      "domain": "kids.nationalgeographic.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-03.example.org",
+      "domain": "storyberries.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-04.example.org",
+      "domain": "storynory.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-05.example.org",
+      "domain": "funbrain.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-06.example.org",
+      "domain": "highlightskids.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-07.example.org",
+      "domain": "sesamestreet.org",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-08.example.org",
+      "domain": "scholastic.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-09.example.org",
+      "domain": "sciencekids.co.nz",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-10.example.org",
+      "domain": "natgeokids.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-11.example.org",
+      "domain": "youtube.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-12.example.org",
+      "domain": "netflix.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-13.example.org",
+      "domain": "vimeo.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-14.example.org",
+      "domain": "twitch.tv",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-15.example.org",
+      "domain": "imdb.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-16.example.org",
+      "domain": "bilibili.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-17.example.org",
+      "domain": "dailymotion.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-18.example.org",
+      "domain": "primevideo.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-19.example.org",
+      "domain": "disneyplus.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-20.example.org",
+      "domain": "paramountplus.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-21.example.org",
+      "domain": "crunchyroll.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-22.example.org",
+      "domain": "hulu.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-23.example.org",
+      "domain": "hbomax.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-24.example.org",
+      "domain": "plex.tv",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-25.example.org",
+      "domain": "disney.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-26.example.org",
+      "domain": "pluto.tv",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-27.example.org",
+      "domain": "peacocktv.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-28.example.org",
+      "domain": "hotstar.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-29.example.org",
+      "domain": "itv.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-30.example.org",
+      "domain": "fptplay.vn",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-31.example.org",
+      "domain": "iqiyi.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-32.example.org",
+      "domain": "youku.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-33.example.org",
+      "domain": "v.qq.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-34.example.org",
+      "domain": "spotify.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-35.example.org",
+      "domain": "soundcloud.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-36.example.org",
+      "domain": "audible.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-37.example.org",
+      "domain": "pandora.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-38.example.org",
+      "domain": "deezer.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-39.example.org",
+      "domain": "shazam.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "thieunhi-video-40.example.org",
+      "domain": "tidal.com",
       "category": "giai_tri",
       "default_action_6_11": "quota_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-01.example.net",
+      "domain": "facebook.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-02.example.net",
+      "domain": "instagram.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-03.example.net",
+      "domain": "threads.net",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-04.example.net",
+      "domain": "x.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-05.example.net",
+      "domain": "tiktok.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-06.example.net",
+      "domain": "pinterest.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-07.example.net",
+      "domain": "linkedin.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-08.example.net",
+      "domain": "snapchat.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-09.example.net",
+      "domain": "reddit.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-10.example.net",
+      "domain": "discord.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-11.example.net",
+      "domain": "tumblr.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-12.example.net",
+      "domain": "bsky.app",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-13.example.net",
+      "domain": "weibo.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-14.example.net",
+      "domain": "vk.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-15.example.net",
+      "domain": "ok.ru",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-16.example.net",
+      "domain": "quora.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-17.example.net",
+      "domain": "flickr.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-18.example.net",
+      "domain": "medium.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-19.example.net",
+      "domain": "blogger.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-20.example.net",
+      "domain": "imgur.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-21.example.net",
+      "domain": "douyin.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-22.example.net",
+      "domain": "xiaohongshu.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-23.example.net",
+      "domain": "nextdoor.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-24.example.net",
+      "domain": "zhihu.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-25.example.net",
+      "domain": "pikabu.ru",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-26.example.net",
+      "domain": "mastodon.social",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-27.example.net",
+      "domain": "minds.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-28.example.net",
+      "domain": "gettr.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-29.example.net",
+      "domain": "locals.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "mangxahoi-demo-30.example.net",
+      "domain": "mewe.com",
       "category": "mang_xa_hoi",
       "default_action_6_11": "block",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-01.example.com",
+      "domain": "chess.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-02.example.com",
+      "domain": "lichess.org",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-03.example.com",
+      "domain": "chesskid.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-04.example.com",
+      "domain": "coolmathgames.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-05.example.com",
+      "domain": "mathplayground.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-06.example.com",
+      "domain": "abcya.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-07.example.com",
+      "domain": "scratch.mit.edu",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-08.example.com",
+      "domain": "epicgames.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-09.example.com",
+      "domain": "roblox.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-10.example.com",
+      "domain": "steampowered.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-11.example.com",
+      "domain": "nintendo.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-12.example.com",
+      "domain": "ea.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-13.example.com",
+      "domain": "itch.io",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-14.example.com",
+      "domain": "playstation.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-15.example.com",
+      "domain": "poki.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-16.example.com",
+      "domain": "xbox.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-17.example.com",
+      "domain": "crazygames.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-18.example.com",
+      "domain": "supercell.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-19.example.com",
+      "domain": "riotgames.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-20.example.com",
+      "domain": "battle.net",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-21.example.com",
+      "domain": "rockstargames.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-22.example.com",
+      "domain": "minecraft.net",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-23.example.com",
+      "domain": "pokemon.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-24.example.com",
+      "domain": "blizzard.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-25.example.com",
+      "domain": "ubisoft.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-26.example.com",
+      "domain": "gog.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-27.example.com",
+      "domain": "fortnite.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-28.example.com",
+      "domain": "hoyoverse.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-29.example.com",
+      "domain": "activision.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
     },
     {
-      "domain": "trochoi-demo-30.example.com",
+      "domain": "nexon.com",
       "category": "tro_choi",
       "default_action_6_11": "schedule_limited",
       "nt6_exempt": false
@@ -1097,183 +1126,158 @@
       "nt6_exempt": false
     },
     {
-      "domain": "khongphuhop-sim-11.example.org",
-      "category": "khong_phu_hop",
-      "default_action_6_11": "block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "khongphuhop-sim-12.example.org",
-      "category": "khong_phu_hop",
-      "default_action_6_11": "block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "khongphuhop-sim-13.example.org",
-      "category": "khong_phu_hop",
-      "default_action_6_11": "block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "khongphuhop-sim-14.example.org",
-      "category": "khong_phu_hop",
-      "default_action_6_11": "block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "khongphuhop-sim-15.example.org",
-      "category": "khong_phu_hop",
-      "default_action_6_11": "block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-01.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-02.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-03.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-04.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-05.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-06.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-07.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-08.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-09.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-10.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-11.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-12.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-13.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-14.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-15.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-16.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-17.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-18.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-19.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
-      "domain": "chuaphanloai-20.example.info",
-      "category": "chua_phan_loai",
-      "default_action_6_11": "warn_or_block",
-      "nt6_exempt": false
-    },
-    {
       "domain": "dns.google",
-      "category": "doh_endpoint",
+      "category": "chua_phan_loai",
       "default_action_6_11": "block_doh",
-      "nt6_exempt": false
+      "nt6_exempt": false,
+      "technical_type": "doh_endpoint"
     },
     {
       "domain": "cloudflare-dns.com",
-      "category": "doh_endpoint",
+      "category": "chua_phan_loai",
       "default_action_6_11": "block_doh",
-      "nt6_exempt": false
+      "nt6_exempt": false,
+      "technical_type": "doh_endpoint"
     },
     {
       "domain": "dns.quad9.net",
-      "category": "doh_endpoint",
+      "category": "chua_phan_loai",
       "default_action_6_11": "block_doh",
-      "nt6_exempt": false
+      "nt6_exempt": false,
+      "technical_type": "doh_endpoint"
     },
     {
       "domain": "doh.opendns.com",
-      "category": "doh_endpoint",
+      "category": "chua_phan_loai",
       "default_action_6_11": "block_doh",
-      "nt6_exempt": false
+      "nt6_exempt": false,
+      "technical_type": "doh_endpoint"
     },
     {
       "domain": "dns.adguard-dns.com",
-      "category": "doh_endpoint",
+      "category": "chua_phan_loai",
       "default_action_6_11": "block_doh",
+      "nt6_exempt": false,
+      "technical_type": "doh_endpoint"
+    },
+    {
+      "domain": "amazon.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "ebay.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "aliexpress.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "etsy.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "alibaba.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "walmart.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "temu.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "target.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "homedepot.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "rakuten.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "bestbuy.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "nike.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "ikea.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "shein.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "taobao.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "flipkart.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "costco.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "shop.app",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "shopee.vn",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "lazada.vn",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
       "nt6_exempt": false
     }
   ]

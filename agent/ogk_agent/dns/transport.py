@@ -4,8 +4,8 @@ from collections.abc import Callable
 from contextlib import ExitStack
 import socket
 import logging
-from socketserver import BaseRequestHandler, StreamRequestHandler, ThreadingTCPServer, UDPServer
-from threading import Event, Thread
+from socketserver import BaseRequestHandler, StreamRequestHandler, ThreadingTCPServer, ThreadingUDPServer, UDPServer
+from threading import BoundedSemaphore, Event, Thread
 
 import dns.exception
 import dns.flags
@@ -25,7 +25,60 @@ def make_reply(query: dns.message.Message, rcode: int) -> dns.message.Message:
     return response
 
 
+class AdapterResolvers:
+    """Use only DNS addresses from the leased adapter and the configured fallback."""
+    def __init__(self, fallback):
+        self.fallback = fallback
+        self.addresses = ()
+        self.preferred = None
+        self.refresh({})
+
+    def refresh(self, snapshot):
+        from ipaddress import ip_address
+        from uuid import UUID
+        addresses = []
+        for row in snapshot.get("Families", []):
+            original = row.get("OriginalAddresses") or row.get("StaticAddresses") or []
+            if row["Family"] == "IPv4" and not row.get("StaticAddresses"):
+                try:
+                    import winreg
+                    path = r"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces" + "\\{%s}" % UUID(snapshot["AdapterGuid"])
+                    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, path) as key:
+                        current = winreg.QueryValueEx(key, "DhcpNameServer")[0].replace(",", " ").split()
+                    original = current or original
+                except (ImportError, OSError, ValueError, KeyError):
+                    pass
+            addresses.extend(original)
+        valid = []
+        for raw in [*addresses, self.fallback]:
+            try:
+                ip = ip_address(str(raw))
+            except ValueError:
+                continue
+            ip = getattr(ip, "ipv4_mapped", None) or ip
+            if (ip.is_loopback or ip.is_multicast or ip.is_unspecified or ip.is_link_local
+                    or str(ip) == "255.255.255.255"):
+                continue
+            if str(ip) not in valid:
+                valid.append(str(ip))
+        candidates = tuple(valid[:2] + ([valid[-1]] if len(valid) > 2 else []))
+        if self.addresses != candidates:
+            self.addresses = candidates
+            self.preferred = None
+
+    def resolve(self, query):
+        addresses, first = self.addresses, self.preferred
+        for host in sorted(addresses, key=lambda item: item != first):
+            reply = forward_udp(query, (host, 53))
+            if reply.rcode() != dns.rcode.SERVFAIL:
+                self.preferred = host
+                return reply
+        return make_reply(query, dns.rcode.SERVFAIL)
+
+
 def forward_udp(query: dns.message.Message, upstream: tuple[str, int]) -> dns.message.Message:
+    if isinstance(upstream, AdapterResolvers):
+        return upstream.resolve(query)
     host, port = upstream
     try:
         reply, _ = dns.query.udp_with_fallback(query, host, port=port, timeout=2.0)
@@ -97,10 +150,30 @@ def _exclusive_bind(listener: socket.socket) -> None:
         listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
 
 
-class _UDPServer(UDPServer):
+class _UDPServer(ThreadingUDPServer):
+    daemon_threads = True
+    allow_reuse_address = False
+    _slots = BoundedSemaphore(64)
+
     def server_bind(self) -> None:
         _exclusive_bind(self.socket)
         super().server_bind()
+
+    def process_request(self, request, client_address) -> None:
+        if not self._slots.acquire(blocking=False):
+            logging.warning("DNS UDP concurrency cap reached; dropping excess query")
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self._slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address) -> None:
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._slots.release()
 
 
 class _IPv6UDPServer(_UDPServer):

@@ -79,6 +79,8 @@ class AppControlTests(unittest.TestCase):
             self.assertEqual(service.foreground_group(sample, rules), "game")
             self.assertIsNone(AppController(target_session=session + 1).foreground_group(sample, rules))
             self.assertIsNone(AppController(target_user="other").foreground_group(sample, rules))
+            controller.set_rules([raw_rule(name=exe.name),
+                                  dict(raw_rule(digest=digest), rule_id="by-hash", action="allow")])
             controller.set_budget(rules, frozenset({"study"}))
             controller.scan_once([proc])
             self.assertIsNone(child.poll())
@@ -95,6 +97,14 @@ class AppControlTests(unittest.TestCase):
         names = parse_app_rules([raw_rule(name="GAME.EXE")])
         self.assertIsNotNone(find_app_rule("game.exe", None, names))
         self.assertIsNone(find_app_rule("mygame.exe", None, names))
+        self.assertEqual(names[0].action, "block")
+        allowed = dict(raw_rule(name="GAME.EXE"), action="allow", rule_id="allowed")
+        rules = parse_app_rules([allowed, raw_rule(digest="b" * 64)])
+        self.assertEqual(find_app_rule("game.exe", "b" * 64, rules).action, "block")
+        self.assertEqual(find_app_rule("game.exe", "a" * 64, rules).action, "allow")
+        for bad in ([allowed, raw_rule(name="game.exe")], [dict(allowed, action="skip")]):
+            with self.assertRaises(ValueError):
+                parse_app_rules(bad)
         for invalid in (None, {}, [raw_rule()], [raw_rule(digest="bad")],
                         [raw_rule(name="folder/game.exe")], [raw_rule(name="*.exe")],
                         [raw_rule(name="game.exe"), raw_rule(name="other.exe")]):

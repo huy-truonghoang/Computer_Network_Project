@@ -53,7 +53,7 @@ def _wait_until(predicate, timeout: float = 5.0, interval: float = 0.02) -> bool
 @contextmanager
 def live_t08_server(folder: Path, hmac_key: str):
     modules = ("main", "database", "models", "schemas", "command_delivery",
-               "api.event_batch", "api.activity_purge", "api")
+               "api.event_batch", "api.activity_purge", "api.profile_erasure", "api")
     previous = {name: sys.modules.pop(name) for name in modules if name in sys.modules}
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.bind(("127.0.0.1", 0))
@@ -338,6 +338,73 @@ class T07T08WebSocketIntegrationTests(_EnrollmentFixture, unittest.TestCase):
 
         self.assertFalse(ws_thread.is_alive())
         self.assertEqual(ws_client.state, "stopped")
+
+    def test_ws_server_clock_acks_first_attempt_when_local_clock_lags_20s(self):
+        from agent.ogk_agent.network import command_processor as cp_mod
+
+        device, csrf = self._enroll_device()
+        clock = cp_mod.ServerClock()
+        real_dt = cp_mod.datetime
+
+        class LaggedLocalDateTime:
+            @staticmethod
+            def now(tz=None):
+                return real_dt.now(tz) - timedelta(seconds=20)
+
+            @staticmethod
+            def fromisoformat(value):
+                return real_dt.fromisoformat(value)
+
+        acked: list[int] = []
+        ack_lock = threading.Lock()
+        stop_event = threading.Event()
+
+        def on_command(db, msg: dict) -> dict:
+            return {"ok": True, "id": msg["command_id"]}
+
+        processor = CommandProcessor(
+            self.agent_dir / "skew-state.db", device.device_id, device.command_key,
+            on_command, clock=clock.now,
+        )
+        ws_client = DeviceWebSocketClient(
+            device,
+            on_command=processor.process,
+            signed_commands=True,
+            on_ack_ok=lambda cid: (ack_lock.acquire(), acked.append(cid), ack_lock.release()),
+            on_server_time=clock.observe,
+            recv_timeout=0.1,
+            ping_interval=60.0,
+            ping_timeout=5.0,
+        )
+        with patch.object(cp_mod, "datetime", LaggedLocalDateTime):
+            self.assertLess((real_dt.now(timezone.utc) - cp_mod.datetime.now(timezone.utc)).total_seconds(), 25.0)
+            self.assertGreater((real_dt.now(timezone.utc) - cp_mod.datetime.now(timezone.utc)).total_seconds(), 15.0)
+            ws_thread = threading.Thread(target=ws_client.run_forever, args=(stop_event,), daemon=True)
+            ws_thread.start()
+            try:
+                self.assertTrue(_wait_until(lambda: ws_client.state == "connected", timeout=5.0))
+                self.assertLess(abs((real_dt.now(timezone.utc) - clock.now()).total_seconds()), 2.0)
+
+                for command_type, extra in (("lock", {}), ("unlock", {}), ("add_time", {"minutes": 15})):
+                    started = time.monotonic()
+                    resp = self.api.post(
+                        f"/devices/{device.device_id}/commands",
+                        headers=csrf,
+                        json={"command_type": command_type, **extra},
+                    )
+                    self.assertEqual(resp.status_code, 200)
+                    cmd_id = resp.json()["id"]
+                    self.assertTrue(_wait_until(lambda cid=cmd_id: cid in acked, timeout=2.0))
+                    self.assertLess(time.monotonic() - started, 1.0)
+                    with self.server.SessionLocal() as db:
+                        model = importlib.import_module("models").DeviceCommandDelivery
+                        row = db.get(model, cmd_id)
+                        self.assertEqual(row.attempts, 1)
+                        self.assertEqual(row.outcome, "acked")
+            finally:
+                stop_event.set()
+                ws_thread.join(timeout=3.0)
+        self.assertFalse(ws_thread.is_alive())
 
 
 class T07CommandDeliveryIntegrationTests(_EnrollmentFixture, unittest.TestCase):

@@ -1,0 +1,109 @@
+20/12/2026 | Selected local lab output | AppContainer=1, elevation=0
+=== build3.log ===
+Runtime populated
+OK: isolated runtime, Service imports, TLS, SQLite, DNS dataset, Tk Tray
+OpenGuardKids-win-x64.zip c9e412d88561a01fd559381e0e1ab4acfe1abff1fc5c82f497855ad9a2623ba3
+
+=== manifest3.log ===
+exact 2599 c9e412d88561a01fd559381e0e1ab4acfe1abff1fc5c82f497855ad9a2623ba3
+OK: isolated runtime, Service imports, TLS, SQLite, DNS dataset, Tk Tray
+Press any key to continue . . . 
+
+=== ui3.log ===
+udp port 53 blocked 6/6, CNAME forcesafesearch.google.com.
+tcp port 53 blocked 6/6, CNAME forcesafesearch.google.com.
+ERROR:root:Windows rejected the tray icon
+Traceback (most recent call last):
+    self.tray_icon.run(setup=self._setup_tray)
+    self._run()
+    self._hwnd = self._create_window(self._atom)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    win32.ChangeWindowMessageFilterEx(
+    raise ctypes.WinError()
+PermissionError: [WinError 5] Access is denied.
+closed True
+
+=== launcher3.log ===
+INFO:     Started server process [23404]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on https://127.0.0.1:45592 (Press CTRL+C to quit)
+POST /parents 201
+POST /auth/login 200
+POST /parents/1/children 201
+POST /enrollment-codes 201
+PACKAGED TLS enroll DPAPI policy events NT6 OK 1 1
+GET /family/devices 200
+GET /children/1/policy 200
+PUT /children/1/policy 200
+signed sync explicit heartbeat 0.125
+INFO:     127.0.0.1:53439 - "WebSocket /ws/device" [accepted]
+INFO:     connection open
+POST /devices/1/commands 200
+WSS +15 persisted 0.09400000000096043
+POST /children/1/devices/1/rewards 201
+POST /children/1/devices/1/rewards/<task-id>/approve 200
+POST /children/1/devices/1/rewards/<task-id>/approve 200
+Reward twice -> 1200.0
+POST /requests/1/review 200
+POST /requests/2/review 200
+GET /children/1/reports 200
+GET /children/1/audits 200
+GET /children/1/reports 200
+url rejected 422
+url rejected 422
+plaintext absent, database ('wal',)
+GET /admin/summary 403
+POST /parents 201
+POST /auth/login 200
+GET /children/1/policy 404
+POST /auth/login 200
+DELETE /children/1/data?include_requests=true 202
+GET /children/1/purges/1 200
+GET /children/1/purges/1 200
+GET /children/1/purges/1 200
+GET /children/1/purges/1 200
+GET /children/1/purges/1 200
+GET /children/1/reports 200
+purged payload OK
+INFO:     connection closed
+POST /auth/totp/setup 200
+POST /auth/totp/confirm 200
+POST /auth/logout 200
+POST /auth/login 401
+POST /auth/login 401
+QR decoded and OTP replay rejected
+INFO:     Started server process [23124]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on https://127.0.0.1:45592 (Press CTRL+C to quit)
+POST /auth/login 200
+GET /family/devices 200
+RESTART OK
+Role updated. Sign in again.
+operator audit OK
+
+=== extras.log ===
+elevated 0
+wrong key rejected, profile migration OK
+aggregate admin, denied foreign child OK
+pending 91d deleted, schema=7, PSL OK
+
+=== dns.log ===
+udp public=50/50 neutral=10/10
+udp block=50/50 edu_allowed=20/20 boundary_safesearch=3/3
+tcp public=50/50 neutral=10/10
+tcp block=50/50 edu_allowed=20/20 boundary_safesearch=3/3
+
+=== four/suite.log ===
+test_native_acl_creation_when_elevated (test_service_storage.ServiceStorageTests.test_native_acl_creation_when_elevated) ... skipped 'Native ProgramData ACL provisioning requires an elevated administrator'
+T13 HTTPS/WSS mismatch rejected before headers; correct pin accepted
+ERROR: test_rejects_wrong_user_or_wrong_session_after_read (test_secure_pipe_native.SecurePipeNativeTests.test_rejects_wrong_user_or_wrong_session_after_read) (wrong_user=True)
+PermissionError: [WinError 5] Access is denied.
+ERROR: test_rejects_wrong_user_or_wrong_session_after_read (test_secure_pipe_native.SecurePipeNativeTests.test_rejects_wrong_user_or_wrong_session_after_read) (wrong_user=False)
+PermissionError: [WinError 5] Access is denied.
+ERROR: test_repeated_roundtrip_and_wakeup (test_secure_pipe_native.SecurePipeNativeTests.test_repeated_roundtrip_and_wakeup)
+PermissionError: [WinError 5] Access is denied.
+FAIL: test_agent_secure_mode_counts_and_stops_with_idle_client (test_secure_pipe_native.SecurePipeNativeTests.test_agent_secure_mode_counts_and_stops_with_idle_client)
+Ran 179 tests in 72.761s
+FAILED (failures=1, errors=3, skipped=1)

@@ -96,6 +96,7 @@ class EmergencyCommandController:
         today_fn: Callable[[], date] | None = None,
         event_queue: EventQueue | None = None,
         snapshot_policy_id: Callable[[], str | None] | None = None,
+        clock: Callable[[], datetime] | None = None,
     ) -> None:
         self._store = store
         self._on_state_synced = on_state_synced
@@ -115,6 +116,7 @@ class EmergencyCommandController:
             device_id,
             command_key,
             self._apply_in_tx,
+            clock=clock,
         )
 
     def _record_override(self, db: sqlite3.Connection, command_type: str, seconds: int = 0) -> None:
@@ -265,7 +267,7 @@ class EmergencyCommandController:
             if self._on_state_synced is not None:
                 self._on_state_synced(state)
 
-            if state["pending_os_lock"] and self._enforce_os_lock is not None:
+            if message.get("command_type") == "lock" and state["pending_os_lock"] and self._enforce_os_lock is not None:
                 if not self._enforce_os_lock():
                     return CommandResult(result.command_id, "temporary_failure")
             return result

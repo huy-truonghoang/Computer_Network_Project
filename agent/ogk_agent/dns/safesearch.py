@@ -15,6 +15,9 @@ def make_cname_reply(
     upstream: tuple[str, int],
 ) -> dns.message.Message:
     question = query.question[0]
+    if question.rdtype in (dns.rdatatype.HTTPS, dns.rdatatype.SVCB):
+        # Return empty NODATA (NOERROR + RA) so Chromium/Edge fall back cleanly to A/AAAA SafeSearch CNAME.
+        return make_reply(query, dns.rcode.NOERROR)
     response = make_reply(query, dns.rcode.NOERROR)
     ttl = 60
     target_reply = None

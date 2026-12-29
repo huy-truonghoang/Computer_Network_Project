@@ -16,13 +16,13 @@ from agent.ogk_agent.ipc.app_budget import budget_status
 from datetime import date, datetime
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, MagicMock, patch
+from unittest.mock import ANY, Mock, MagicMock, patch
 from uuid import uuid4
 
 from agent.ogk_agent.time_tracking.counter import TimeCounter
 from agent.ogk_agent.time_tracking.grace import GracePeriod
 from agent.ogk_agent.time_tracking.schedule import WeeklySchedule
-from agent.ogk_agent.time_tracking.tray_readiness import can_use_tray_report
+from agent.ogk_agent.time_tracking.tray_readiness import can_use_tray_report, TrayWatchdog
 from agent.ogk_agent.time_tracking.warnings import WarningTracker
 
 
@@ -31,6 +31,14 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 def load_parts(relative_path, names, namespace):
     namespace.setdefault("Path", Path)
+    if relative_path.endswith("activity.py"):
+        from agent.ogk_agent.tray.activity import bounded_foreground
+        namespace["bounded_foreground"] = bounded_foreground
+    if relative_path.endswith("console.py"):
+        namespace.setdefault("datetime", datetime)
+        names = set(names) | {"_policy_moment_locked"}
+        namespace.setdefault("policy_content", {})
+        namespace.setdefault("foreground_budget", None)
     path = PROJECT_ROOT / relative_path
     tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
     selected = [
@@ -168,7 +176,7 @@ class TrayReadinessTests(unittest.TestCase):
             self.assertFalse(sent.wait(0.05))
             ready.set()
             self.assertTrue(sent.wait(1))
-            self.env["send_command"].assert_called_with("get_status", icon_ready=True)
+            self.env["send_command"].assert_called_with("get_status", icon_ready=True, deadline=ANY, trace=ANY)
         finally:
             poller.stop()
             poller.join(1)
@@ -385,12 +393,12 @@ class AgentReadinessTests(unittest.TestCase):
                     "agent/ogk_agent/service/console.py",
                     {"update_tray_activity", "build_status_data", "run_agent"},
                     {
-                        "threading": SimpleNamespace(Thread=NoWorkerThread),
+                        "threading": SimpleNamespace(Thread=NoWorkerThread, Event=threading.Event),
                         "Listener": Listener, "PIPE_NAME": "test-only", "HEARTBEAT_URL": None,
                         "sys": SimpleNamespace(argv=[]), "json": json, "math": math,
                         "logging": Mock(), "state_lock": threading.Lock(), "stop_event": stop,
                         "time": SimpleNamespace(monotonic=lambda: 100.0),
-                        "request_stop": stop.set, "run_counter": Mock(), "tray_activity": None,
+                        "request_stop": stop.set, "TrayWatchdog": TrayWatchdog, "run_counter": Mock(), "tray_activity": None,
                         "run_app_control": Mock(),
                          "record_app_event": Mock(),
                         "network_status": {"websocket": "not_started", "heartbeat": "not_started"},

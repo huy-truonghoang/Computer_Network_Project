@@ -28,9 +28,9 @@ from contracts.command_protocol import CommandResult, valid_id
 DEFAULT_WS_ENDPOINT = "/ws/device"
 DEFAULT_OPEN_TIMEOUT_SEC = 5.0
 DEFAULT_CLOSE_TIMEOUT_SEC = 2.0
-DEFAULT_RECV_TIMEOUT_SEC = 0.5
-DEFAULT_PING_INTERVAL_SEC = 25.0
-DEFAULT_PING_TIMEOUT_SEC = 10.0
+DEFAULT_RECV_TIMEOUT_SEC = 0.2
+DEFAULT_PING_INTERVAL_SEC = 12.0
+DEFAULT_PING_TIMEOUT_SEC = 4.0
 DEFAULT_BACKOFF_INITIAL_SEC = 1.0
 DEFAULT_BACKOFF_MAX_SEC = 30.0
 MAX_WS_MESSAGE_BYTES = 65536
@@ -145,6 +145,9 @@ class DeviceWebSocketClient:
         on_ack_ok: Callable[[int], None] | None = None,
         on_state_change: Callable[[str], None] | None = None,
         signed_commands: bool = False,
+        on_policy_changed: Callable[[int], None] | None = None,
+        applied_version: Callable[[], int | None] | None = None,
+        on_server_time: Callable[[str], None] | None = None,
     ) -> None:
         if ping_interval <= 0 or ping_timeout <= 0 or recv_timeout <= 0:
             raise ValueError("WebSocket timeouts and ping interval must be positive")
@@ -170,7 +173,20 @@ class DeviceWebSocketClient:
         self._on_ack_ok = on_ack_ok
         self._on_state_change = on_state_change
         self._signed_commands = signed_commands
+        self._on_policy_changed = on_policy_changed
+        self._applied_version = applied_version
+        self._on_server_time = on_server_time
+        self._force_ping = False
+        self._measure_version = None
+        self._sent_at = {}
         self._state = "disconnected"
+
+    def _notify_server_time(self, value: Any) -> None:
+        if self._on_server_time is not None and isinstance(value, str) and value.strip():
+            try:
+                self._on_server_time(value)
+            except Exception:
+                logger.debug("Server time observer failed", exc_info=True)
 
     @property
     def state(self) -> str:
@@ -188,8 +204,13 @@ class DeviceWebSocketClient:
 
     def _open_connection(self, token: str):
         url = self._device.websocket_url(self._endpoint)
+        headers = build_ws_headers(token)
+        if self._on_policy_changed is not None:
+            headers["X-OGK-Policy-Changed"] = "1"
+            if self._applied_version:
+                headers["X-OGK-Apply-Timing"] = "1"
         kwargs: dict[str, Any] = {
-            "additional_headers": build_ws_headers(token),
+            "additional_headers": headers,
             "open_timeout": self._open_timeout,
             "close_timeout": self._close_timeout,
             "max_size": self._max_message_bytes,
@@ -201,6 +222,13 @@ class DeviceWebSocketClient:
 
     def _handle_message(self, conn: Any, message: dict[str, Any]) -> None:
         msg_type = message["type"]
+        if msg_type == "policy_changed":
+            version = message.get("version")
+            if self._on_policy_changed is not None and valid_id(version):
+                self._on_policy_changed(version)
+                if message.get("measure_apply") is True and self._applied_version:
+                    self._measure_version = max(self._measure_version or 0, version)
+            return
 
         if msg_type == "command":
             cmd_id = message["command_id"]
@@ -209,6 +237,7 @@ class DeviceWebSocketClient:
                 return
             logger.info("Received WebSocket command id=%s", cmd_id)
             result = None
+            received = time.monotonic()
             try:
                 result = self._on_command(message)
             except Exception as error:
@@ -217,19 +246,32 @@ class DeviceWebSocketClient:
                     result = CommandResult(cmd_id, "temporary_failure")
 
             if isinstance(result, CommandResult) and result.command_id == cmd_id:
+                if result.reason == "not_yet_valid" and self._on_server_time is not None:
+                    self._force_ping = True
                 conn.send(json.dumps(result.message()))
+                sent = time.monotonic()
+                if len(self._sent_at) >= 128:
+                    self._sent_at.pop(next(iter(self._sent_at)))
+                self._sent_at[cmd_id] = sent
+                logger.info("Command id=%s result=%s sent process_ms=%.1f", cmd_id,
+                            result.reason or "ack", (sent-received)*1000)
             elif result is True and not self._signed_commands:
                 conn.send(json.dumps({"type": "ack", "command_id": cmd_id}))
             return
 
+        if msg_type in ("ack_ok", "nack_ok") and type(message.get("command_id")) is int:
+            sent = self._sent_at.pop(message["command_id"], None)
+            if sent is not None:
+                logger.info("Command id=%s %s roundtrip_ms=%.1f", message["command_id"], msg_type,
+                            (time.monotonic() - sent)*1000)
         if msg_type == "ack_ok":
             cmd_id = message.get("command_id")
             if type(cmd_id) is int and self._on_ack_ok is not None:
                 self._on_ack_ok(cmd_id)
-            logger.debug("Server confirmed command ACK id=%s", cmd_id)
+            logger.info("Server confirmed command ACK id=%s", cmd_id)
             return
         if msg_type == "nack_ok":
-            logger.debug("Server confirmed command NACK id=%s", message.get("command_id"))
+            logger.info("Server confirmed command NACK id=%s", message.get("command_id"))
             return
 
         if msg_type == "error":
@@ -240,7 +282,14 @@ class DeviceWebSocketClient:
             logger.debug("Ignoring unrecognized WebSocket message type=%s", msg_type)
 
     def _serve_connection(self, conn: Any, stop_event: threading.Event) -> None:
+        self._sent_at.clear()
+        self._measure_version = None
+        self._force_ping = False
         self._set_state("connected")
+        response = getattr(conn, "response", None)
+        headers = getattr(response, "headers", None)
+        if headers is not None:
+            self._notify_server_time(headers.get("x-ogk-server-time"))
         logger.info("WebSocket connected for device_id=%s", self._device.device_id)
         now = self._monotonic()
         next_ping_at = now + self._ping_interval
@@ -249,15 +298,30 @@ class DeviceWebSocketClient:
 
         while not stop_event.is_set():
             now = self._monotonic()
+            if self._measure_version is not None:
+                applied = self._applied_version()
+                if applied is not None and applied >= self._measure_version:
+                    conn.send(json.dumps({"type": "policy_applied", "version": self._measure_version}))
+                    logger.info("Policy components ready version=%s applied=%s", self._measure_version, applied)
+                    self._measure_version = None
             if awaiting_pong:
                 remaining = (ping_sent_at + self._ping_timeout) - now
                 if remaining <= 0:
                     raise TimeoutError("WebSocket pong timed out")
                 step_timeout = min(self._recv_timeout, remaining)
             else:
-                remaining = next_ping_at - now
+                if self._force_ping:
+                    self._force_ping = False
+                    remaining = 0.0
+                else:
+                    remaining = next_ping_at - now
                 if remaining <= 0:
-                    conn.send(json.dumps({"type": "ping"}))
+                    ping_msg: dict[str, Any] = {"type": "ping"}
+                    if self._applied_version is not None:
+                        current_applied = self._applied_version()
+                        if type(current_applied) is int and current_applied > 0:
+                            ping_msg["applied_policy_version"] = current_applied
+                    conn.send(json.dumps(ping_msg))
                     awaiting_pong = True
                     ping_sent_at = now
                     step_timeout = min(self._recv_timeout, self._ping_timeout)
@@ -277,6 +341,7 @@ class DeviceWebSocketClient:
 
             now = self._monotonic()
             if message["type"] == "pong":
+                self._notify_server_time(message.get("server_time"))
                 awaiting_pong = False
                 next_ping_at = now + self._ping_interval
                 continue

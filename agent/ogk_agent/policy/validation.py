@@ -18,6 +18,9 @@ def validate_policy_data(policy: dict) -> None:
     content = policy.get("content")
     if not isinstance(content, dict):
         raise ValueError("Policy content must be an object")
+    from contracts.daily_quota import validate_overrides, policy_timezone
+    validate_overrides(content.get("daily_quota_overrides", {}))
+    policy_timezone(content.get("timezone", "Asia/Ho_Chi_Minh"))
     parse_budgets(content.get("app_budgets", []))
     parse_app_rules(content.get("app_rules", []))
     parse_dns_rules(content.get("dns_rules", {}))

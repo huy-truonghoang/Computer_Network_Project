@@ -26,12 +26,18 @@ def _domain_key(name: object) -> str:
 
 
 def dns_event_subject(rule_domain: str) -> str:
-    """Use only the registered domain from a matched hostname, using the bundled PSL."""
+    """Use only the registered public domain from a matched hostname, using the bundled PSL."""
     try:
         hostname = _domain_key(rule_domain)
     except ValueError:
         return ""
-    return _EVENT_SUFFIX(hostname).top_domain_under_public_suffix
+    if hostname.startswith("_") or "._" in hostname:
+        return ""
+    ext = _EVENT_SUFFIX(hostname)
+    registered = ext.top_domain_under_public_suffix
+    if not registered or ext.suffix == "arpa" or ext.suffix.endswith(".arpa") or "_" in registered:
+        return ""
+    return registered
 
 
 def load_rules(path: Path) -> dict[str, dict]:
@@ -69,7 +75,10 @@ def find_rule(name: str, rules_by_domain: dict[str, dict]) -> dict | None:
 
 
 def is_nt6_exempt(name: str, dataset_rules: dict[str, dict] | None = None) -> bool:
-    if normalize_domain(name).endswith(".edu.vn"):
+    # Tách theo nhãn DNS để không miễn các tên gần giống. Không phụ thuộc policy.
+    essential = {"tongdai111.vn", "canhsatpccc.gov.vn", "115.soytequangninh.gov.vn"}
+    if normalize_domain(name).endswith(".edu.vn") or any(
+            candidate in essential for candidate in _domain_candidates(name)):
         return True
     return dataset_rules is not None and any(
         dataset_rules.get(candidate, {}).get("nt6_exempt") is True
@@ -96,6 +105,41 @@ def decide_from_dataset(name: str, dataset_rules: dict[str, dict]) -> tuple[str,
     return "block", reason
 
 
+SERVICE_COMPANION_DOMAINS: dict[str, tuple[str, ...]] = {
+    "youtube.com": (
+        "youtu.be",
+        "youtube-nocookie.com",
+        "youtubei.googleapis.com",
+        "youtube.googleapis.com",
+        "googlevideo.com",
+        "ytimg.com",
+    ),
+    "facebook.com": ("fbcdn.net", "fbsbx.com", "fb.com"),
+    "tiktok.com": ("tiktokcdn.com", "tiktokv.com"),
+}
+
+
+def expand_blacklist_companions(
+    blacklist: dict[str, dict],
+    whitelist: dict[str, dict] | None = None,
+) -> dict[str, dict]:
+    """Expand explicitly blacklisted service domains to their dedicated media/API domains."""
+    if not blacklist:
+        return {}
+    expanded = dict(blacklist)
+    wl = whitelist or {}
+    for primary, companions in SERVICE_COMPANION_DOMAINS.items():
+        parent_rule = blacklist.get(primary)
+        if parent_rule is None:
+            continue
+        if find_rule(primary, wl) is not None:
+            continue
+        for comp in companions:
+            if comp not in expanded and find_rule(comp, wl) is None:
+                expanded[comp] = dict(parent_rule)
+    return expanded
+
+
 def decide_domain(
     name: str,
     dataset_rules: dict[str, dict],
@@ -106,9 +150,10 @@ def decide_domain(
 ) -> tuple[str, str]:
     if is_nt6_exempt(name, dataset_rules):
         return "allow", "Ngoại lệ NT6"
+    effective_blacklist = expand_blacklist_companions(blacklist, whitelist)
     priorities = (
         (whitelist, "allow", "Whitelist"),
-        (blacklist, "block", "Blacklist"),
+        (effective_blacklist, "block", "Blacklist"),
     )
     if not whitelist_first:
         priorities = priorities[::-1]

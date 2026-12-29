@@ -3,10 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Người Bạn Đồng Hành — OpenGuard Kids</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Pacifico&display=swap&subset=vietnamese" rel="stylesheet">
+  <title>{% if tab == "family" %}Quản lý thiết bị · OpenGuard Kids{% else %}Người Bạn Đồng Hành — OpenGuard Kids (Tuần 2 &amp; 3){% endif %}</title>
+  {% if tab != "family" %}<link rel="stylesheet" href="/static/dashboard.css">{% endif %}
   <style>
     :root {
       --paper: #f4e8d0;
@@ -155,6 +153,460 @@
 </head>
 <body id="top">
   {% set online = state.connected or (state.daily_quota_min + state.bonus_min) > 0 %}
+  {% if tab == 'family' %}
+  <main style="max-width:940px;margin:auto;padding:24px">
+    <div class="page-head">
+      <h2>Quản lý thiết bị</h2>
+      <p>OpenGuard Kids · Phụ huynh</p>
+    </div>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <form class="card" id="login" method="post" action="/auth/login">
+      <label>Tài khoản<input id="username" autocomplete="username" required></label>
+      <label>Mật khẩu (ít nhất 10 ký tự)<input minlength="10" type="password" id="password" autocomplete="current-password" required></label>
+      <label>Mã Authenticator (nếu đã bật)<input id="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"></label>
+      <button>Đăng nhập</button>
+      <button value="register">Tạo tài khoản phụ huynh</button>
+    </form>
+    <section id="family" hidden>
+      <style>
+        [hidden] {display:none!important}
+        #login {max-width:440px; margin:24px auto}
+        #family, #login {min-width:0}
+        #family label, #login label {display:block;margin:12px 0}
+        #family input:not([type=checkbox]), #family select, #login input {
+          display:block;width:100%;min-width:0;box-sizing:border-box;margin-top:5px;
+          border:1px solid #a9b9b0;border-radius:8px;padding:10px;font:inherit;background:white
+        }
+        #family button, #login button {background:#285a44;color:white;border:none;border-radius:9px;
+          padding:11px 15px;margin:4px 0;font:inherit;min-height:44px}
+        #login button[value=register] {background:#e9efe8;color:#224838}
+        #family .btn-row {display:flex;gap:8px}
+        #family .two-col>* {min-width:0}
+        #family button:disabled,#login button:disabled {opacity:.65;cursor:progress}
+        #family .card {margin:14px 0; overflow-wrap:anywhere}
+        #family summary, button {cursor:pointer}
+        #family summary {font-weight:650;color:var(--teal-dark)}
+        #family pre {white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6}
+        #family .btn-row {flex-wrap:wrap}
+        #family .btn-row button {flex:1 1 90px}
+        #family .danger {background:#ad3636}
+        #schedule label {margin:0;padding:4px}
+        #schedule {display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:4px}
+        #family input[type=checkbox] {width:auto}
+        #notice {position:sticky;top:0;z-index:2;background:#e6f4f1;padding:8px}
+        #notice:empty {display:none}
+        @media(max-width:600px){ #family .two-col{grid-template-columns:1fr}}
+      </style>
+      <details class="card" id="security">
+        <summary id="twoFactor">Bảo mật · Bật xác thực hai bước</summary>
+        <label>Nhập lại mật khẩu<input id="confirmPass" type="password" autocomplete="current-password"></label>
+        <button id="makeQr">Tạo mã QR</button>
+        <section id="verifyOtp" hidden>
+          <p>Quét mã bằng Authenticator trong 5 phút. Không chia sẻ ảnh này.</p>
+          <img id="otpQr" style="max-width:100%" alt="QR xác thực hai bước">
+          <label>Mã sáu chữ số<input id="enrollOtp" inputmode="numeric"></label>
+          <button id="enableOtp">Xác nhận bật</button>
+        </section>
+      </details>
+      <details class="card" id="pair">
+        <summary>Thêm hồ sơ và ghép máy</summary>
+        <form id="createChild">
+          <label>Tên trẻ<input id="childName" maxlength="100" required></label>
+          <button>Thêm hồ sơ</button>
+        </form>
+        <label>Hồ sơ cần ghép<select id="profiles"></select></label>
+        <button id="code">Tạo mã ghép máy trong 10 phút</button>
+        <output id="pairCode"></output>
+        <button id="rescan">Tìm thiết bị vừa ghép</button>
+        <button id="deleteProfile" class="danger">Xóa toàn bộ dữ liệu của hồ sơ đã chọn</button>
+      </details>
+      <div class="card">
+        <label>Hồ sơ và thiết bị<select id="devices"></select></label>
+        <div class="btn-row"><button id="reload">Cập nhật số liệu</button><button id="logout">Đăng xuất</button></div>
+        <p id="usage" class="footer-note"></p>
+      </div>
+      <details class="card">
+        <summary>Tiến độ xóa toàn bộ dữ liệu</summary>
+        <button id="checkErasure">Kiểm tra tiến độ xóa hồ sơ</button>
+        <ul id="erasures" aria-live="polite"></ul>
+      </details>
+      <div id="controls" hidden>
+        <div class="btn-row">
+          <button id="lock" class="danger">Khóa</button><button id="unlock">Mở khóa</button>
+          <button id="add_time">+15 phút</button>
+        </div>
+        <details class="card">
+          <summary>Thời gian và quy tắc chặn</summary>
+          <form id="policyForm">
+            <div class="two-col">
+              <label>Ngày thường (phút)<input type="number" id="weekday" min="0" max="1440" required></label>
+              <label>Cuối tuần (phút)<input type="number" id="weekend" min="0" max="1440" required></label>
+            </div>
+            <label>Ân hạn (giây)<input id="grace" type="number" required min="0" max="300"></label>
+            <label>Lịch theo ngày · đánh dấu để cho phép 30 phút<select id="day"></select></label>
+            <div id="schedule"></div>
+            <p>Phân cách bằng dấu phẩy. Gỡ mục khỏi danh sách để bỏ luật tương ứng.</p>
+            <label>Ứng dụng bị chặn (.exe hoặc SHA-256)<input id="blockedApps"></label>
+            <label>Ứng dụng được phép (.exe hoặc SHA-256)<input id="allowedApps"></label>
+            <p>SHA-256 được ưu tiên hơn tên. Mỗi tên hoặc mã băm chỉ được nằm trong một danh sách. Ứng dụng được phép vẫn chịu lịch và hạn mức.</p>
+            <label>Website bị chặn<input id="blacklist"></label>
+            <label>Website được phép ưu tiên<input id="whitelist"></label>
+            <button>Lưu thời gian và quy tắc</button>
+          </form>
+        </details>
+        <details class="card">
+          <summary>Yêu cầu của trẻ và báo cáo</summary>
+          <button id="inbox">Tải yêu cầu và lịch sử</button>
+          <div id="requests"></div>
+          <div class="btn-row"><button id="today">Báo cáo ngày</button><button id="week">Báo cáo tuần</button>
+            <button id="audit">Nhật ký thay đổi</button></div>
+          <div id="chart" aria-label="Thời lượng theo ngày"></div>
+          <pre id="report"></pre>
+          <button id="purge" class="danger">Xóa dữ liệu hoạt động</button>
+          <button id="progress" hidden>Kiểm tra tiến độ xóa</button>
+        </details>
+        <details class="card">
+          <summary>Ngừng sử dụng thiết bị</summary>
+          <p>Gỡ Agent trước. Thu hồi quyền sẽ ngăn thiết bị tiếp tục đồng bộ. Cần ghép lại để sử dụng.</p>
+          <button id="revoke" class="danger">Thu hồi quyền thiết bị đã chọn</button>
+        </details>
+        <form id="budgets" class="card">
+          <h3 class="sec-title">Ngân sách theo ngày · áp dụng cho hồ sơ trẻ</h3>
+          <p>Nhập tên tệp .exe hoặc SHA-256, cách nhau bằng dấu phẩy. Xóa danh sách để tắt nhóm.
+             Để trống số phút nếu không giới hạn. Nhập 0 để chặn ngay.</p>
+          <div class="two-col">
+          {% for key, title in [('study','Học tập'), ('game','Trò chơi')] %}
+            <div><label>{{ title }}<input id="{{ key }}" placeholder="Tên ứng dụng hoặc SHA-256"></label>
+            <label>Phút mỗi ngày<input id="{{ key }}Min" type="number" min="0" max="1440" placeholder="Không giới hạn"></label></div>
+          {% endfor %}
+          </div>
+          <button>Lưu ngân sách</button>
+        </form>
+        <section class="card">
+          <h3 class="sec-title">Nhiệm vụ · chỉ thưởng trên thiết bị đã chọn</h3>
+          <form id="assign">
+            <div class="two-col">
+              <label>Nội dung<input id="task" required maxlength="100"></label>
+              <label>Phút thưởng<input type="number" min="1" max="240" value="15" required id="minutes"></label>
+            </div>
+            <button>Giao nhiệm vụ</button>
+          </form>
+          <div id="tasks"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <script>
+  const el = id => document.getElementById(id);
+  const labels = {pending:"Chờ hoàn thành", submitted:"Chờ duyệt", approved:"Đã duyệt, chờ Agent",
+                  acked:"Agent đã xác nhận", failed:"Chưa xác nhận được thưởng"};
+  let csrf, devices, policy, path, endpoint;
+  const displayZone=()=>policy?.content?.timezone || "Asia/Ho_Chi_Minh";
+  function displayTimestamp(value, timeOnly=false){
+    if(!value)return "";
+    const raw=String(value).trim();
+    const d=new Date(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(raw)?raw+"Z":raw);
+    const options={timeZone:displayZone(),hour12:false};
+    return Number.isNaN(d.getTime())?raw:(timeOnly?d.toLocaleTimeString("vi-VN",options):d.toLocaleString("vi-VN",options));
+  }
+  async function api(url, method="GET", body) {
+    const headers = {"Content-Type":"application/json"};
+    if (csrf && method !== "GET") headers["X-CSRF-Token"] = csrf;
+    if(method==="DELETE")headers["Idempotency-Key"]=crypto.randomUUID();
+    const r = await fetch(url, {method,headers,body:JSON.stringify(body),cache:"no-store"});
+    const data = await r.json();
+    if (!r.ok) {
+      if (r.status===401) {el("family").hidden=true; el("login").hidden=false; csrf=null;}
+      throw Error(typeof data.detail==="string" ? data.detail : "Kiểm tra lại dữ liệu nhập và quyền truy cập.");
+    }
+    return data;
+  }
+  function action(fn) {
+    return async event => {
+      event.preventDefault();
+      if (document.body.hasAttribute("aria-busy")) return;
+      document.body.setAttribute("aria-busy","true");
+      document.querySelectorAll("button,select").forEach(x=>x.disabled=true);
+      el("notice").textContent="";
+      try { await fn(event); } catch(e) { el("notice").textContent=e.message; }
+      finally {
+        document.body.removeAttribute("aria-busy");
+        document.querySelectorAll("button,select").forEach(x=>x.disabled=false);
+      }
+    };
+  }
+  async function refresh() {
+    if (!endpoint) return;
+    const {reward_tasks,snapshot}=await api(endpoint);
+    const u=snapshot?.usage;
+    el("usage").textContent=snapshot && snapshot.version===policy.version
+      ? "Ngày "+u.day+" · Học tập "+(u.study ?? "—")+" s · Trò chơi "+(u.game ?? "—")+" s · Cập nhật "+displayTimestamp(snapshot.observed_at)
+      : "Chờ thiết bị báo thời gian sử dụng theo chính sách v"+policy.version;
+    el("tasks").replaceChildren();
+    for(const t of reward_tasks) {
+      const row=document.createElement("div");
+      row.className="req-card";
+      row.textContent=t.title+" · +"+t.reward_min+" phút · "+labels[t.status];
+      if(t.status==="submitted") {
+        const btn=document.createElement("button");
+        btn.textContent="Duyệt thưởng";
+        btn.onclick=action(async()=>{await api(endpoint+"/"+t.id+"/approve","POST",{});await refresh();});
+        row.append(btn);
+      }
+      el("tasks").append(row);
+    }
+  }
+  const groups=["study","game"];
+  async function loadDevice() {
+    el("controls").hidden=true;
+    el("usage").textContent="";
+    endpoint=null;
+    const d=devices[el("devices").selectedIndex];
+    if (!d) {el("notice").textContent="Chưa có thiết bị ghép đôi.";return;}
+    el("report").textContent="";
+    el("chart").replaceChildren();
+    el("requests").replaceChildren();
+    el("progress").hidden=true;
+    path="/children/"+d.child_id;
+    policy=await api(path+"/policy");
+    endpoint=path+"/devices/"+d.device_id+"/rewards";
+    const c=policy.content;
+    for(const k of ["weekday","weekend"]) el(k).value=c.daily_quota_minutes[k];
+    el("grace").value=c.grace_period_sec;
+    slots=c.schedule.map(day=>day.slice());
+    renderDay();
+    for(const [field,action] of ruleFields)
+      el(field).value=(c.app_rules||[]).filter(r=>(r.action??"block")===action).map(selector).join(", ");
+    for(const k of ["whitelist","blacklist"]) el(k).value=(c.dns_rules?.[k]||[]).map(r=>r.domain).join(", ");
+    for(const key of groups) {
+      const g=policy.content.app_budgets?.find(x=>x.group_id===key);
+      el(key).value=g?.apps.map(a=>a.sha256 || a.process_name).join(", ") ?? "";
+      el(key+"Min").value=g?.limit_minutes ?? "";
+    }
+    el("task").value="";
+    await refresh();
+    el("controls").hidden=false;
+  }
+  let parentId, slots;
+  const current=()=>devices[el("devices").selectedIndex];
+  const ruleFields=[["blockedApps","block"],["allowedApps","allow"]];
+  const selector=a=>a.sha256 || a.process_name;
+  const list=id=>[...new Set(el(id).value.split(",").map(s=>s.trim()).filter(Boolean))];
+  async function scan() {
+    el("controls").hidden=true;
+    el("devices").replaceChildren();
+    el("profiles").replaceChildren();
+    const data=await api("/family/devices");
+    devices=data.items;
+    el("profiles").replaceChildren(...data.children.map(c=>new Option(c.name+" #"+c.id,c.id)));
+    el("devices").replaceChildren(...devices.map(d=>new Option(d.child+" · "+d.device+" #"+d.device_id)));
+    el("pair").open=!devices.length;
+    el("pairCode").textContent="";
+    await loadDevice();
+  }
+  el("createChild").onsubmit=action(async()=>{
+    const child=await api("/parents/"+parentId+"/children","POST",{display_name:el("childName").value});
+    el("childName").value="";
+    await scan();
+    el("profiles").value=child.id;
+    el("pair").open=true;
+  });
+  el("code").onclick=action(async()=>{
+    if(!el("profiles").value)throw Error("Hãy thêm hồ sơ trẻ trước.");
+    if(!confirm("Tôi là phụ huynh và đồng ý ghép máy này cho hồ sơ đã chọn."))return;
+    const data=await api("/enrollment-codes","POST",{child_id:Number(el("profiles").value)});
+    el("pairCode").textContent=data.enrollment_code+" · Hết hạn "+displayTimestamp(data.expires_at,true);
+  });
+  el("profiles").onchange=()=>el("pairCode").textContent="";
+  el("rescan").onclick=action(scan);
+  async function showErasures() {
+    const data=await api("/family/profile-erasures");
+    el("erasures").replaceChildren();
+    if (!data.items.length) {
+      const item=document.createElement("li");
+      item.textContent="Chưa có yêu cầu xóa hồ sơ.";
+      el("erasures").append(item);
+    }
+    for (const job of data.items) {
+      const item=document.createElement("li");
+      item.textContent=job.id+" · "+(job.status==="complete" ? "Đã xóa và nhận đủ xác nhận"
+        : "Đã xóa trên Server · Chờ "+job.pending_devices+" máy xóa dữ liệu");
+      el("erasures").append(item);
+    }
+  }
+  el("checkErasure").onclick=action(showErasures);
+  el("deleteProfile").onclick=action(async()=>{
+    const profile=el("profiles").selectedOptions[0];
+    if(!profile)throw Error("Hãy chọn hồ sơ cần xóa.");
+    if(prompt("Xóa vĩnh viễn hồ sơ "+profile.textContent+" và dữ liệu trên các máy đã ghép. Sau khi xóa phải ghép lại mới dùng được. Gõ XÓA để xác nhận.")!=="XÓA")return;
+    const job=await api("/children/"+profile.value+"/profile","DELETE");
+    await scan();
+    await showErasures();
+    el("erasures").closest("details").open=true;
+    el("notice").textContent="Đã xóa hồ sơ trên Server · Mã xác nhận "+job.id;
+  });
+  el("revoke").onclick=action(async()=>{
+    const device=current();
+    if(!confirm("Thu hồi quyền của "+device.device+" #"+device.device_id+"?"))return;
+    const result=await api("/devices/"+device.device_id+"/revoke","POST",{});
+    await scan();
+    el("notice").textContent=result.message;
+  });
+  for(const cmd of ["lock","unlock","add_time"]) el(cmd).onclick=action(async()=>{
+    if(!confirm(el(cmd).textContent+" trên "+current().device+"?"))return;
+    const r=await api("/devices/"+current().device_id+"/commands","POST",{command_type:cmd});
+    el("notice").textContent="Lệnh #"+r.id+" · "+r.status;
+  });
+  el("day").replaceChildren(...["Thứ hai","Thứ ba","Thứ tư","Thứ năm","Thứ sáu","Thứ bảy","Chủ nhật"].map(s=>new Option(s)));
+  function renderDay(){
+    const day=slots[el("day").selectedIndex];
+    el("schedule").replaceChildren(...day.map((v,i)=>{
+      const label=document.createElement("label"), box=document.createElement("input");
+      box.type="checkbox";box.checked=!!v;
+      box.onchange=()=>day[i]=Number(box.checked);
+      label.append(box," "+Math.floor(i/2)+(i%2?":30":":00"));
+      return label;
+    }));
+  }
+  el("day").onchange=renderDay;
+  el("policyForm").onsubmit=action(async()=>{
+    const c=policy.content, dns_rules={};
+    const base=()=>({rule_id:crypto.randomUUID(),set_by:"parent"});
+    for(const k of ["whitelist","blacklist"])
+      dns_rules[k]=list(k).map(domain=>c.dns_rules?.[k]?.find(r=>r.domain===domain)||{...base(),domain});
+    const app_rules=[], seen=new Set();
+    for(const [field,action] of ruleFields) for(const s of list(field)){
+      const key=s.toLowerCase();
+      if(seen.has(key)) throw Error("Tên hoặc SHA-256 bị lặp trong danh sách ứng dụng.");
+      seen.add(key);
+      const old=(c.app_rules||[]).find(a=>selector(a).toLowerCase()===key);
+      const rule=old||{...base(),...(/^[a-f0-9]{64}$/i.test(s)?{sha256:s}:{process_name:s})};
+      app_rules.push({...rule,action});
+    }
+    const daily_quota_minutes={weekday:Number(el("weekday").value),weekend:Number(el("weekend").value)};
+    const content={...c,app_rules,dns_rules,daily_quota_minutes,schedule:slots,grace_period_sec:Number(el("grace").value)};
+    policy=await api(path+"/policy","PUT",{expected_version:policy.version,content});
+    el("notice").textContent="Đã lưu chính sách v"+policy.version+". Chờ Agent đồng bộ.";
+    await refresh();
+  });
+  async function inbox(page=1){
+    const data=await api(path+"/requests?limit=20&page="+page);
+    const container=el("requests");
+    container.replaceChildren();
+    function button(row,title,fn){
+      const b=document.createElement("button");
+      b.textContent=title;b.onclick=action(fn);row.append(b);
+    }
+    if(!data.items.length)container.textContent="Chưa có yêu cầu ở trang này.";
+    for(const r of data.items){
+      const row=document.createElement("p");
+      row.textContent="#"+r.id+" · Máy "+r.device_id+" · "+(r.target||r.requested_minutes+" phút")+" · "+(r.reason||"")+" · "+r.status+" "+(r.review_note||"");
+      if(r.status==="pending")for(const decision of ["approve","reject"]){
+        button(row,decision==="approve"?"Duyệt":"Từ chối",async()=>{
+          const note=prompt("Phản hồi cho trẻ"+(r.target?" (cập nhật quy tắc riêng nếu cần bỏ chặn)":""));
+          if(note===null)return;
+          await api("/requests/"+r.id+"/review","POST",{decision,review_note:note,granted_minutes:r.requested_minutes||15});
+          await inbox(page);
+        });
+      }
+      container.append(row);
+    }
+    if(page>1)button(container,"Trang trước",()=>inbox(page-1));
+    if(data.items.length===20)button(container,"Trang tiếp",()=>inbox(page+1));
+  }
+  el("inbox").onclick=action(()=>inbox());
+  for(const id of ["today","week"]) el(id).onclick=action(async()=>{
+    const r=await api(path+"/reports?timezone="+encodeURIComponent(displayZone())+"&period="+(id==="today"?"day":"week"));
+    const top=items=>items.map(i=>i.subject+" · "+i.count+" lần · "+i.duration_sec+" s").join("\n")||"—";
+    const maxSeconds=Math.max(1,...r.daily_breakdown.map(d=>d.total_duration_sec));
+    el("chart").replaceChildren(...r.daily_breakdown.map(day=>{
+      const row=document.createElement("label"), bar=document.createElement("meter");
+      bar.min=0;
+      bar.max=maxSeconds;
+      bar.value=day.total_duration_sec;
+      bar.style.width="100%";
+      row.append(day.date+" · "+day.total_duration_sec+" s",bar);
+      return row;
+    }));
+    el("report").textContent=[r.start_date+" → "+r.end_date,"Tổng "+r.total_duration_sec+" s",
+      "Ứng dụng",top(r.top_apps),"Tên miền",top(r.top_domains),"Chặn "+r.blocks.total+" lần",
+      "Yêu cầu "+r.requests.total+" · Chờ xử lý "+r.requests.pending].join("\n");
+  });
+  el("audit").onclick=action(async()=>{
+    const data=await api(path+"/audits");
+    el("chart").replaceChildren();
+    el("report").textContent=data.items.map(a=>[displayTimestamp(a.created_at),a.action,"Người thực hiện #"+a.actor_id,
+      a.ip_address,a.before_value,a.after_value].join(" · ")).join("\n")||"Chưa có thay đổi.";
+  });
+  function purgeStatus(r){
+    el("chart").replaceChildren();
+    el("report").textContent="Xóa hoạt động #"+r.purge_epoch+" · "+r.status+" · Máy đang chờ "+r.pending_device_ids.join(", ");
+    el("progress").hidden=r.status==="complete";
+    el("progress").onclick=action(async()=>purgeStatus(await api(path+"/purges/"+r.purge_epoch)));
+  }
+  el("purge").onclick=action(async()=>{
+    if(confirm("Xóa vĩnh viễn hoạt động của "+current().child+" trên Server và mọi máy đã ghép? Xóa cả nội dung yêu cầu và phản hồi. Giữ hồ sơ, ghép máy và biên nhận chống trùng.")){
+      purgeStatus(await api(path+"/data?include_requests=true","DELETE"));
+      el("requests").replaceChildren();
+      await refresh();
+    }
+  });
+  el("makeQr").onclick=action(async()=>{
+    const password=el("confirmPass").value;
+    el("confirmPass").value="";
+    const result=await api("/auth/totp/setup","POST",{username:el("username").value,password});
+    el("otpQr").src=result.qr;
+    el("verifyOtp").hidden=false;
+  });
+  el("enableOtp").onclick=action(async()=>{
+    await api("/auth/totp/confirm","POST",{otp:el("enrollOtp").value});
+    el("otpQr").removeAttribute("src");
+    el("enrollOtp").value="";
+    el("security").hidden=true;
+    el("notice").textContent="Đã bật xác thực hai bước. Lần đăng nhập sau dùng mã mới.";
+  });
+  el("login").onsubmit=action(async(event)=>{
+    const password=el("password").value;
+    el("password").value="";
+    const body={username:el("username").value,password};
+    if(event.submitter?.value==="register")await api("/parents","POST",body);
+    if(el("otp").value)body.otp=el("otp").value;
+    el("otp").value="";
+    const session=await api("/auth/login","POST",body);
+    el("security").hidden=session.totp_enabled;
+    el("otpQr").removeAttribute("src");
+    el("verifyOtp").hidden=true;
+    csrf=session.csrf_token;
+    parentId=session.parent_id;
+    el("requests").replaceChildren();
+    el("report").textContent="";
+    el("chart").replaceChildren();
+    el("family").hidden=false;
+    el("login").hidden=true;
+    await scan();
+  });
+  el("devices").onchange=action(loadDevice);
+  el("reload").onclick=action(()=>el("controls").hidden ? loadDevice() : refresh());
+  el("logout").onclick=action(async()=>{await api("/auth/logout","POST",{});location.reload();});
+  el("budgets").onsubmit=action(async()=>{
+    const app_budgets=[];
+    for(const group_id of groups) {
+      const limit=el(group_id+"Min").value;
+      const apps=el(group_id).value.split(",").map(x=>x.trim()).filter(Boolean)
+        .map(x=>/^[a-f0-9]{64}$/i.test(x)?{sha256:x}:{process_name:x});
+      if(apps.length) app_budgets.push({group_id,apps,limit_minutes:limit===""?null:Number(limit)});
+    }
+    policy=await api(path+"/policy","PUT",{expected_version:policy.version,content:{...policy.content,app_budgets}});
+    el("notice").textContent="Đã lưu chính sách v"+policy.version+". Thiết bị sẽ đồng bộ ở lần heartbeat tiếp theo.";
+    await refresh();
+  });
+  el("assign").onsubmit=action(async()=>{
+    await api(endpoint,"POST",{title:el("task").value,reward_min:Number(el("minutes").value)});
+    el("task").value="";
+    await refresh();
+  });
+  </script>
+  {% else %}
   <header class="topbar">
     <div class="brand">
       <svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#fff6dc" stroke="#c8921f" stroke-width="3"/><path d="M32 12l16 6v12c0 11-7 19-16 22-9-3-16-11-16-22V18z" fill="#3f6b45"/><path d="M25 32l5 5 10-11" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -254,7 +706,7 @@
         <div class="avatar-ph">PH</div>
         <div>
           <div style="font-weight:700; font-size:14px;">Phụ huynh</div>
-          <div style="font-size:12px; color:var(--muted);">Quản lý · đã bật 2FA</div>
+          <div style="font-size:12px; color:var(--muted);">Quản lý tài khoản</div>
         </div>
       </div>
 
@@ -441,7 +893,20 @@
       {% elif tab == 'reports' %}
       <section class="card">
         <h3 class="sec-title">Báo cáo minh bạch hai chiều (F3, NT5)</h3>
-        <div class="empty-box">Chưa có dữ liệu sử dụng ứng dụng và tên miền cấp hai được đồng bộ về.</div>
+        <form method="get">
+          <input type="hidden" name="tab" value="reports">
+          <label>Mã trẻ<input type="number" min="1" name="child_id" required value="{{ report_child_id or '' }}"></label>
+          <select name="period"><option value="day">Hôm nay</option><option value="week" {% if report_period == 'week' %}selected{% endif %}>Tuần</option></select>
+          <button>Xem báo cáo</button>
+        </form>
+        {% if report %}
+          <p>{{ report.start_date }} → {{ report.end_date }} · {{ report.total_duration_sec }} giây</p>
+          <p>{{ report.blocks.total }} lần chặn · {{ report.requests.total }} yêu cầu</p>
+          {% for name, items in [('Ứng dụng',report.top_apps), ('Tên miền',report.top_domains)] %}
+          <h4>{{ name }}</h4>
+          {% for item in items %}<p>{{ item.subject }} · {{ item.duration_sec }} giây · {{ item.count|default(0) }} lần</p>{% endfor %}
+          {% endfor %}
+        {% else %}<p>Chọn hồ sơ có quyền truy cập để xem dữ liệu đã đồng bộ.</p>{% endif %}
       </section>
 
       {% elif tab == 'remote' %}
@@ -495,6 +960,7 @@
   </div>
   {% endif %}
 
+  {% endif %}
   <a class="to-top" href="#top" aria-label="Lên đầu trang">⌃</a>
 </body>
 </html>

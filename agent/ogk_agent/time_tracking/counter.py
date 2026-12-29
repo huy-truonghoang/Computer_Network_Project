@@ -5,6 +5,7 @@ class TimeCounter:
             raise ValueError("Quota must not be negative")
         self.weekday_seconds = weekday_seconds
         self.weekend_seconds=weekend_seconds
+        self.daily_quota_overrides = {}
         self.current_day=start_day
         self.bonus_seconds = 0.0
 
@@ -23,6 +24,8 @@ class TimeCounter:
         if active:
             self.used_seconds += elapsed_seconds
     def quota_for_day(self, day:date)->int:
+        if day.isoformat() in self.daily_quota_overrides:
+            return self.daily_quota_overrides[day.isoformat()] * 60
         if day.weekday()>=5: 
             return self.weekend_seconds
         return self.weekday_seconds
@@ -50,6 +53,11 @@ class TimeCounter:
         self.bonus_seconds = float(bonus_seconds)
         self._refresh_quota()
         self.used_seconds = used_seconds
+    def configure_overrides(self, raw):
+        from contracts.daily_quota import validate_overrides
+        self.daily_quota_overrides = validate_overrides(raw)
+        self._refresh_quota()
+
     def set_quota(self, weekday_seconds:int, weekend_seconds:int)->None:
         #kiểm tra trước khi change
         if weekday_seconds <0 or weekend_seconds<0:

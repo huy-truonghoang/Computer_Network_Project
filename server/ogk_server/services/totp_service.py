@@ -85,7 +85,7 @@ def protect_totp_secret(secret: str, parent_id: int) -> str:
 
         aad = f"parent-totp:{parent_id}".encode("utf-8")
         return "enc:" + encrypt_aes_gcm(secret, associated_data=aad)
-    return "raw:" + secret
+    raise RuntimeError("SERVER_AES_GCM_KEY required")
 
 
 def unprotect_totp_secret(stored_value: str, parent_id: int) -> str:
@@ -95,6 +95,4 @@ def unprotect_totp_secret(stored_value: str, parent_id: int) -> str:
 
         aad = f"parent-totp:{parent_id}".encode("utf-8")
         return decrypt_aes_gcm(stored_value[4:], associated_data=aad)
-    if stored_value.startswith("raw:"):
-        return stored_value[4:]
-    return stored_value
+    raise ValueError("Expected an encrypted TOTP secret")

@@ -1,4 +1,4 @@
-"""App blacklist contract shared by the signed Policy producer and consumer."""
+"""App allow/block contract shared by the signed Policy producer and consumer."""
 
 from dataclasses import dataclass
 import re
@@ -10,6 +10,7 @@ class AppRuleData(TypedDict):
     sha256: str | None
     process_name: str | None
     set_by: str
+    action: str
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,7 @@ class AppRule:
     sha256: str | None
     process_name: str | None
     set_by: str
+    action: str = "block"
 
 
 def parse_app_rules(value: object) -> tuple[AppRule, ...]:
@@ -25,8 +27,9 @@ def parse_app_rules(value: object) -> tuple[AppRule, ...]:
         raise ValueError("app_rules must be a list of at most 256 rules")
     rules: list[AppRule] = []
     ids: set[str] = set()
+    actions: dict[tuple[str, str | None], str] = {}
     for raw in value:
-        if not isinstance(raw, dict) or set(raw) - {"rule_id", "sha256", "process_name", "set_by"}:
+        if not isinstance(raw, dict) or set(raw) - {"rule_id", "sha256", "process_name", "set_by", "action"}:
             raise ValueError("Invalid app rule fields")
         rule_id, actor = raw.get("rule_id"), raw.get("set_by")
         if any(not isinstance(s, str) or not s.strip() or len(s) > 128 for s in (rule_id, actor)):
@@ -49,10 +52,16 @@ def parse_app_rules(value: object) -> tuple[AppRule, ...]:
         if rule_id in ids:
             raise ValueError("Duplicate app rule_id")
         ids.add(rule_id)
-        rules.append(AppRule(rule_id, digest, name, actor))
+        action = raw.get("action", "block")
+        if action not in ("allow", "block"):
+            raise ValueError("Expected allow or block")
+        key = ("sha256", digest) if digest else ("name", name)
+        if actions.setdefault(key, action) != action:
+            raise ValueError("Conflicting actions for the same application")
+        rules.append(AppRule(rule_id, digest, name, actor, action))
     return tuple(rules)
 
 
 def app_rule_data(rule: AppRule) -> AppRuleData:
     return {"rule_id": rule.rule_id, "sha256": rule.sha256,
-            "process_name": rule.process_name, "set_by": rule.set_by}
+            "process_name": rule.process_name, "set_by": rule.set_by, "action": rule.action}

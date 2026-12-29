@@ -8,6 +8,8 @@ import hmac
 import logging
 from pathlib import Path
 import sqlite3
+import threading
+import time
 from urllib.error import HTTPError
 from typing import Protocol
 from agent.ogk_agent.network.device_client import DeviceClient
@@ -33,6 +35,7 @@ def report_command_results(consumer: CommandConsumer, device: DeviceClient, comm
         if isinstance(message, dict) and (result := consumer.process(message)) is not None:
             try:
                 device.request("/devices/commands/result", method="POST", payload=result.message())
+                logger.info("Heartbeat command id=%s result=%s delivered", result.command_id, result.reason or "ack")
             except HTTPError as error:
                 error.close()
                 logger.warning("Command result not confirmed (HTTP %s)", error.code)
@@ -51,14 +54,69 @@ def _keep_transaction(action, *_):
     return sqlite3.SQLITE_OK
 
 
+class ServerClock:
+    """Thread-safe UTC clock anchored to authenticated server timestamps and monotonic time."""
+
+    def __init__(self, *, monotonic: Callable[[], float] = time.monotonic) -> None:
+        self._monotonic = monotonic
+        self._lock = threading.Lock()
+        self._server_utc: datetime | None = None
+        self._observed_at: float = 0.0
+
+    def observe(self, server_time: str | datetime | None) -> bool:
+        if server_time is None:
+            return False
+        try:
+            if isinstance(server_time, datetime):
+                parsed = server_time
+            elif isinstance(server_time, str) and server_time.strip():
+                text = server_time.strip()
+                if text.endswith("Z"):
+                    text = text[:-1] + "+00:00"
+                parsed = datetime.fromisoformat(text)
+            else:
+                return False
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            else:
+                parsed = parsed.astimezone(timezone.utc)
+        except (ValueError, TypeError, OverflowError):
+            return False
+        with self._lock:
+            self._server_utc = parsed
+            self._observed_at = self._monotonic()
+        return True
+
+    def now(self) -> datetime:
+        with self._lock:
+            if self._server_utc is None:
+                return datetime.now(timezone.utc)
+            elapsed = max(0.0, self._monotonic() - self._observed_at)
+            return self._server_utc + timedelta(seconds=elapsed)
+
+    def reset(self) -> None:
+        with self._lock:
+            self._server_utc = None
+            self._observed_at = 0.0
+
+
 class CommandProcessor:
-    def __init__(self, path: Path, device_id: int, key: bytes, handler: CommandHandler) -> None:
+    def __init__(
+        self,
+        path: Path,
+        device_id: int,
+        key: bytes,
+        handler: CommandHandler,
+        *,
+        clock: Callable[[], datetime] | None = None,
+    ) -> None:
         if not valid_id(device_id) or len(key) != 32:
             raise ValueError("Invalid device identity or command key")
         self._path = path
         self._device_id = device_id
         self._key = key
         self._handler = handler
+        self._clock = clock or (lambda: datetime.now(timezone.utc))
         path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(path)) as db, db:
             db.execute("""
@@ -94,10 +152,12 @@ class CommandProcessor:
                     reason = existing[1] if hmac.compare_digest(existing[0], fingerprint) else "command_conflict"
                     return CommandResult(command_id, reason)
 
-                moment = now if now is not None else datetime.now(timezone.utc)
+                moment = now if now is not None else self._clock()
                 if moment + CLOCK_SKEW < created:
+                    logger.warning("Command id=%s not_yet_valid skew_sec=%.2f", command_id, (created - moment).total_seconds())
                     return CommandResult(command_id, "not_yet_valid")
                 if moment >= expires:
+                    logger.warning("Command id=%s expired overdue_sec=%.2f", command_id, (moment - expires).total_seconds())
                     reason, serialized = "expired", "{}"
                 elif fields["command_type"] not in COMMAND_TYPES:
                     reason, serialized = "rejected", "{}"

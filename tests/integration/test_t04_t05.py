@@ -34,7 +34,7 @@ from agent.ogk_agent.service import console
 from agent.ogk_agent.service.emergency_commands import EmergencyCommandController
 from agent.ogk_agent.storage.counter_store import CounterStore
 from agent.ogk_agent.storage.event_queue import EventQueue
-from agent.ogk_agent.tray.tray_ui_custom import agent_status_text
+from agent.ogk_agent.tray.tray_ui_custom import agent_status_text, block_event_text
 from contracts.event_batch import BATCH_ENDPOINT, batch_key
 from contracts.command_protocol import COMMAND_TTL, PURGE_COMMAND, sign_command, utc_text
 
@@ -46,7 +46,7 @@ ORIGIN = "http://127.0.0.1"
 @contextmanager
 def server_app(folder: Path, key: str):
     modules = ("main", "database", "models", "schemas", "command_delivery",
-               "api.event_batch", "api.activity_purge", "api")
+               "api.event_batch", "api.activity_purge", "api.profile_erasure", "api")
     previous = {name: sys.modules.pop(name) for name in modules if name in sys.modules}
     with patch.dict(os.environ, {
         "DEVICE_JWT_SECRET": secrets.token_urlsafe(32),
@@ -93,7 +93,10 @@ class T04T05IntegrationTests(unittest.TestCase):
         # Record only non-secret heartbeat fields and route/status evidence.
         self.requests.append((path, response.status_code, body if path.endswith("/heartbeat") else None))
         if not response.is_success:
-            raise HTTPError(request.full_url, response.status_code, response.reason_phrase, response.headers, None)
+            raise HTTPError(
+                request.full_url, response.status_code, response.reason_phrase,
+                response.headers, BytesIO(response.content),
+            )
         stream = BytesIO(response.content)
         stream.status = response.status_code
         return stream
@@ -519,6 +522,17 @@ class T04T05IntegrationTests(unittest.TestCase):
             self.assertEqual(req.reason, tray_request["note"])
             self.assertEqual((event.type, event.subject, event.duration_sec), ("unlock_request", "quota_daily", 0))
             self.assertEqual((event.device_id, event.child_id, event.ts), (req.device_id, req.child_id, req.created_at))
+            # BUG-12: only one pending extra_time request is permitted per device at a time.
+            pending_blocked = console.forward_time_request(device, {**tray_request, "request_key": str(uuid4())})
+            self.assertEqual(
+                pending_blocked,
+                {"ok": False, "error": {"code": "pending_time_request_exists", "retryable": False}},
+            )
+            # Review (reject) request #1 so the subsequent SQLite rollback test reaches event insertion.
+            self.api_json(200, self.api.post(
+                f"/requests/{retried['data']['id']}/review", headers=self.csrf,
+                json={"decision": "reject", "review_note": "QA reset"},
+            ))
             db.connection().exec_driver_sql("""
                 CREATE TRIGGER fail_unlock_event BEFORE INSERT ON events WHEN NEW.type = 'unlock_request'
                 BEGIN SELECT RAISE(ABORT, 'fixture'); END
@@ -549,17 +563,72 @@ class T04T05IntegrationTests(unittest.TestCase):
         device = self.pair()
         args = {"method": "POST", "payload": {"request_type": "extra_time", "requested_minutes": 15}}
         keys = [str(uuid4()) for _ in range(10)]
-        results = [device.request("/devices/requests", idempotency_key=key, **args) for key in keys]
+        results = []
+        for key in keys:
+            created = device.request("/devices/requests", idempotency_key=key, **args)
+            results.append(created)
+            # Reject each request after creation so BUG-12 allows testing the 10/min rate limit.
+            self.api_json(200, self.api.post(
+                f"/requests/{created['id']}/review", headers=self.csrf,
+                json={"decision": "reject", "review_note": "QA rate-limit setup"},
+            ))
         with self.assertRaises(HTTPError) as exc:
             device.request("/devices/requests", idempotency_key=str(uuid4()), **args)
         self.assertEqual(exc.exception.code, 429)
-        self.assertEqual(device.request("/devices/requests", idempotency_key=keys[0], **args), results[0])
+        replayed = device.request("/devices/requests", idempotency_key=keys[0], **args)
+        self.assertEqual(replayed["id"], results[0]["id"])
+        self.assertEqual(replayed["status"], "rejected")
         device.request("/devices/requests", method="POST", payload={
             "request_type": "unblock_mistake", "target": "a.example.com",
         })
         with self.server.SessionLocal() as db:
             self.assertEqual(db.query(self.server.ChildRequest).count(), 11)
             self.assertEqual(db.query(self.server.Event).filter_by(type="unlock_request").count(), 10)
+
+    def test_policy_key_required_and_legacy_app_signature(self):
+        with patch.dict(os.environ):
+            os.environ.pop("POLICY_HMAC_SECRET", None)
+            for value in (None, " ", "short"):
+                if value is not None:
+                    os.environ["POLICY_HMAC_SECRET"] = value
+                with self.assertRaisesRegex(RuntimeError, "POLICY_HMAC_SECRET"):
+                    with TestClient(self.server.app):
+                        pass
+        device = self.pair()
+        path = f"/children/{device.child_id}/policy"
+        original = self.api_json(200, self.api.get(path))
+        content = original["content"]
+        rule = {"rule_id":"legacy", "process_name":"lab.exe", "set_by":"parent:1"}
+        content["app_rules"] = [rule]
+        legacy = dict(original, signature=self.server.sign_policy(content, original["version"]))
+        wire = self.server.PolicyDetailResponse.model_validate(legacy).model_dump(exclude_unset=True)
+        self.assertNotIn("action", wire["content"]["app_rules"][0])
+        self.assertEqual(device.verify_policy(wire)["content"]["app_rules"][0]["action"], "block")
+        rule["action"] = "allow"
+        self.api_json(200, self.api.put(path, headers=self.csrf, json={"content":content}))
+        signed = device.request("/devices/policy")
+        self.assertEqual(device.verify_policy(signed)["content"]["app_rules"][0]["action"], "allow")
+        signed["content"]["app_rules"][0]["action"] = "block"
+        with self.assertRaises(ValueError):
+            device.verify_policy(signed)
+        rule["action"] = "skip"
+        self.assertEqual(self.api.put(path, headers=self.csrf, json={"content":content}).status_code, 422)
+
+    def test_family_https_session_and_revocation(self):
+        account = {"username": "test-" + secrets.token_hex(4), "password": secrets.token_hex(16)}
+        self.api_json(201, self.api.post("/parents", json=account))
+        login = self.api.post("https://127.0.0.1/auth/login", json=account)
+        self.assertIn("secure", login.headers["set-cookie"].lower())
+        csrf = {"X-CSRF-Token": login.json()["csrf_token"]}
+        self.api_json(200, self.api.post("https://127.0.0.1/auth/logout", headers=csrf))
+        self.assertEqual(self.api.get("https://127.0.0.1/family/devices").status_code, 401)
+        device = self.pair()
+        before = self.api_json(200, self.api.get("/family/devices"))
+        self.assertEqual(before["children"], [{"id": device.child_id, "name": "T04 lab", "age": None}])
+        self.assertEqual(len(before["items"]), 1)
+        self.api_json(200, self.api.post(f"/devices/{device.device_id}/revoke", headers=self.csrf))
+        after = self.api_json(200, self.api.get("/family/devices"))
+        self.assertEqual(after, {"items": [], "children": before["children"]})
 
     def test_family_budget_and_reward_roundtrip(self):
         with patch.dict(os.environ, {"COMMAND_HMAC_MASTER_KEY": secrets.token_hex(32)}):
@@ -756,6 +825,8 @@ class T04T05IntegrationTests(unittest.TestCase):
             with patch.dict(os.environ, {"OGK_POLICY_HMAC_SECRET": self.key}), \
                  patch.object(console, "stop_event", stop), patch.object(console, "Listener", return_value=listener), \
                  patch.object(console, "dns_runtime", None), patch.object(console, "app_controller", None), \
+                 patch.object(console, "is_session_locked", return_value=True), \
+                 patch.object(console, "lock_workstation", side_effect=AssertionError("Service must not lock desktop")), \
                  patch.object(console, "wake_ipc", side_effect=lambda: inbox.put(Connection())), \
                  patch.object(DeviceWebSocketClient, "run_forever", new=asgi_ws), \
                  patch("agent.ogk_agent.app_control.controller.psutil.process_iter", return_value=[process]):
@@ -767,6 +838,8 @@ class T04T05IntegrationTests(unittest.TestCase):
                     self.assertEqual(child.wait(timeout=3), 1)
                     ws_gate.set()
                     until(lambda: ipc()["network"]["websocket"] == "connected")
+                    # In-memory lab transport has no WTS session; mock WTS boundary only (does NOT prove real OS desktop lock).
+                    console.verified_session = 7
                     for kind in ("lock", "unlock", "add_time"):
                         started = time.monotonic()
                         issued = self.api_json(200, self.api.post(f"/devices/{device.device_id}/commands",
@@ -787,13 +860,17 @@ class T04T05IntegrationTests(unittest.TestCase):
                     runtime = console.dns_runtime
                     assert runtime is not None
                     reply = runtime._handle(dns.message.make_query("a.blocked.example", "A"))
-                    self.assertEqual(reply.rcode(), dns.rcode.REFUSED)
+                    # BUG-02: Blocked domains return fast NXDOMAIN.
+                    self.assertEqual(reply.rcode(), dns.rcode.NXDOMAIN)
                     data = ipc()
                     self.assertEqual(data["last_block"]["rule_id"], "dns-live")
                     self.assertEqual(data["last_block"]["set_by"], "parent:1")
-                    self.assertIn("dns-live", agent_status_text(data)[1])
+                    self.assertIn("danh sách chặn", block_event_text(data))
+                    self.assertIn("Bố/Mẹ", block_event_text(data))
+                    self.assertEqual(agent_status_text(data)[1], "Em còn thời gian sử dụng máy.")
                     self.assertEqual(data["app_control"]["last_event"]["rule_id"], "app-live")
                 finally:
+                    console.verified_session = None
                     stop.set()
                     inbox.put(Connection())
                     worker.join(timeout=10)
@@ -837,7 +914,7 @@ class T04T05IntegrationTests(unittest.TestCase):
         self.assertEqual(result["version"], 2)
         console.sync_policy_once(device)
         self.assertIn(("/devices/heartbeat", 200, {
-            "status": "locked", "policy_version": 1, "quota_used_sec": 17,
+            "status": "locked", "manual_locked": False, "policy_version": 1, "quota_used_sec": 17, "bonus_sec": 0,
         }), self.requests)
         self.assertEqual(console.pending_policy["version"], 2)
         self.assertFalse(console.submit_policy(result))
@@ -859,7 +936,7 @@ class T04T05IntegrationTests(unittest.TestCase):
         self.requests.clear()
         console.sync_policy_once(reloaded)
         self.assertEqual(self.requests, [("/devices/heartbeat", 200, {
-            "status": "online", "policy_version": 2, "quota_used_sec": 17,
+            "status": "online", "manual_locked": False, "policy_version": 2, "quota_used_sec": 17, "bonus_sec": 0,
         }), ("/devices/policy", 200, None)])
 
         with patch.object(http_client._opener, "open", side_effect=URLError("network unavailable")), \

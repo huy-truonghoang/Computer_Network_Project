@@ -27,7 +27,7 @@ def test_tray_explains_policy_expiry():
 def test_tray_renders_agent_quota_and_recent_requests():
     tray = OpenGuardTrayUI.__new__(OpenGuardTrayUI)
     tray.current_state = {}
-    for field in ("poller", "quota_main_var", "quota_sub_var", "progress_bar", "agent_status_var",
+    for field in ("poller", "ask_time", "quota_main_var", "quota_sub_var", "progress_bar", "agent_status_var",
                   "sync_footer_var", "schedule_var", "_set_block_banner", "_render_recent_requests"):
         setattr(tray, field, Mock())
     data = {"quota_seconds": 120, "remaining_seconds": 60, "used_seconds": 60,

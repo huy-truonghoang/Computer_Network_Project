@@ -1,0 +1,37 @@
+PROTECTED_NAMES = {
+    "system", "registry", "smss.exe", "csrss.exe", "wininit.exe", "winlogon.exe",
+    "lsass.exe", "services.exe", "svchost.exe", "dwm.exe", "fontdrvhost.exe",
+    "conhost.exe", "explorer.exe", "ogk_agent.exe", "ogk_tray.exe",
+    "searchhost.exe", "shellexperiencehost.exe", "openconsole.exe",
+    "windowspackagemanagerserver.exe", "startmenuexperiencehost.exe",
+    "applicationframehost.exe", "runtimebroker.exe", "sihost.exe", "taskhostw.exe",
+    "textinputhost.exe", "securityhealthsystray.exe", "ctfmon.exe",
+    "lockapp.exe", "dllhost.exe", "backgroundtaskhost.exe", "smartscreen.exe",
+    "audiodg.exe", "spoolsv.exe", "wudfhost.exe", "dashost.exe",
+    "searchindexer.exe", "searchprotocolhost.exe", "searchfilterhost.exe",
+    "systemsettingsbroker.exe", "useroobebroker.exe", "shellhost.exe",
+    "widgets.exe", "widgetservice.exe", "phoneexperiencehost.exe",
+    "crossdeviceresume.exe",
+    # Windows Defender / Windows Security essential components (UX-02 RC4)
+    "defendersessionhelper.exe", "defenderagentscan.exe", "defenderaiplatformhost.exe",
+    "msmpeng.exe", "mpdefendercoreservice.exe", "mpcmdrun.exe",
+    "mpcopyaccelerator.exe", "mpsigstub.exe", "mpdlpservice.exe", "mpdlpcmd.exe",
+    "mpextms.exe", "securityhealthservice.exe", "securityhealthhost.exe",
+    "nissrv.exe", "mssense.exe",
+}
+
+BACKGROUND_HELPER_NAMES = {
+    "msedgewebview2.exe", "microsoftedgeupdate.exe", "edgeupdate.exe",
+    "googleupdate.exe", "googlecrashhandler.exe", "googlecrashhandler64.exe",
+    "crashpad_handler.exe", "onedrive.exe", "onedrivestandaloneupdater.exe",
+    "filecoauth.exe", "onedrivesetup.exe", "onedriveupdater.exe",
+    "onedrivesyncservice.exe", "microsoft.sharepoint.exe",
+    "mscopilot.exe", "copilot.exe", "gamebarpresencewriter.exe",
+    "xboxpcappft.exe", "gamingservices.exe", "gamingservicesnet.exe",
+    "vboxtray.exe", "vboxservice.exe", "vmtoolsd.exe", "mousocoreworker.exe",
+    "tiworker.exe", "trustedinstaller.exe", "compattelrunner.exe",
+    "wermgr.exe", "werfault.exe", "backgroundtransferhost.exe",
+    "storeexperiencehost.exe", "settingsynchost.exe", "devicecensus.exe",
+    "usocoreworker.exe", "musnotifyicon.exe", "elevation_service.exe",
+    "identity_helper.exe",
+}

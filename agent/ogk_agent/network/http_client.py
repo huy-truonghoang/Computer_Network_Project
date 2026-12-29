@@ -19,6 +19,7 @@ def request_json(
     *,
     expected_status: int | None = None,
     idempotency_key: str | None = None,
+    timeout: float = 5,
 ) -> dict:
     headers = {"Accept": "application/json"}
     data = None
@@ -41,11 +42,14 @@ def request_json(
     # Gửi HTTP; with tự đóng phản hồi sau khi đọc xong.
     context = transport_context(url)
     opener = build_opener(NoRedirect(), HTTPSHandler(context=context)) if context else _opener
-    with opener.open(request, timeout=5) as response:
+    with opener.open(request, timeout=timeout) as response:
         if expected_status is not None and response.status != expected_status:
             raise ValueError("Unexpected Server status")
-        body = response.read(65537)
-        if len(body) > 65536:
+        from urllib.parse import urlsplit
+        # 20 policy diffs with before/after content. Keep below the report pipe cap.
+        limit = 3 * 1024 * 1024 if urlsplit(url).path == "/devices/audits" else 65536
+        body = response.read(limit + 1)
+        if len(body) > limit:
             raise ValueError("Server response too large")
         result = json.loads(body.decode("utf-8"))
 

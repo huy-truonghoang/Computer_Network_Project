@@ -25,7 +25,8 @@ class AppBudgetTracker:
             self.day = day
             self.used = dict.fromkeys(self.used, 0.0)
         if active and group is not None and group in self.limits:
-            self.used[group] += elapsed
+            if self.remaining(group) != 0:
+                self.used[group] += elapsed
 
     def remaining(self, group: str) -> float | None:
         limit = self.limits[group]

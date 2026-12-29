@@ -488,7 +488,8 @@ class EventSourceIntegrationTests(unittest.TestCase):
         for host in ("private-token.games.example.co.uk", "another-token.video.example.co.uk"):
             query = dns.message.make_query(host, "A")
             wire = handle_wire(query.to_wire(), runtime._handle, udp=True)
-            self.assertEqual(dns.message.from_wire(wire).rcode(), dns.rcode.REFUSED)
+            # BUG-02: Blocked domains return fast NXDOMAIN (avoiding Windows Dnscache retries / BAD_CONFIG on REFUSED).
+            self.assertEqual(dns.message.from_wire(wire).rcode(), dns.rcode.NXDOMAIN)
         self.assertEqual(runtime._decide("private-token.unknown.invalid")[0], "allow")
         self.assertEqual(runtime._decide("private-token.school.edu.vn")[0], "allow")
         records = self.queue.read_pending()
@@ -514,7 +515,8 @@ class EventSourceIntegrationTests(unittest.TestCase):
             runtime.start()  # Actual loopback UDP/TCP lab sockets, never port 53/Windows DNS.
             response = dns.query.udp(dns.message.make_query("private-token.example.com", "A"),
                                      "127.0.0.1", port=runtime._group.port, timeout=2)
-            self.assertEqual(response.rcode(), dns.rcode.REFUSED)
+            # BUG-02: Blocked domains return fast NXDOMAIN.
+            self.assertEqual(response.rcode(), dns.rcode.NXDOMAIN)
             runtime.close()
             console.event_queue = EventQueue(self.queue.path, 11, 5)
         self.assertEqual([r.event["type"] for r in self.queue.read_pending()], ["domain_query", "blocked_domain"])

@@ -57,7 +57,7 @@ class T07RuntimeTests(unittest.TestCase):
             child = Mock(stdin=BytesIO(), stdout=BytesIO(b"ready\r\n"))
             child.poll.return_value = None
             def configure(action, adapter, backup):
-                self.assertEqual(adapter, 7)
+                self.assertEqual(adapter, 7 if action == "Apply" else 0)
                 if action == "Apply":
                     backup.write_text("mock-backup", encoding="utf-8")
             with patch("agent.ogk_agent.dns.windows_config.subprocess.Popen", return_value=child), \
@@ -74,7 +74,7 @@ class T07RuntimeTests(unittest.TestCase):
             (directory / "active.json").write_text(json.dumps(data), encoding="utf-8")
             with patch("agent.ogk_agent.dns.windows_config._configure") as rollback:
                 self.assertEqual(watch_lease(directory, "crash", StringIO("")), 0)
-                rollback.assert_called_once_with("Rollback", 7, lease.backup)
+                rollback.assert_called_once_with("Rollback", 0, lease.backup)  # saved GUID survives adapter reindexing
             self.assertFalse((directory / "active.json").exists())
 
     def test_failed_rollback_retains_backup_marker_and_closes_dns_listeners(self):
@@ -220,7 +220,8 @@ Write-Output 'MOCK static/DHCP rollback and ownership PASS'
         query = dns.message.make_query("a.example.com", "A")
         wire = handle_wire(query.to_wire(), handler, udp=True)
         assert wire is not None
-        self.assertEqual(dns.message.from_wire(wire).rcode(), dns.rcode.REFUSED)
+        # BUG-02: Blocked domains return fast NXDOMAIN (avoiding Windows Dnscache retries / BAD_CONFIG on REFUSED).
+        self.assertEqual(dns.message.from_wire(wire).rcode(), dns.rcode.NXDOMAIN)
         self.assertIsNone(handle_wire(b"bad", handler, udp=True))
         with patch("agent.ogk_agent.dns.transport.dns.query.udp_with_fallback", side_effect=OSError("offline")):
             allowed = dns.message.make_query("ordinary-unknown.example", "A")

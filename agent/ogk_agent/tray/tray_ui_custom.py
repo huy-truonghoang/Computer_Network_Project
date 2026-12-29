@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import queue
 import threading
 import time
 import tkinter as tk
@@ -11,7 +12,11 @@ import pystray
 from PIL import Image, ImageDraw
 
 from agent.ogk_agent.tray.activity import POLL_SEC, AgentPoller, icon_registered, send_command
-from agent.ogk_agent.tray.w4_report_sync import build_synced_report, request_rows
+from agent.ogk_agent.tray.shell_readiness import IconMonitor, ShellNotifications
+from agent.ogk_agent.tray.w4_report_sync import T12ReportWindow, request_rows
+from contracts.daily_quota import DEFAULT_TIMEZONE
+from contracts.display_time import format_timestamp
+from contracts.app_names import APP_FRIENDLY_NAMES as _SHARED_APP_NAMES, friendly_app_name as _shared_friendly_app_name
 
 try:
     from agent.ogk_agent.tray.w6_optional_ui import (
@@ -36,22 +41,30 @@ except ImportError:
 
 SERVER_URL = "http://127.0.0.1:8001"
 
-BG_MAIN = "#F6F9F7"
-CARD_BG = "#FFFFFF"
-BORDER_COLOR = "#E3EBE6"
-TEXT_PRIMARY = "#1E293B"
-TEXT_MUTED = "#64748B"
+BG_MAIN = "#FBF8EF"
+CARD_BG = "#FFFDF8"
+BORDER_COLOR = "#E6E4D5"
+TEXT_PRIMARY = "#243020"
+TEXT_MUTED = "#6F7D6A"
 
-GREEN_SOFT = "#E7F4EC"
-GREEN_DARK = "#1E7A46"
-BLUE_SOFT = "#E8F0FE"
-BLUE_TEXT = "#1D4ED8"
-PURPLE_SOFT = "#F3E8FF"
-PURPLE_TEXT = "#6D28D9"
-AMBER_SOFT = "#FEF5E7"
-AMBER_TEXT = "#B45309"
-ROSE_SOFT = "#FDF2F2"
-ROSE_TEXT = "#B91C1C"
+GREEN_SOFT = "#F3F7CB"
+GREEN_BORDER = "#D4E29A"
+GREEN_TRACK = "#DFEEF0"
+GREEN_FILL = "#9EC020"
+GREEN_DARK = "#355210"
+LIME_BTN = "#DDE874"
+LIME_BTN_ACTIVE = "#CEDC56"
+BLUE_SOFT = "#DFF4F7"
+BLUE_BORDER = "#A8D9E2"
+BLUE_TEXT = "#1B5461"
+PURPLE_SOFT = "#FFE6EB"
+PURPLE_BORDER = "#FFB6C1"
+PURPLE_TEXT = "#9E2A45"
+AMBER_SOFT = "#FFF2D6"
+AMBER_BORDER = "#F3D38C"
+AMBER_TEXT = "#9A5B0A"
+ROSE_SOFT = "#FFF0F3"
+ROSE_TEXT = "#B32645"
 
 
 def _draw_rounded_rect(
@@ -132,71 +145,166 @@ def make_bear_tray_icon() -> Image.Image:
     return img
 
 
+APP_USER_MODEL_ID = "OpenGuardKids.Tray"
+
+
+def register_windows_notification_identity(base_dir=None):
+    """Register HKCU AppUserModelId & icon so Windows notifications show OpenGuard Kids."""
+    import ctypes
+    import os
+    from pathlib import Path
+
+    if os.name != "nt":
+        return None
+    try:
+        target_dir = Path(base_dir) if base_dir is not None else Path(os.environ["LOCALAPPDATA"]) / "OpenGuardKids"
+        target_dir.mkdir(parents=True, exist_ok=True)
+        ico_path = target_dir / "openguard.ico"
+        make_bear_tray_icon().save(ico_path, format="ICO", sizes=[(64, 64), (32, 32), (16, 16)])
+    except (OSError, KeyError, ValueError):
+        logging.warning("Could not write OpenGuard Kids notification icon")
+        ico_path = None
+
+    try:
+        import winreg
+        key_path = rf"Software\Classes\AppUserModelId\{APP_USER_MODEL_ID}"
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, key_path, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, "OpenGuard Kids")
+            winreg.SetValueEx(key, "IconBackgroundColor", 0, winreg.REG_SZ, "FFE7F4EC")
+            if ico_path is not None:
+                winreg.SetValueEx(key, "IconUri", 0, winreg.REG_SZ, str(ico_path))
+    except OSError:
+        logging.warning("Could not register Windows notification identity")
+
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_USER_MODEL_ID)
+    except Exception:
+        logging.warning("Could not set process AppUserModelId")
+    return ico_path
+
+
+class PendingTimeRequestError(OSError):
+    """Raised when the device already has a pending extra-time request."""
+
+
 def send_request(kind: str, minutes: int, subject: str, note: str, request_key: str) -> None:
     if kind == "time_extension":
         response, error = send_command("submit_time_request", payload={
             "minutes": minutes, "note": note, "request_key": request_key,
+            **({"target": subject} if subject in ("budget_game", "budget_study") else {}),
         })
     else:
         response, error = send_command("submit_unblock_request", payload={
             "target": subject, "note": note, "request_key": request_key,
         })
+    if isinstance(response, dict) and (response.get("error") or {}).get("code") == "pending_time_request_exists":
+        raise PendingTimeRequestError("Phụ huynh chưa phê duyệt yêu cầu trước đó.")
     if error or not response or not response.get("ok"):
         raise OSError(error or "Agent could not submit the request")
 
 
+_APP_FRIENDLY_NAMES = dict(_SHARED_APP_NAMES)
+
+_REASON_MAP = {
+    "outside_schedule": "Ngoài khung giờ được phép sử dụng",
+    "quota_exhausted": "Đã hết thời gian sử dụng hôm nay",
+    "emergency_lock": "Bố/Mẹ đã tạm khóa máy",
+    "policy_expired": "Chính sách đã hết hạn",
+    "policy_unconfirmed": "Chính sách đang chờ máy chủ xác nhận",
+    "policy_clock_rollback": "Đồng hồ máy tính cần được đồng bộ lại",
+    "blocked_app": "Ứng dụng nằm trong danh sách chặn",
+    "app_blocked": "Ứng dụng nằm trong danh sách chặn",
+    "blocked_domain": "Trang web nằm trong danh sách chặn",
+    "domain_blocked": "Trang web nằm trong danh sách chặn",
+    "dns_blacklist": "Trang web nằm trong danh sách chặn của Ba/Mẹ",
+    "dns_dataset": "Trang web chưa phù hợp theo bộ lọc an toàn độ tuổi",
+    "blacklist": "Trang web nằm trong danh sách chặn",
+    "app_budget_exhausted": "Đã hết thời gian cho nhóm ứng dụng này",
+    "category_blocked": "Nội dung chưa phù hợp với độ tuổi của em",
+    "termination_pending": "Ứng dụng nằm trong danh sách chặn",
+}
+
+
+def _friendly_actor(source: object) -> str:
+    text = str(source or "").strip().lower()
+    if text == "dataset":
+        return "Bộ lọc theo độ tuổi"
+    if text == "agent":
+        return "Quy tắc an toàn"
+    return "Bố/Mẹ"
+
+
+def _friendly_subject(subject: object) -> str:
+    text = str(subject or "").strip()
+    if not text:
+        return "Nội dung"
+    lower = text.lower()
+    if lower in _APP_FRIENDLY_NAMES or lower.endswith(".exe"):
+        return _shared_friendly_app_name(text, None, fallback_stem=True)
+    return _shared_friendly_app_name(None, text, fallback_stem=False)
+
+
+def _reason_text(reason):
+    raw = str(reason or "").strip()
+    if not raw:
+        return "Nội dung này chưa được phép sử dụng"
+    key = raw.lower()
+    if key in _REASON_MAP:
+        return _REASON_MAP[key]
+    if key.startswith("parent:") or key in ("terminated", "access_denied", "pending"):
+        return "Ứng dụng nằm trong danh sách chặn"
+    if any(ch in raw for ch in ("_", ":")) and raw.isascii():
+        return "Nội dung này chưa được phép sử dụng"
+    return raw
+
+
+def _friendly_timer_message(data: dict, remaining_sec: int) -> str:
+    state = data.get("time_state")
+    if state == "blocked":
+        reason = data.get("blocked_reason")
+        if reason == "policy_expired":
+            return "Chính sách đã hết hạn"
+        return _reason_text(reason) + "."
+    if state == "grace":
+        grace_sec = max(0, int(data.get("grace_remaining_seconds", 0)))
+        return f"Đã hết giờ! Em còn {grace_sec} giây để lưu bài."
+    if data.get("is_locked"):
+        return "Màn hình đang khóa."
+    if data.get("is_idle"):
+        return "Em đang tạm nghỉ, thời gian đang tạm dừng."
+    if remaining_sec < 60:
+        return "Em chỉ còn chưa đầy 1 phút. Hãy lưu bài nhé!"
+    if remaining_sec <= 300:
+        return "Em sắp hết thời gian sử dụng rồi."
+    if remaining_sec <= 600:
+        return "Sắp hết giờ rồi, em nhớ lưu bài nhé!"
+    return "Em còn thời gian sử dụng máy."
+
+
 def block_event_text(data: dict) -> str:
+    """Internal summary kept for diagnostics; never embedded in the child's main timer card."""
     event = data.get("last_block")
     if not isinstance(event, dict):
-        candidates = [
-            value.get("last_event") for key in ("dns_control", "app_control")
-            if isinstance((value := data.get(key)), dict)
-        ]
-        events = [item for item in candidates if isinstance(item, dict)]
-        event = max(events, key=lambda item: float(item.get("observed_at", 0)), default=None)
-    if not isinstance(event, dict):
         return ""
-    reason = event.get("reason") or event.get("blocked_reason", "")
-    actor = event.get("set_by") or "Chưa có thông tin người đặt luật"
-    outcome = event.get("outcome")
-    result = f"Gần nhất: {reason}\nLuật: {event.get('rule_id') or '-'} · Người đặt: {actor}"
-    if outcome:
-        result += f" · Kết quả: {outcome}"
-    return result
+    reason = _reason_text(event.get("reason") or event.get("blocked_reason", ""))
+    actor = _friendly_actor(event.get("set_by"))
+    return f"Lý do: {reason}. Người đặt: {actor}"
 
 
 def agent_status_text(data: dict) -> tuple[str, str]:
-    remaining = data["remaining_seconds"]
-    quota = data["quota_seconds"]
-    used = data["used_seconds"]
+    remaining = max(0, int(data["remaining_seconds"]))
+    quota = int(data["quota_seconds"])
+    used = int(data["used_seconds"])
     version = data["policy_version"]
     source = " · demo" if data.get("policy_source") == "demo" else ""
-    status = f"Còn {remaining:.0f}/{quota} giây · Đã dùng {used:.0f} giây · Luật v{version}{source}"
-    if data["time_state"] == "blocked":
-        reason = data.get("blocked_reason")
-        detail = {
-            "outside_schedule": "Ngoài lịch cho phép",
-            "emergency_lock": "Khóa khẩn theo lệnh phụ huynh",
-            "policy_expired": "Chính sách đã hết hạn",
-            "policy_unconfirmed": "Chính sách chưa được máy chủ xác nhận",
-            "policy_clock_rollback": "Đồng hồ hệ thống đã bị lùi",
-        }.get(reason, "Đã hết hạn mức")
-    elif data["time_state"] == "grace":
-        detail = f"Ân hạn còn {data['grace_remaining_seconds']:.0f} giây"
-    elif data.get("is_locked"):
-        detail = "Phiên Windows đang khóa"
-    elif data.get("is_idle"):
-        detail = "Tạm dừng đếm do không hoạt động"
-    else:
-        detail = "Đang theo dõi thời gian sử dụng"
+    status = f"Còn {remaining}/{quota} giây · Đã dùng {used} giây · Luật v{version}{source}"
     warning = data.get("warning") or {}
     if not isinstance(warning, dict):
         raise ValueError("Invalid Agent warning")
-    if warning.get("minutes") in (10, 5, 1) and remaining > 0:
-        detail += f" · Cảnh báo mốc {warning['minutes']} phút"
-    event_text = block_event_text(data)
-    if event_text:
-        detail += "\n" + event_text
+    if data.get("time_state") == "blocked" and data.get("blocked_reason") == "policy_expired":
+        detail = "Chính sách đã hết hạn"
+    else:
+        detail = _friendly_timer_message(data, remaining)
     return status, detail
 
 
@@ -250,10 +358,9 @@ class RoundedCard(tk.Canvas):
         self.tag_lower("bg_shape")
 
     def _on_inner_configure(self, _event: tk.Event) -> None:
-        req_w = self.inner.winfo_reqwidth()
         req_h = self.inner.winfo_reqheight()
         self.configure(height=max(24, req_h + self._pady * 2))
-        cur_w = max(self.winfo_width(), req_w + self._padx * 2)
+        cur_w = self.winfo_width()
         self.itemconfigure(self._win_id, width=max(1, cur_w - self._padx * 2))
         self._redraw()
 
@@ -271,7 +378,7 @@ class RoundedCard(tk.Canvas):
             self.fill_color = bg
             self.inner.configure(bg=bg)
             for child in self.inner.winfo_children():
-                if "bg" in child.keys() and not isinstance(child, (tk.Canvas, RoundedProgressBar, RoundedBadge)):
+                if "bg" in child.keys() and not isinstance(child, (tk.Canvas, RoundedProgressBar, RoundedBadge, tk.Button)):
                     child.configure(bg=bg)
         if border_color is not None:
             self.border_color = border_color
@@ -338,7 +445,7 @@ class RoundedProgressBar(tk.Canvas):
         bg: str | None = None,
     ) -> None:
         parent_bg = bg or (parent.cget("bg") if "bg" in parent.keys() else GREEN_SOFT)
-        super().__init__(parent, height=height, bg=parent_bg, highlightthickness=0, bd=0)
+        super().__init__(parent, width=1, height=height, bg=parent_bg, highlightthickness=0, bd=0)
         self.bar_h = height
         self.track_color = track_color
         self.fill_color = fill_color
@@ -459,10 +566,17 @@ class RequestDialog(tk.Toplevel):
         default_kind: str = "time_extension",
         default_subject: str = "",
         on_done=None,
+        time_request_pending: bool = False,
     ) -> None:
         super().__init__(parent)
         self.on_done = on_done
+        self.time_request_pending = bool(time_request_pending)
+        self._submitting = False
         kind_key = default_kind if default_kind in self.KIND_LABELS else "time_extension"
+        self.budget_target = default_subject if kind_key == "time_extension" and default_subject in (
+            "budget_game", "budget_study") else None
+        if self.budget_target:
+            default_subject = ""
         self.title(self.KIND_LABELS[kind_key])
         self.geometry("410x520")
         self.minsize(380, 440)
@@ -714,6 +828,8 @@ class RequestDialog(tk.Toplevel):
     def _switch_kind(self, kind_key: str) -> None:
         self.current_kind = kind_key
         title_txt = self.KIND_LABELS[kind_key]
+        if kind_key == "time_extension" and self.budget_target:
+            title_txt = "Xin thêm giờ · " + group_name(self.budget_target[7:])
         self.title(title_txt)
         self.header_title_lbl.configure(text=title_txt)
 
@@ -722,7 +838,8 @@ class RequestDialog(tk.Toplevel):
         accent_fg = BLUE_TEXT if is_time else PURPLE_TEXT
 
         self.header_sub_lbl.configure(
-            text="Xin thêm phút để tiếp tục học tập hoặc giải trí"
+            text=("Tăng giới hạn hằng ngày của nhóm ứng dụng" if self.budget_target else
+                  "Xin thêm phút để tiếp tục học tập hoặc giải trí")
             if is_time
             else "Nhờ Ba/Mẹ mở lại trang web hoặc ứng dụng học tập"
         )
@@ -746,8 +863,12 @@ class RequestDialog(tk.Toplevel):
             if self.subject_entry.get().strip() in ("quota_daily", "Học tập / Tra cứu"):
                 self.subject_entry.delete(0, tk.END)
 
-        self.submit_card.set_palette(bg=accent_bg, border_color=accent_fg, border_width=1.5)
-        self.submit_lbl.configure(bg=accent_bg, fg=accent_fg)
+        if is_time and self.time_request_pending:
+            self.submit_card.set_palette(bg=AMBER_SOFT, border_color=AMBER_TEXT, border_width=1.5)
+            self.submit_lbl.configure(text="Đang chờ Ba/Mẹ duyệt", bg=AMBER_SOFT, fg=AMBER_TEXT)
+        else:
+            self.submit_card.set_palette(bg=accent_bg, border_color=accent_fg, border_width=1.5)
+            self.submit_lbl.configure(text="Gửi đến Ba/Mẹ", bg=accent_bg, fg=accent_fg)
         self._rebuild_chips(kind_key)
 
         self.update_idletasks()
@@ -755,23 +876,95 @@ class RequestDialog(tk.Toplevel):
         self.geometry(f"410x{req_h}")
 
     def _submit(self) -> None:
+        if self.__dict__.get("_submitting", False):
+            return
         kind_key = self.current_kind
+        if kind_key == "time_extension" and self.__dict__.get("time_request_pending", False):
+            messagebox.showinfo(
+                "Đang chờ Ba/Mẹ duyệt",
+                "Em đã gửi yêu cầu xin thêm thời gian rồi. Hãy chờ Ba/Mẹ duyệt nhé!",
+                parent=self,
+            )
+            return
         minutes = self.selected_minutes if kind_key == "time_extension" else 0
         default_subj = "nham_chan" if kind_key == "false_positive" else "quota_daily"
         subject = self.subject_entry.get().strip() or default_subj
+        if kind_key == "time_extension":
+            subject = self.__dict__.get("budget_target") or "quota_daily"
         note = self.note_entry.get().strip()
+        self._submitting = True
         try:
             request_input = (kind_key, minutes, subject, note)
-            if getattr(self, "_pending_input", None) != request_input:
+            if self.__dict__.get("_pending_input") != request_input:
                 self._pending_input = request_input
                 self._request_key = str(uuid4())
             send_request(kind_key, minutes, subject, note, self._request_key)
+        except PendingTimeRequestError:
+            self.time_request_pending = True
+            messagebox.showinfo(
+                "Đang chờ Ba/Mẹ duyệt",
+                "Phụ huynh chưa phê duyệt yêu cầu trước đó.",
+                parent=self,
+            )
+            if callable(self.on_done):
+                self.on_done()
+            self.destroy()
+            return
         except Exception as exc:
+            self._submitting = False
             messagebox.showerror("Chưa gửi được", f"Không gửi được yêu cầu tới Ba/Mẹ:\n{exc}", parent=self)
             return
         if callable(self.on_done):
             self.on_done()
         self.destroy()
+
+def connection_text(data):
+    if not data:
+        return "Chưa xác định kết nối"
+    net = data.get("network") or {}
+    ws, hb = net.get("websocket"), net.get("heartbeat")
+    valid = (data.get("policy_expiry") or {}).get("state") == "valid"
+    if ws == "connected":
+        return "Đã kết nối máy chủ"
+    if ws == "auth_failed":
+        return "Chưa xác thực được với máy chủ"
+    if hb in ("offline", "error") or ws in ("disconnected", "stopped"):
+        return ("Mất kết nối máy chủ — vẫn áp dụng quy định đã lưu"
+                if valid else "Mất kết nối máy chủ")
+    if ws == "connecting":
+        return "Đang kết nối lại máy chủ"
+    return "Đã kết nối máy chủ" if hb == "online" else "Đang kết nối máy chủ"
+
+
+def group_name(group):
+    return {"game": "Trò chơi", "study": "Học tập"}.get(group, "Ứng dụng")
+
+
+def budget_warning(data, warned):
+    import math
+    day = data.get("budget_day")
+    groups = data.get("app_budgets", {})
+    for key, budget in groups.items():
+        left = budget.get("remaining_seconds")
+        if left is None or left > 15:
+            warned.pop(key, None)
+    key = data.get("foreground_budget")
+    left = groups.get(key, {}).get("remaining_seconds")
+    if (not key or left is None or not 0 < left <= 15 or data.get("is_locked")
+            or data.get("is_idle") or data.get("time_state") == "blocked"):
+        return "", False
+    first = warned.get(key) != day or key not in warned
+    warned[key] = day
+    g_label = group_name(key)
+    raw_app = data.get("foreground_budget_app")
+    app_label = _friendly_subject(raw_app) if raw_app else g_label
+    secs = math.ceil(left)
+    return (
+        f"{app_label} sắp hết thời gian sử dụng\n"
+        f"Nhóm: {g_label}\n"
+        f"Em còn {secs} giây. Hãy lưu nội dung trước khi ứng dụng đóng."
+    ), first
+
 
 class OpenGuardTrayUI:
     def __init__(self, root: tk.Tk) -> None:
@@ -779,8 +972,16 @@ class OpenGuardTrayUI:
         self.icon_ready = threading.Event()
         self.poller = AgentPoller(self.icon_ready)
         self.root.title("OpenGuard Kids")
-        self.root.geometry("420x740")
-        self.root.minsize(360, 620)
+        ico_path = register_windows_notification_identity()
+        if ico_path is not None:
+            try:
+                self.root.iconbitmap(str(ico_path))
+            except tk.TclError:
+                pass
+        width = min(410, self.root.winfo_screenwidth() - 20)
+        height = min(660, self.root.winfo_screenheight() - 80)
+        self.root.geometry(f"{width}x{height}")
+        self.root.minsize(min(360, width), min(520, height))
         self.root.configure(bg=BG_MAIN)
         self.root.protocol("WM_DELETE_WINDOW", self.root.withdraw)
 
@@ -790,11 +991,23 @@ class OpenGuardTrayUI:
 
         self.current_state: dict = {}
         self.last_blocked_subject: str = ""
+        self.has_pending_time_request: bool = False
         self.active_tab: str = "today"
         self._is_compact_width: bool = False
+        self._icon_monitor = None
+        self._notifications = None
+        self._warned_groups: dict = {}
+        self._open_windows: dict[str, tk.Misc] = {}
+        self._dash_inflight = threading.Lock()
+        self._ui_queue: queue.Queue = queue.Queue()
+        self._reward_seeded: bool = False
+        self._known_reward_ids: set[str] = set()
+        self._notified_reward_ids: set[str] = set()
 
         self.total_granted_sec: int = 0
         self.remaining_sec: int = 0
+        self.grace_total_sec: int = 60
+        self.grace_remaining_sec: int = 0
 
         menu = pystray.Menu(
             pystray.MenuItem("Mở", lambda icon, item: self.show_window.set(), default=True),
@@ -802,19 +1015,28 @@ class OpenGuardTrayUI:
         )
         self.tray_icon = pystray.Icon("openguard", make_bear_tray_icon(), "OpenGuard Kids", menu)
 
-        self.agent_status_var = tk.StringVar(value="Đang hoạt động")
+        self.agent_status_var = tk.StringVar(value="Đang kết nối...")
         self.quota_title_var = tk.StringVar(value="Thời gian hôm nay")
-        self.quota_main_var = tk.StringVar(value="Chưa cấp phút")
-        self.quota_sub_var = tk.StringVar(value="Cần xin phép Ba/Mẹ để sử dụng")
+        self.quota_main_var = tk.StringVar(value="--:--")
+        self.quota_sub_var = tk.StringVar(value="Đang chờ Ba/Mẹ thiết lập giờ dùng máy nhé")
         self.schedule_var = tk.StringVar(value="Chờ Ba/Mẹ thiết lập")
         self.block_icon_var = tk.StringVar(value="✓")
-        self.block_title_var = tk.StringVar(value="Chưa có hạn chế nào")
-        self.block_reason_var = tk.StringVar(value="Ba/Mẹ chưa thiết lập chặn trang web hoặc ứng dụng nào.")
-        self.sync_footer_var = tk.StringVar(value="Chưa kết nối Dashboard · Đang chờ đồng bộ")
+        self.block_title_var = tk.StringVar(value="Đang kiểm tra quy định")
+        self.block_reason_var = tk.StringVar(value="Đang kết nối lại. Em chờ một chút nhé!")
+        self.sync_footer_var = tk.StringVar(value="Đang kết nối với Ba/Mẹ...")
 
         self._build_top_header()
-        self.content_host = tk.Frame(self.root, bg=BG_MAIN)
-        self.content_host.pack(fill="both", expand=True, padx=14, pady=(6, 8))
+        body = tk.Frame(self.root, bg=BG_MAIN)
+        self.viewport = view = tk.Canvas(body, width=1, height=1, bg=BG_MAIN, highlightthickness=0)
+        scroll = tk.Scrollbar(body, command=view.yview)
+        scroll.pack(side="right", fill="y")
+        view.configure(yscrollcommand=scroll.set)
+        view.pack(side="left", fill="both", expand=True)
+        self.content_host = tk.Frame(view, bg=BG_MAIN)
+        window = view.create_window(0, 0, anchor="nw", window=self.content_host)
+        view.bind("<Configure>", lambda e: view.itemconfigure(window, width=e.width))
+        self.content_host.bind("<Configure>", lambda e: view.configure(scrollregion=view.bbox("all")))
+        self.root.bind("<MouseWheel>", lambda e: view.yview_scroll(-int(e.delta / 120), "units"))
 
         self.page_today = tk.Frame(self.content_host, bg=BG_MAIN)
         self.page_requests = tk.Frame(self.content_host, bg=BG_MAIN)
@@ -824,6 +1046,7 @@ class OpenGuardTrayUI:
         self._build_requests_page()
         self._build_more_page()
         self._build_bottom_nav()
+        body.pack(fill="both", expand=True, padx=10, pady=4)
 
         self.root.bind("<Configure>", self._on_root_resize)
         self.switch_tab("today")
@@ -831,7 +1054,9 @@ class OpenGuardTrayUI:
     def _on_root_resize(self, event: tk.Event) -> None:
         if event.widget is not self.root:
             return
-        compact = event.width < 395
+        for label in (self.block_title_lbl, self.block_reason_lbl, self.detail_label, self.footer_label):
+            label.configure(wraplength=max(120, event.width - 126))
+        compact = event.width < 395 or self.root.winfo_fpixels("1i") > 110
         if compact != self._is_compact_width:
             self._is_compact_width = compact
             self._apply_nav_compact(compact)
@@ -839,20 +1064,15 @@ class OpenGuardTrayUI:
     def _apply_nav_compact(self, compact: bool) -> None:
         if not hasattr(self, "nav_buttons"):
             return
-        labels = (
-            {"today": "Hôm nay", "requests": "Gửi bố mẹ", "more": "Xem thêm"}
-            if compact
-            else {"today": "Hôm nay", "requests": "Gửi đến bố mẹ", "more": "Xem thêm"}
-        )
         font_sz = 8 if compact else 9
         for key, (_box, _lbl_icon, lbl_text, is_sel) in self.nav_buttons.items():
-            lbl_text.configure(text=labels[key], font=("Segoe UI", font_sz, "bold" if is_sel else "normal"))
+            lbl_text.configure(font=("Segoe UI", font_sz, "bold" if is_sel else "normal"))
 
     def _build_top_header(self) -> None:
         header = tk.Frame(self.root, bg=CARD_BG, padx=14, pady=12)
         header.pack(fill="x")
 
-        badge = RoundedBadge(header, size=42, radius=14, bg=GREEN_SOFT, text="🐻", font=("Segoe UI Emoji", 18))
+        badge = RoundedBadge(header, size=42, radius=14, bg=LIME_BTN, text="🐻", font=("Segoe UI Emoji", 18))
         badge.pack(side="left")
 
         title_col = tk.Frame(header, bg=CARD_BG)
@@ -867,14 +1087,16 @@ class OpenGuardTrayUI:
 
         status_row = tk.Frame(title_col, bg=CARD_BG)
         status_row.pack(anchor="w", pady=(1, 0))
-        tk.Label(status_row, text="●", bg=CARD_BG, fg=GREEN_DARK, font=("Segoe UI", 8)).pack(side="left", padx=(0, 4))
-        tk.Label(
+        self.status_dot_lbl = tk.Label(status_row, text="●", bg=CARD_BG, fg=AMBER_TEXT, font=("Segoe UI", 8))
+        self.status_dot_lbl.pack(side="left", padx=(0, 4))
+        self.status_text_lbl = tk.Label(
             status_row,
             textvariable=self.agent_status_var,
             bg=CARD_BG,
-            fg=GREEN_DARK,
-            font=("Segoe UI", 9),
-        ).pack(side="left")
+            fg=AMBER_TEXT,
+            font=("Segoe UI", 9, "bold"),
+        )
+        self.status_text_lbl.pack(side="left")
 
         close_btn = tk.Label(
             header,
@@ -888,97 +1110,165 @@ class OpenGuardTrayUI:
         close_btn.pack(side="right")
         close_btn.bind("<Button-1>", lambda e: self.root.withdraw())
 
-        tk.Frame(self.root, bg=BORDER_COLOR, height=1).pack(fill="x")
+        tk.Frame(self.root, bg=BORDER_COLOR, height=2).pack(fill="x")
 
     def _build_today_page(self) -> None:
         tk.Label(
             self.page_today,
-            text="Chào bạn nhỏ! 👋",
+            text="Chào bạn nhỏ! ☀️",
             bg=BG_MAIN,
             fg=TEXT_PRIMARY,
             font=("Segoe UI", 15, "bold"),
-        ).pack(anchor="w", pady=(6, 12))
+        ).pack(anchor="w", pady=(8, 12))
 
-        quota_card = RoundedCard(
+        self.quota_card = quota_card = RoundedCard(
             self.page_today,
             radius=20,
             bg=GREEN_SOFT,
-            border_color="#C9E6D4",
-            border_width=1,
+            border_color=GREEN_BORDER,
+            border_width=2,
             padx=18,
             pady=18,
         )
         quota_card.pack(fill="x", pady=(0, 14))
 
-        tk.Label(
+        self.quota_title_lbl = tk.Label(
             quota_card.inner,
             textvariable=self.quota_title_var,
             bg=GREEN_SOFT,
-            fg=TEXT_MUTED,
-            font=("Segoe UI", 10),
-        ).pack()
+            fg=GREEN_DARK,
+            font=("Segoe UI", 10, "bold"),
+        )
+        self.quota_title_lbl.pack()
 
-        tk.Label(
+        self.quota_main_lbl = tk.Label(
             quota_card.inner,
             textvariable=self.quota_main_var,
             bg=GREEN_SOFT,
-            fg=GREEN_DARK,
-            font=("Segoe UI", 22, "bold"),
-        ).pack(pady=(6, 10))
+            fg=TEXT_PRIMARY,
+            font=("Segoe UI", 28, "bold"),
+        )
+        self.quota_main_lbl.pack(pady=(6, 8))
+
+        self.grace_alert_lbl = tk.Label(
+            quota_card.inner,
+            text="Em hãy lưu bài ngay nhé!",
+            bg=ROSE_SOFT,
+            fg=ROSE_TEXT,
+            font=("Segoe UI", 11, "bold"),
+        )
 
         self.progress_bar = RoundedProgressBar(
             quota_card.inner,
-            height=10,
-            track_color="#D4E8DC",
-            fill_color=GREEN_DARK,
+            height=11,
+            track_color=GREEN_TRACK,
+            fill_color=GREEN_FILL,
             bg=GREEN_SOFT,
         )
         self.progress_bar.pack(fill="x", padx=8, pady=(0, 10))
 
-        tk.Label(
+        self.detail_label = tk.Label(
             quota_card.inner,
-            textvariable=self.quota_sub_var,
+            wraplength=290, textvariable=self.quota_sub_var,
             bg=GREEN_SOFT,
-            fg=TEXT_MUTED,
+            fg=GREEN_DARK,
             font=("Segoe UI", 10),
+            justify="center",
+        )
+        self.detail_label.pack(fill="x")
+        self.ask_time = tk.Button(
+            quota_card.inner,
+            text="Xin thêm thời gian",
+            font=("Segoe UI", 10, "bold"),
+            bg=ROSE_TEXT,
+            fg="#FFFFFF",
+            activebackground="#991B1B",
+            activeforeground="#FFFFFF",
+            highlightthickness=0,
+            relief="flat",
+            bd=0,
+            padx=16,
+            pady=7,
+            cursor="hand2",
+            command=lambda: self.open_request_dialog("time_extension"),
+        )
+        # UX-08: Bo góc mềm cho nút chờ Ba/Mẹ duyệt (trạng thái disabled)
+        self.pending_badge = RoundedCard(
+            quota_card.inner,
+            radius=12,
+            bg="#E2E5DC",
+            border_color="#CBD2C3",
+            border_width=1,
+            padx=16,
+            pady=7,
+        )
+        tk.Label(
+            self.pending_badge.inner,
+            text="Đang chờ Ba/Mẹ duyệt",
+            font=("Segoe UI", 10, "bold"),
+            bg="#E2E5DC",
+            fg=TEXT_MUTED,
         ).pack()
+
+        # UX-09 + UX-01: Dòng trạng thái kết nối máy chủ riêng biệt & cảnh báo ngân sách 15s
+        self.server_line = tk.Label(
+            self.page_today,
+            text="Chưa xác định kết nối",
+            bg=BG_MAIN,
+            fg=TEXT_MUTED,
+            font=("Segoe UI", 9, "bold"),
+            anchor="w",
+        )
+        self.server_line.pack(fill="x", pady=(0, 4))
+        self.budget_alert = tk.Label(
+            self.page_today,
+            text="",
+            bg=AMBER_SOFT,
+            fg=AMBER_TEXT,
+            font=("Segoe UI", 9, "bold"),
+            wraplength=330,
+            justify="left",
+            padx=12,
+            pady=8,
+            highlightbackground=AMBER_BORDER,
+            highlightthickness=1,
+        )
 
         sched_card = RoundedCard(
             self.page_today,
-            radius=16,
+            radius=18,
             bg=CARD_BG,
             border_color=BORDER_COLOR,
-            border_width=1,
+            border_width=2,
             padx=14,
             pady=12,
             cursor="hand2",
         )
-        sched_card.pack(fill="x", pady=(0, 14))
+        sched_card.pack(fill="x", pady=(0, 12))
 
-        tk.Label(sched_card.inner, text="🗓", bg=CARD_BG, fg=GREEN_DARK, font=("Segoe UI Emoji", 15)).pack(
-            side="left", padx=(0, 10)
-        )
+        sched_badge = RoundedBadge(sched_card.inner, size=38, radius=12, bg=BLUE_SOFT, text="🗓", fg=BLUE_TEXT, font=("Segoe UI Emoji", 14))
+        sched_badge.pack(side="left", padx=(0, 10))
         sched_text = tk.Frame(sched_card.inner, bg=CARD_BG)
         sched_text.pack(side="left")
-        tk.Label(sched_text, text="Khung giờ được sử dụng", bg=CARD_BG, fg=TEXT_MUTED, font=("Segoe UI", 9)).pack(
+        tk.Label(sched_text, text="Khung giờ được dùng máy", bg=CARD_BG, fg=TEXT_MUTED, font=("Segoe UI", 9)).pack(
             anchor="w"
         )
         tk.Label(
             sched_text,
-            textvariable=self.schedule_var,
+            textvariable=self.schedule_var, wraplength=200, justify="left",
             bg=CARD_BG,
             fg=TEXT_PRIMARY,
-            font=("Segoe UI", 12, "bold"),
+            font=("Segoe UI", 11, "bold"),
         ).pack(anchor="w")
         tk.Label(sched_card.inner, text="›", bg=CARD_BG, fg=TEXT_MUTED, font=("Segoe UI", 16)).pack(side="right")
         sched_card.bind_click(lambda e: self.switch_tab("more"))
 
         self.block_card = RoundedCard(
             self.page_today,
-            radius=16,
+            radius=18,
             bg=CARD_BG,
             border_color=BORDER_COLOR,
-            border_width=1,
+            border_width=2,
             padx=16,
             pady=14,
         )
@@ -1016,7 +1306,7 @@ class OpenGuardTrayUI:
 
         self.review_link = tk.Label(
             self.block_card.inner,
-            text="Nhờ xem xét lại →",
+            text="Nhờ Ba/Mẹ xem lại →",
             bg=AMBER_SOFT,
             fg=AMBER_TEXT,
             font=("Segoe UI", 10, "bold"),
@@ -1024,75 +1314,151 @@ class OpenGuardTrayUI:
         )
         self.review_link.bind(
             "<Button-1>",
-            lambda e: self.open_request_dialog("false_positive", default_subject=self.last_blocked_subject),
+            lambda e: self._review_block(),
         )
+
+        # UX-04: Hiển thị thẻ Nhiệm vụ thưởng giờ trực tiếp trên tab Hôm nay
+        self._completing_rewards: set[str] = set()
+        self.today_reward_card = RoundedCard(
+            self.page_today,
+            radius=18,
+            bg=CARD_BG,
+            border_color=BORDER_COLOR,
+            border_width=2,
+            padx=14,
+            pady=12,
+        )
+        self.today_reward_card.pack(fill="x", pady=(12, 0))
+
+        rw_head = tk.Frame(self.today_reward_card.inner, bg=CARD_BG)
+        rw_head.pack(fill="x", pady=(0, 8))
+        tk.Label(
+            rw_head,
+            text="🎁 Nhiệm vụ thưởng giờ",
+            bg=CARD_BG,
+            fg=TEXT_PRIMARY,
+            font=("Segoe UI", 11, "bold"),
+        ).pack(side="left")
+        self.today_reward_all_link = tk.Label(
+            rw_head,
+            text="Xem tất cả ›",
+            bg=CARD_BG,
+            fg=BLUE_TEXT,
+            font=("Segoe UI", 9, "bold"),
+            cursor="hand2",
+        )
+        self.today_reward_all_link.pack(side="right")
+        self.today_reward_all_link.bind("<Button-1>", lambda _e: self.show_rewards())
+
+        self.today_rewards_container = tk.Frame(self.today_reward_card.inner, bg=CARD_BG)
+        self.today_rewards_container.pack(fill="x")
+        self._render_today_rewards([])
 
     def _set_block_banner(self, block_info: dict | None) -> None:
         if isinstance(block_info, dict) and block_info.get("reason"):
-            subject = str(block_info.get("subject") or "Nội dung")
-            reason = str(block_info.get("reason"))
-            actor = str(block_info.get("set_by") or "Ba/Mẹ đặt")
-            self.last_blocked_subject = subject
+            raw_subject = str(block_info.get("subject") or "").strip()
+            display_subject = str(block_info.get("display_name") or "").strip() or _friendly_subject(raw_subject)
+            detected_fn = str(block_info.get("detected_filename") or "").strip()
+            rename_detected = bool(block_info.get("rename_detected"))
+            rename_note = (
+                f"\nTên file phát hiện: {detected_fn}\nPhát hiện đổi tên · SHA-256 trùng khớp"
+                if rename_detected and detected_fn else ""
+            )
+            reason = _reason_text(block_info.get("reason"))
+            actor = _friendly_actor(block_info.get("set_by"))
+            self.last_blocked_subject = raw_subject
+            self._budget_target = None
 
             self.block_card.set_palette(bg=AMBER_SOFT, border_color="#F6E2B8")
             self.block_top_line.configure(bg=AMBER_SOFT)
             self.block_icon_var.set("ⓘ")
             self.block_icon_lbl.configure(bg=AMBER_SOFT, fg=AMBER_TEXT)
-            self.block_title_var.set(f"{subject} chưa được phép")
+            if block_info.get("source") == "time":
+                self.block_title_var.set("Giới hạn thời gian")
+                self.block_reason_var.set(f"Lý do: {reason}.")
+                self.review_link.pack_forget()
+            else:
+                if block_info.get("blocked_reason") == "app_budget_exhausted":
+                    parts = str(block_info.get("rule_id") or "").split(":")
+                    group = parts[1] if len(parts) > 1 else None
+                    if group in ("study", "game"):
+                        self._budget_target = "budget_" + group
+                    usage = self.current_state.get("app_budgets", {}).get(group, {})
+                    used, cap = usage.get("used_seconds"), usage.get("limit_seconds")
+                    amount = (
+                        f" · Đã dùng {int(used) // 60} phút {int(used) % 60} giây / {int(cap) // 60} phút"
+                        if used is not None and cap is not None else ""
+                    )
+                    self.block_title_var.set(f"{display_subject} đã hết thời gian sử dụng")
+                    self.block_reason_var.set(f"Nhóm: {group_name(group)}{amount}\nĐã hết hạn mức nhóm do {actor} đặt.{rename_note}")
+                elif block_info.get("blocked_reason") in ("dns_blacklist", "dns_dataset"):
+                    self.block_title_var.set(f"Đã chặn kết nối tới {display_subject}")
+                    self.block_reason_var.set(f"Lý do: {reason}.\nNgười đặt: {actor}")
+                else:
+                    self.block_title_var.set(f"{display_subject} chưa được phép")
+                    self.block_reason_var.set(f"Lý do: {reason}.\nNgười đặt: {actor}{rename_note}")
+                self.review_link.configure(text="Xin thêm thời gian cho nhóm →" if self._budget_target else "Nhờ Ba/Mẹ xem lại →")
+                if not self.review_link.winfo_ismapped():
+                    self.review_link.pack(anchor="w", pady=(6, 0))
             self.block_title_lbl.configure(bg=AMBER_SOFT)
-            self.block_reason_var.set(f"Lý do: {reason} · {actor}")
             self.block_reason_lbl.configure(bg=AMBER_SOFT)
-            if not self.review_link.winfo_ismapped():
-                self.review_link.pack(anchor="w", pady=(6, 0))
         else:
             self.last_blocked_subject = ""
+            self._budget_target = None
             self.block_card.set_palette(bg=CARD_BG, border_color=BORDER_COLOR)
             self.block_top_line.configure(bg=CARD_BG)
-            self.block_icon_var.set("✓")
-            self.block_icon_lbl.configure(bg=CARD_BG, fg=GREEN_DARK)
-            self.block_title_var.set("Chưa có hạn chế nào")
+            online = bool(self.current_state)
+            self.block_icon_var.set("✓" if online else "?")
+            self.block_icon_lbl.configure(bg=CARD_BG, fg=GREEN_DARK if online else TEXT_MUTED)
+            self.block_title_var.set("Mọi thứ đang sẵn sàng!" if online else "Đang kiểm tra quy định")
             self.block_title_lbl.configure(bg=CARD_BG)
-            self.block_reason_var.set("Ba/Mẹ chưa thiết lập chặn trang web hoặc ứng dụng nào.")
+            self.block_reason_var.set(
+                "Chưa có trang web hay ứng dụng nào bị chặn gần đây."
+                if online
+                else "Đang kết nối lại. Em chờ một chút nhé!"
+            )
             self.block_reason_lbl.configure(bg=CARD_BG)
-            if self.review_link.winfo_ismapped():
-                self.review_link.pack_forget()
+            self.review_link.pack_forget()
 
     def _build_requests_page(self) -> None:
         tk.Label(
             self.page_requests,
-            text="Gửi đến bố mẹ 💌",
+            text="Nhắn gửi Ba/Mẹ 💌",
             bg=BG_MAIN,
             fg=TEXT_PRIMARY,
             font=("Segoe UI", 15, "bold"),
-        ).pack(anchor="w", pady=(6, 12))
+        ).pack(anchor="w", pady=(8, 12))
 
         btn_ext = RoundedCard(
             self.page_requests,
-            radius=16,
+            radius=18,
             bg=BLUE_SOFT,
-            border_color="#C7DCFC",
-            border_width=1,
+            border_color=BLUE_BORDER,
+            border_width=2,
             padx=16,
             pady=13,
             cursor="hand2",
         )
         btn_ext.pack(fill="x", pady=(0, 10))
-        tk.Label(
+        self.btn_ext = btn_ext
+        self.btn_ext_lbl = tk.Label(
             btn_ext.inner,
             text="🕒  Xin thêm thời gian",
             bg=BLUE_SOFT,
             fg=BLUE_TEXT,
             font=("Segoe UI", 11, "bold"),
-        ).pack(side="left")
-        tk.Label(btn_ext.inner, text="›", bg=BLUE_SOFT, fg=BLUE_TEXT, font=("Segoe UI", 14, "bold")).pack(side="right")
+        )
+        self.btn_ext_lbl.pack(side="left")
+        self.btn_ext_arrow = tk.Label(btn_ext.inner, text="›", bg=BLUE_SOFT, fg=BLUE_TEXT, font=("Segoe UI", 14, "bold"))
+        self.btn_ext_arrow.pack(side="right")
         btn_ext.bind_click(lambda e: self.open_request_dialog("time_extension"))
 
         btn_fp = RoundedCard(
             self.page_requests,
-            radius=16,
+            radius=18,
             bg=PURPLE_SOFT,
-            border_color="#DEC8FA",
-            border_width=1,
+            border_color=PURPLE_BORDER,
+            border_width=2,
             padx=16,
             pady=13,
             cursor="hand2",
@@ -1102,7 +1468,7 @@ class OpenGuardTrayUI:
         fp_icon.pack(side="left", padx=(0, 8))
         tk.Label(
             btn_fp.inner,
-            text="Báo chặn nhầm",
+            text="Báo trang bị chặn nhầm",
             bg=PURPLE_SOFT,
             fg=PURPLE_TEXT,
             font=("Segoe UI", 11, "bold"),
@@ -1114,7 +1480,7 @@ class OpenGuardTrayUI:
 
         tk.Label(
             self.page_requests,
-            text="Yêu cầu gần đây",
+            text="Lời nhắn gần đây của em",
             bg=BG_MAIN,
             fg=TEXT_PRIMARY,
             font=("Segoe UI", 12, "bold"),
@@ -1124,7 +1490,61 @@ class OpenGuardTrayUI:
         self.recent_req_container.pack(fill="both", expand=True)
         self._render_recent_requests([])
 
-    def _render_recent_requests(self, requests: list[dict]) -> None:
+    def _sync_time_request_buttons(self) -> None:
+        pending = bool(getattr(self, "has_pending_time_request", False))
+        ask_time = getattr(self, "ask_time", None)
+        if ask_time is not None:
+            if pending:
+                ask_time.configure(
+                    text="Đang chờ Ba/Mẹ duyệt",
+                    state="disabled",
+                    bg="#64748B",
+                    fg="#FFFFFF",
+                    disabledforeground="#FFFFFF",
+                    cursor="",
+                )
+            else:
+                ask_time.configure(
+                    text="Xin thêm thời gian",
+                    state="normal",
+                    bg=ROSE_TEXT,
+                    fg="#FFFFFF",
+                    activebackground="#991B1B",
+                    activeforeground="#FFFFFF",
+                    cursor="hand2",
+                )
+            if (getattr(self, "current_state", None) or {}).get("time_state") in ("grace", "blocked"):
+                badge = getattr(self, "pending_badge", None)
+                if badge is not None:
+                    if pending:
+                        ask_time.pack_forget()
+                        badge.pack(pady=(10, 0))
+                    else:
+                        badge.pack_forget()
+                        ask_time.pack(pady=(10, 0))
+        btn_ext = getattr(self, "btn_ext", None)
+        btn_ext_lbl = getattr(self, "btn_ext_lbl", None)
+        btn_ext_arrow = getattr(self, "btn_ext_arrow", None)
+        if btn_ext is not None and btn_ext_lbl is not None and btn_ext_arrow is not None:
+            if pending:
+                btn_ext.set_palette(bg=AMBER_SOFT, border_color=AMBER_BORDER)
+                btn_ext_lbl.configure(text="🕒  Đang chờ Ba/Mẹ duyệt", bg=AMBER_SOFT, fg=AMBER_TEXT)
+                btn_ext_arrow.configure(text="⏳", bg=AMBER_SOFT, fg=AMBER_TEXT)
+            else:
+                btn_ext.set_palette(bg=BLUE_SOFT, border_color=BLUE_BORDER)
+                btn_ext_lbl.configure(text="🕒  Xin thêm thời gian", bg=BLUE_SOFT, fg=BLUE_TEXT)
+                btn_ext_arrow.configure(text="›", bg=BLUE_SOFT, fg=BLUE_TEXT)
+
+    def _render_recent_requests(self, requests: list[dict], *, has_pending_extra_time: bool | None = None) -> None:
+        if has_pending_extra_time is not None:
+            self.has_pending_time_request = bool(has_pending_extra_time)
+        else:
+            self.has_pending_time_request = any(
+                item.get("kind") == "time_extension"
+                and str(item.get("status", "")).lower() in ("pending", "đang chờ", "đang chờ duyệt")
+                for item in requests
+            )
+        self._sync_time_request_buttons()
         for child in self.recent_req_container.winfo_children():
             child.destroy()
 
@@ -1157,18 +1577,20 @@ class OpenGuardTrayUI:
 
         for item in requests[:4]:
             status_raw = str(item.get("status", "pending")).lower()
-            if status_raw in ("approved", "accepted", "đã duyệt"):
-                card_bg, border_c, badge_fg, badge_text = GREEN_SOFT, "#C9E6D4", GREEN_DARK, "Đã duyệt"
-            elif status_raw in ("rejected", "denied", "chưa được duyệt", "từ chối"):
-                card_bg, border_c, badge_fg, badge_text = ROSE_SOFT, "#F5C6C6", ROSE_TEXT, "Chưa được duyệt"
+            if status_raw in ("approved", "accepted", "đã duyệt", "đã được duyệt"):
+                card_bg, border_c, badge_fg, badge_text = GREEN_SOFT, GREEN_BORDER, GREEN_DARK, "Đã được duyệt"
+            elif status_raw in ("rejected", "denied", "chưa được duyệt", "không được duyệt", "từ chối"):
+                card_bg, border_c, badge_fg, badge_text = ROSE_SOFT, PURPLE_BORDER, ROSE_TEXT, "Không được duyệt"
             else:
-                card_bg, border_c, badge_fg, badge_text = AMBER_SOFT, "#F6E2B8", AMBER_TEXT, "Đang chờ"
+                card_bg, border_c, badge_fg, badge_text = AMBER_SOFT, AMBER_BORDER, AMBER_TEXT, "Đang chờ duyệt"
 
             kind = item.get("kind", "time_extension")
             mins = item.get("minutes", 15)
             subj = item.get("subject", "")
             title = f"Xin thêm {mins} phút" if kind == "time_extension" else f"Báo chặn nhầm · {subj}"
-            sub_time = item.get("created_at") or "Hôm nay"
+            if kind == "time_extension" and subj in ("budget_study", "budget_game"):
+                title += " · " + group_name(subj[7:])
+            sub_time = item.get("display_created_at") or format_timestamp(item.get("created_at"))
 
             card = RoundedCard(
                 self.recent_req_container,
@@ -1195,26 +1617,26 @@ class OpenGuardTrayUI:
     def _build_more_page(self) -> None:
         tk.Label(
             self.page_more,
-            text="Góc của em 🌱",
+            text="Góc nhỏ của em 🌼",
             bg=BG_MAIN,
             fg=TEXT_PRIMARY,
             font=("Segoe UI", 15, "bold"),
-        ).pack(anchor="w", pady=(6, 12))
+        ).pack(anchor="w", pady=(8, 12))
 
         items = [
-            ("🗓", GREEN_SOFT, GREEN_DARK, "text", "Lịch sử dụng", "Khi nào em được dùng máy?", self._show_schedule_info),
-            ("📊", BLUE_SOFT, BLUE_TEXT, "text", "Hoạt động của em", "Xem thời gian dùng máy", self._show_activity_info),
-            ("🕒", AMBER_SOFT, AMBER_TEXT, "text", "Thay đổi quy định", "Ai đã thay đổi và thay đổi gì?", self._show_audit_info),
-            ("🛡️", PURPLE_SOFT, PURPLE_TEXT, "shield", "Quyền riêng tư", "Ứng dụng lưu những gì?", self._show_privacy_info),
+            ("🗓", GREEN_SOFT, GREEN_DARK, "text", "Lịch dùng máy", "Khi nào em được mở máy hôm nay?", self._show_schedule_info),
+            ("📊", BLUE_SOFT, BLUE_TEXT, "text", "Hoạt động của em", "Xem hôm nay em đã dùng máy bao lâu", self._show_activity_info),
+            ("📝", AMBER_SOFT, AMBER_TEXT, "text", "Thay đổi từ Ba/Mẹ", "Xem quy định Ba/Mẹ vừa cập nhật", self._show_audit_info),
+            ("🛡️", PURPLE_SOFT, PURPLE_TEXT, "shield", "Ứng dụng giữ gì cho em?", "Xem ứng dụng nhớ và không nhớ những gì", self._show_privacy_info),
         ]
 
         for icon_char, icon_bg, icon_fg, badge_kind, title, subtitle, handler in items:
             card = RoundedCard(
                 self.page_more,
-                radius=16,
+                radius=18,
                 bg=CARD_BG,
                 border_color=BORDER_COLOR,
-                border_width=1,
+                border_width=2,
                 padx=12,
                 pady=12,
                 cursor="hand2",
@@ -1247,7 +1669,7 @@ class OpenGuardTrayUI:
         if any(callable(fn) for fn in (open_app_budget_sheet, open_reward_sheet, open_totp_sheet)):
             tk.Label(
                 self.page_more,
-                text="Tính năng phụ (Tuần 6)",
+                text="Tiện ích thêm",
                 bg=BG_MAIN,
                 fg=TEXT_MUTED,
                 font=("Segoe UI", 9, "bold"),
@@ -1258,9 +1680,9 @@ class OpenGuardTrayUI:
             opt_row.columnconfigure((0, 1, 2), weight=1, uniform="opt_col")
 
             opt_specs = [
-                ("Nhóm app", BLUE_SOFT, BLUE_TEXT, open_app_budget_sheet, 0),
+                ("Nhóm ứng dụng", BLUE_SOFT, BLUE_TEXT, open_app_budget_sheet, 0),
                 ("Thưởng giờ", GREEN_SOFT, GREEN_DARK, open_reward_sheet, 1),
-                ("OTP / TOTP", PURPLE_SOFT, PURPLE_TEXT, open_totp_sheet, 2),
+                ("Bảo mật", PURPLE_SOFT, PURPLE_TEXT, open_totp_sheet, 2),
             ]
             for label_txt, bg_c, fg_c, fn, col_i in opt_specs:
                 if not callable(fn):
@@ -1269,8 +1691,8 @@ class OpenGuardTrayUI:
                     opt_row,
                     radius=12,
                     bg=bg_c,
-                    border_color=bg_c,
-                    border_width=0,
+                    border_color=BORDER_COLOR,
+                    border_width=1,
                     padx=6,
                     pady=8,
                     cursor="hand2",
@@ -1285,25 +1707,27 @@ class OpenGuardTrayUI:
                                                                      lambda: self.current_state))
                 else:
                     chip.bind_click(lambda _e, opener=fn: opener(self.root, self.current_state))
-        tk.Label(
+        self.footer_label = tk.Label(
             self.page_more,
-            textvariable=self.sync_footer_var,
+            wraplength=280, textvariable=self.sync_footer_var,
             bg=BG_MAIN,
             fg=TEXT_MUTED,
             font=("Segoe UI", 9),
-        ).pack(pady=(8, 0))
+        )
+        self.footer_label.pack(pady=(8, 0))
 
     def _build_bottom_nav(self) -> None:
-        tk.Frame(self.root, bg=BORDER_COLOR, height=1).pack(fill="x", side="bottom")
+        tk.Frame(self.root, bg=BORDER_COLOR, height=2).pack(fill="x", side="bottom")
         nav_wrap = tk.Frame(self.root, bg=CARD_BG, padx=8, pady=7)
         nav_wrap.pack(fill="x", side="bottom")
         nav_wrap.columnconfigure((0, 1, 2), weight=1, uniform="nav_col")
+        nav_wrap.rowconfigure(0, minsize=56)
 
         self.nav_buttons: dict[str, tuple[RoundedCard, tk.Label, tk.Label, bool]] = {}
         tabs_meta = [
             ("today", "🏠", "Hôm nay", 0),
-            ("requests", "✉", "Gửi đến bố mẹ", 1),
-            ("more", "≡", "Xem thêm", 2),
+            ("requests", "💌", "Gửi Ba/Mẹ", 1),
+            ("more", "🌼", "Góc của em", 2),
         ]
 
         for key, icon_txt, label_txt, col_idx in tabs_meta:
@@ -1314,12 +1738,12 @@ class OpenGuardTrayUI:
                 border_color=CARD_BG,
                 border_width=0,
                 padx=4,
-                pady=5,
+                pady=6,
                 cursor="hand2",
             )
-            box.grid(row=0, column=col_idx, sticky="nsew", padx=3)
-            lbl_icon = tk.Label(box.inner, text=icon_txt, bg=CARD_BG, fg=TEXT_MUTED, font=("Segoe UI", 12))
-            lbl_icon.pack()
+            box.grid(row=0, column=col_idx, sticky="nsew", padx=4)
+            lbl_icon = tk.Label(box.inner, text=icon_txt, bg=CARD_BG, fg=TEXT_MUTED, font=("Segoe UI Emoji", 12))
+            lbl_icon.pack(expand=True)
             lbl_text = tk.Label(box.inner, text=label_txt, bg=CARD_BG, fg=TEXT_MUTED, font=("Segoe UI", 9))
             lbl_text.pack(pady=(2, 0))
             self.nav_buttons[key] = (box, lbl_icon, lbl_text, False)
@@ -1327,6 +1751,7 @@ class OpenGuardTrayUI:
             box.bind_click(lambda e, k=key: self.switch_tab(k))
 
     def switch_tab(self, tab_key: str) -> None:
+        self.viewport.yview_moveto(0)
         self.active_tab = tab_key
         for page in (self.page_today, self.page_requests, self.page_more):
             page.pack_forget()
@@ -1341,151 +1766,548 @@ class OpenGuardTrayUI:
         font_sz = 8 if self._is_compact_width else 9
         for key, (box, lbl_icon, lbl_text, _prev_sel) in self.nav_buttons.items():
             is_selected = key == tab_key
-            bg = GREEN_SOFT if is_selected else CARD_BG
-            fg = GREEN_DARK if is_selected else TEXT_MUTED
+            bg = BLUE_SOFT if is_selected else CARD_BG
+            fg = BLUE_TEXT if is_selected else TEXT_MUTED
             box.set_palette(
                 bg=bg,
-                border_color="#B7DEC7" if is_selected else CARD_BG,
-                border_width=1 if is_selected else 0,
+                border_color=BLUE_BORDER if is_selected else CARD_BG,
+                border_width=2 if is_selected else 0,
             )
             lbl_icon.configure(bg=bg, fg=fg)
             lbl_text.configure(bg=bg, fg=fg, font=("Segoe UI", font_sz, "bold" if is_selected else "normal"))
             self.nav_buttons[key] = (box, lbl_icon, lbl_text, is_selected)
 
+    def _open_single_window(self, key: str, factory):
+        """UX-02: Single-instance child window registry per functional view."""
+        windows = getattr(self, "_open_windows", None)
+        if windows is None:
+            windows = {}
+            self._open_windows = windows
+        existing = windows.get(key)
+        if existing is not None:
+            try:
+                if existing.winfo_exists():
+                    existing.deiconify()
+                    existing.lift()
+                    existing.focus_force()
+                    return existing
+            except tk.TclError:
+                pass
+            windows.pop(key, None)
+        win = factory()
+        if win is not None:
+            windows[key] = win
+            def _cleanup(event, k=key, w=win):
+                if event.widget is w and windows.get(k) is w:
+                    windows.pop(k, None)
+            win.bind("<Destroy>", _cleanup, add="+")
+        return win
+
+    def _review_block(self):
+        if getattr(self, "_budget_target", None):
+            self.open_request_dialog("time_extension", default_subject=self._budget_target)
+        else:
+            self.open_request_dialog("false_positive", default_subject=self.last_blocked_subject)
+
     def open_request_dialog(self, kind: str, default_subject: str = "") -> None:
-        RequestDialog(self.root, default_kind=kind, default_subject=default_subject, on_done=self.refresh_dashboard)
+        if kind == "time_extension" and getattr(self, "has_pending_time_request", False):
+            return
+
+        existing = getattr(self, "_open_windows", {}).get("request")
+        scope = default_subject if kind == "time_extension" and default_subject in ("budget_game", "budget_study") else None
+        if existing is not None and existing.winfo_exists() and (
+                existing.budget_target != scope or existing.current_kind != kind):
+            existing.lift()
+            messagebox.showinfo("Yêu cầu đang mở", "Em hãy gửi hoặc đóng yêu cầu đang mở trước khi đổi loại.", parent=existing)
+            return
+        dialog_ref: list[RequestDialog] = []
+
+        def _after_submit() -> None:
+            submitted_kind = dialog_ref[0].current_kind if dialog_ref else kind
+            if submitted_kind == "time_extension":
+                self.has_pending_time_request = True
+                self._sync_time_request_buttons()
+            self.refresh_dashboard()
+
+        def _build() -> RequestDialog:
+            dlg = RequestDialog(
+                self.root,
+                default_kind=kind,
+                default_subject=default_subject,
+                on_done=_after_submit,
+                time_request_pending=getattr(self, "has_pending_time_request", False),
+            )
+            dialog_ref.append(dlg)
+            return dlg
+
+        self._open_single_window("request", _build)
 
     def _show_schedule_info(self) -> None:
-        DetailSheetWindow(
-            self.root,
-            title="Lịch sử dụng",
-            accent_bg=GREEN_SOFT,
-            accent_fg=GREEN_DARK,
-            sections=[
-                ("Khung giờ hiện tại", f"{self.schedule_var.get()}"),
-                ("Nguyên tắc sử dụng", "Khung giờ và thời lượng được áp dụng theo thiết lập của Ba/Mẹ."),
-            ],
+        self._open_single_window(
+            "schedule",
+            lambda: DetailSheetWindow(
+                self.root,
+                title="Lịch dùng máy của em",
+                accent_bg=GREEN_SOFT,
+                accent_fg=GREEN_DARK,
+                sections=[
+                    ("Khung giờ hiện tại", f"{self.schedule_var.get()}"),
+                    ("Cách hoạt động", "Ba/Mẹ là người đặt giờ mở máy để em cân bằng giữa học tập, vui chơi và nghỉ ngơi. Nếu cần thêm giờ làm bài, em có thể gửi lời nhắn cho Ba/Mẹ nhé!"),
+                ],
+            ),
         )
 
     def _show_activity_info(self) -> None:
-        synced = build_synced_report("today", 7) if callable(build_synced_report) else {}
-        top_items = synced.get("top_items") or []
-        if top_items:
-            lines = [f"• {x.get('name', '-')} ({x.get('minutes', 0)} phút)" for x in top_items[:5]]
-            act_text = "\n".join(lines)
-        else:
-            act_text = "Chưa có hoạt động nào được ghi nhận."
-
-        DetailSheetWindow(
-            self.root,
-            title="Hoạt động của em",
-            accent_bg=BLUE_SOFT,
-            accent_fg=BLUE_TEXT,
-            sections=[
-                ("Trạng thái hôm nay", f"{self.quota_main_var.get()} — {self.quota_sub_var.get()}"),
-                ("Danh sách ghi nhận", act_text),
-            ],
-        )
+        self._open_single_window("report", lambda: T12ReportWindow(self.root))
 
     def _show_audit_info(self) -> None:
-        logs = self.current_state.get("audit_log") or []
-        if not logs and callable(build_synced_report):
-            logs = (build_synced_report("today", 7) or {}).get("audit_log") or []
-
-        if logs:
-            lines = [
-                f"• v{row.get('policy_version', '?')}: {row.get('action', '')} ({row.get('old_val', '-')} → {row.get('new_val', '-')})"
-                for row in logs[:5]
-            ]
-            audit_text = "\n".join(lines)
-        else:
-            audit_text = "Chưa có thay đổi quy định nào được ghi nhận."
-
-        DetailSheetWindow(
-            self.root,
-            title="Thay đổi quy định",
-            accent_bg=AMBER_SOFT,
-            accent_fg=AMBER_TEXT,
-            sections=[
-                ("Lịch sử cập nhật", audit_text),
-            ],
-        )
+        self._open_single_window("audit", lambda: T12ReportWindow(self.root, audit_only=True))
 
     def _show_privacy_info(self) -> None:
-        DetailSheetWindow(
-            self.root,
-            title="Quyền riêng tư",
-            accent_bg=PURPLE_SOFT,
-            accent_fg=PURPLE_TEXT,
-            sections=[
-                (
-                    "Thông tin được ghi nhận",
-                    "Tên ứng dụng, tên miền cấp hai, thời gian sử dụng và trạng thái quy định.",
-                ),
-                (
-                    "Thông tin không thu thập",
-                    "Không lưu URL đầy đủ, nội dung gõ phím, nội dung tin nhắn hay ảnh chụp màn hình.",
-                ),
-            ],
+        self._open_single_window(
+            "privacy",
+            lambda: DetailSheetWindow(
+                self.root,
+                title="Ứng dụng giữ gì cho em?",
+                accent_bg=PURPLE_SOFT,
+                accent_fg=PURPLE_TEXT,
+                sections=[
+                    (
+                        "Ứng dụng chỉ nhớ những điều cơ bản",
+                        "Tên ứng dụng em mở, tên trang web chính và số phút em đã dùng máy để tính thời gian cho em.",
+                    ),
+                    (
+                        "Những điều KHÔNG BAO GIỜ bị ghi lại",
+                        "Ứng dụng tuyệt đối không đọc tin nhắn, không ghi chữ em gõ trên bàn phím, không lưu từng trang nhỏ em xem và không bao giờ chụp màn hình của em.",
+                    ),
+                    (
+                        "Luôn mở khi em cần giúp đỡ",
+                        "Trang học tập của trường, Tổng đài bảo vệ trẻ em 111 và các số khẩn cấp luôn được phép truy cập.",
+                    ),
+                ],
+            ),
         )
 
+    def _set_header_tone(self, fg: str) -> None:
+        dot = getattr(self, "status_dot_lbl", None)
+        txt = getattr(self, "status_text_lbl", None)
+        if dot is not None:
+            dot.configure(fg=fg)
+        if txt is not None:
+            txt.configure(fg=fg)
+
     def _render_quota_display(self) -> None:
+        quota_card = getattr(self, "quota_card", None)
+        quota_title_var = getattr(self, "quota_title_var", None)
+        quota_title_lbl = getattr(self, "quota_title_lbl", None)
+        quota_main_lbl = getattr(self, "quota_main_lbl", None)
+        detail_label = getattr(self, "detail_label", None)
+        grace_alert = getattr(self, "grace_alert_lbl", None)
+
+        def apply_card(bg: str, border: str, bw: int, title_fg: str, main_fg: str, sub_fg: str,
+                       track: str, fill: str, main_font_size: int = 26) -> None:
+            if quota_card is None:
+                return
+            quota_card.set_palette(bg=bg, border_color=border, border_width=bw)
+            if quota_title_lbl is not None:
+                quota_title_lbl.configure(bg=bg, fg=title_fg)
+            if quota_main_lbl is not None:
+                quota_main_lbl.configure(bg=bg, fg=main_fg, font=("Segoe UI", main_font_size, "bold"))
+            if detail_label is not None:
+                detail_label.configure(bg=bg, fg=sub_fg)
+            if grace_alert is not None:
+                grace_alert.configure(bg=bg, fg=ROSE_TEXT)
+            self.progress_bar.configure(bg=bg)
+            self.progress_bar.track_color = track
+            self.progress_bar.fill_color = fill
+
+        if not self.current_state:
+            if quota_title_var is not None:
+                quota_title_var.set("Thời gian hôm nay")
+            if grace_alert is not None:
+                grace_alert.pack_forget()
+            self.quota_main_var.set("--:--")
+            self.quota_sub_var.set("Đang kết nối lại. Em chờ một chút nhé!")
+            apply_card(CARD_BG, BORDER_COLOR, 1, TEXT_MUTED, TEXT_MUTED, TEXT_MUTED, "#E2E8F0", TEXT_MUTED, 26)
+            self._set_header_tone(AMBER_TEXT)
+            self.progress_bar.set_progress(0)
+            self.ask_time.pack_forget()
+            return
+
+        state = self.current_state["time_state"]
         status, detail = agent_status_text({**self.current_state, "remaining_seconds": self.remaining_sec})
-        mins, secs = divmod(self.remaining_sec, 60)
-        self.quota_main_var.set(f"{mins:02d}:{secs:02d}")
+
+        if state == "grace":
+            grace_sec = max(0, int(getattr(self, "grace_remaining_sec", self.current_state.get("grace_remaining_seconds", 0))))
+            grace_total = max(1, int(getattr(self, "grace_total_sec", max(60, grace_sec))))
+            if quota_title_var is not None:
+                quota_title_var.set("Thời gian ân hạn")
+            g_mins, g_secs = divmod(grace_sec, 60)
+            self.quota_main_var.set(f"{g_mins:02d}:{g_secs:02d}")
+            apply_card(ROSE_SOFT, "#FCA5A5", 2, ROSE_TEXT, ROSE_TEXT, "#7F1D1D", "#FECACA", ROSE_TEXT, 32)
+            self._set_header_tone(ROSE_TEXT)
+            if grace_alert is not None and not grace_alert.winfo_ismapped():
+                grace_alert.pack(before=self.progress_bar, pady=(0, 8))
+            detail = (
+                f"Đã hết giờ! Em còn {grace_sec} giây để lưu bài.\n"
+                "Máy sẽ tự động khóa khi hết thời gian ân hạn."
+            )
+            self._sync_time_request_buttons()
+            if getattr(self, "pending_badge", None) and self.has_pending_time_request:
+                self.ask_time.pack_forget()
+                self.pending_badge.pack(pady=(10, 0))
+            else:
+                if getattr(self, "pending_badge", None):
+                    self.pending_badge.pack_forget()
+                self.ask_time.pack(pady=(10, 0))
+            ratio = min(1.0, grace_sec / grace_total)
+        elif state == "blocked":
+            if quota_title_var is not None:
+                quota_title_var.set("Thời gian hôm nay")
+            if grace_alert is not None:
+                grace_alert.pack_forget()
+            mins, secs = divmod(self.remaining_sec, 60)
+            self.quota_main_var.set(f"{mins:02d}:{secs:02d}")
+            apply_card(ROSE_SOFT, "#F5C6C6", 1, ROSE_TEXT, ROSE_TEXT, "#7F1D1D", "#FECACA", ROSE_TEXT, 26)
+            self._set_header_tone(ROSE_TEXT)
+            detail = _reason_text(self.current_state.get("blocked_reason")) + "."
+            if self.current_state.get("is_locked"):
+                detail += "\nMàn hình đang khóa."
+            else:
+                detail += "\nMáy sẽ khóa ngay để em nghỉ ngơi nhé."
+            self._sync_time_request_buttons()
+            if getattr(self, "pending_badge", None) and self.has_pending_time_request:
+                self.ask_time.pack_forget()
+                self.pending_badge.pack(pady=(10, 0))
+            else:
+                if getattr(self, "pending_badge", None):
+                    self.pending_badge.pack_forget()
+                self.ask_time.pack(pady=(10, 0))
+            ratio = 0.0
+        else:
+            if quota_title_var is not None:
+                quota_title_var.set("Thời gian hôm nay")
+            if grace_alert is not None:
+                grace_alert.pack_forget()
+            mins, secs = divmod(self.remaining_sec, 60)
+            self.quota_main_var.set(f"{mins:02d}:{secs:02d}")
+            if getattr(self, "pending_badge", None):
+                self.pending_badge.pack_forget()
+            self.ask_time.pack_forget()
+            ratio = self.remaining_sec / self.total_granted_sec if self.total_granted_sec else 0.0
+            if 0 < self.remaining_sec <= 600:
+                apply_card(AMBER_SOFT, AMBER_BORDER, 2, AMBER_TEXT, AMBER_TEXT, "#8A4F08", "#FDE68A", AMBER_TEXT, 26)
+                self._set_header_tone(AMBER_TEXT)
+            else:
+                apply_card(GREEN_SOFT, GREEN_BORDER, 2, GREEN_DARK, TEXT_PRIMARY, GREEN_DARK, GREEN_TRACK, GREEN_FILL, 28)
+                self._set_header_tone(AMBER_TEXT if self.current_state.get("is_idle") else GREEN_DARK)
+
         self.quota_sub_var.set(detail)
         self.sync_footer_var.set(status)
-        ratio = self.remaining_sec / self.total_granted_sec if self.total_granted_sec else 0
         self.progress_bar.set_progress(min(1.0, ratio))
 
     def _poll_loop(self) -> None:
         self.refresh_dashboard()
         self.root.after(10000, self._poll_loop)
 
-    def refresh_dashboard(self) -> None:
-        response, _ = send_command("get_requests")
+    def _render_today_rewards(self, tasks: list[dict]) -> None:
+        container = getattr(self, "today_rewards_container", None)
+        if container is None:
+            return
+        for child in container.winfo_children():
+            child.destroy()
+
+        if not tasks:
+            tk.Label(
+                container,
+                text="Chưa có nhiệm vụ mới từ Ba/Mẹ.",
+                bg=CARD_BG,
+                fg=TEXT_MUTED,
+                font=("Segoe UI", 9),
+                anchor="w",
+            ).pack(fill="x")
+            return
+
+        state_map = {
+            "pending": ("Chờ em hoàn thành", AMBER_SOFT, AMBER_TEXT),
+            "submitted": ("Đang chờ Ba/Mẹ duyệt", BLUE_SOFT, BLUE_TEXT),
+            "approved": ("Đã duyệt · chờ cộng giờ", GREEN_SOFT, GREEN_DARK),
+            "acked": ("Đã cộng thưởng", GREEN_SOFT, GREEN_DARK),
+            "failed": ("Chưa xác nhận được thưởng", ROSE_SOFT, ROSE_TEXT),
+        }
+        completing = getattr(self, "_completing_rewards", set())
+        for task in tasks[:3]:
+            tid = str(task.get("id", ""))
+            status = str(task.get("status", "pending")).lower()
+            st_text, st_bg, st_fg = state_map.get(status, (status, BG_MAIN, TEXT_MUTED))
+
+            row = tk.Frame(container, bg=BG_MAIN, padx=10, pady=8, highlightbackground=BORDER_COLOR, highlightthickness=1)
+            row.pack(fill="x", pady=(0, 6))
+
+            top = tk.Frame(row, bg=BG_MAIN)
+            top.pack(fill="x")
+            tk.Label(
+                top,
+                text=str(task.get("title", "Nhiệm vụ")),
+                bg=BG_MAIN,
+                fg=TEXT_PRIMARY,
+                font=("Segoe UI", 9, "bold"),
+                wraplength=195,
+                justify="left",
+            ).pack(side="left", anchor="w")
+            tk.Label(
+                top,
+                text=f"+{int(task.get('reward_min', 15))} phút",
+                bg=BG_MAIN,
+                fg=GREEN_DARK,
+                font=("Segoe UI", 9, "bold"),
+            ).pack(side="right")
+
+            bottom = tk.Frame(row, bg=BG_MAIN)
+            bottom.pack(fill="x", pady=(4, 0))
+            tk.Label(bottom, text=st_text, bg=st_bg, fg=st_fg, font=("Segoe UI", 8, "bold"), padx=6, pady=2).pack(side="left")
+
+            if status == "pending" and tid:
+                busy = tid in completing
+                btn = tk.Button(
+                    bottom,
+                    text="Đang gửi..." if busy else "Báo đã xong ✓",
+                    state="disabled" if busy else "normal",
+                    bg=LIME_BTN,
+                    fg=TEXT_PRIMARY,
+                    activebackground=LIME_BTN_ACTIVE,
+                    activeforeground=TEXT_PRIMARY,
+                    disabledforeground=TEXT_MUTED,
+                    relief="flat",
+                    bd=0,
+                    padx=11,
+                    pady=4,
+                    font=("Segoe UI", 8, "bold"),
+                    cursor="" if busy else "hand2",
+                    command=lambda task_id=tid: self._complete_reward_from_today(task_id),
+                )
+                btn.pack(side="right")
+
+    def _complete_reward_from_today(self, task_id: str) -> None:
+        completing = getattr(self, "_completing_rewards", None)
+        if completing is None:
+            self._completing_rewards = completing = set()
+        if task_id in completing:
+            return
+        completing.add(task_id)
+        try:
+            self.complete_reward(task_id)
+        finally:
+            completing.discard(task_id)
+
+    def _handle_new_reward_notifications(self, tasks: list[dict]) -> None:
+        """UX-03: Notify once per newly arrived pending reward task (never spam on reconnect)."""
+        pending_tasks = [t for t in tasks if isinstance(t, dict) and str(t.get("status", "")).lower() == "pending" and t.get("id")]
+        current_ids = {str(t["id"]) for t in pending_tasks}
+        if not self._reward_seeded:
+            self._known_reward_ids.update(current_ids)
+            self._notified_reward_ids.update(current_ids)
+            self._reward_seeded = True
+            return
+        for task in pending_tasks:
+            tid = str(task["id"])
+            if tid in self._notified_reward_ids:
+                continue
+            self._notified_reward_ids.add(tid)
+            self._known_reward_ids.add(tid)
+            title = str(task.get("title") or "Nhiệm vụ mới")
+            mins = int(task.get("reward_min") or 15)
+            self._notify_async(
+                f"{title} (+{mins} phút thưởng)\nMở OpenGuard Kids để xem và báo hoàn thành nhé!",
+                "Nhiệm vụ thưởng giờ mới",
+                "reward",
+            )
+
+    def _refresh_today_rewards(self) -> None:
+        if not hasattr(self, "today_rewards_container"):
+            return
+        response, _ = send_command("get_rewards")
         if response and response.get("ok"):
-            self._render_recent_requests(request_rows(response["data"].get("items", [])))
-        else:
-            self.sync_footer_var.set("Chưa kết nối Dashboard · Đang chờ đồng bộ")
+            data = response.get("data") or {}
+            tasks = data.get("reward_tasks") if isinstance(data, dict) else []
+            if isinstance(tasks, list):
+                self._render_today_rewards(tasks)
+                self._handle_new_reward_notifications(tasks)
+
+    def refresh_dashboard(self) -> None:
+        """BUG-01: Run slow dashboard IPC fetches off the Tk main thread."""
+        inflight = getattr(self, "_dash_inflight", None)
+        if inflight is None:
+            # Support lightweight tests constructing OpenGuardTrayUI.__new__(...).
+            req_res, _ = send_command("get_requests")
+            if req_res and req_res.get("ok") and isinstance(req_res.get("data"), dict):
+                self._render_recent_requests(
+                    request_rows(req_res["data"].get("items", []), req_res["data"].get("timezone", DEFAULT_TIMEZONE)),
+                    has_pending_extra_time=req_res["data"].get("has_pending_extra_time"),
+                )
+            else:
+                self.sync_footer_var.set("Chưa kết nối Dashboard · Đang chờ đồng bộ")
+            self._refresh_today_rewards()
+            return
+        if not inflight.acquire(blocking=False):
+            return
+
+        def worker():
+            req_res = None
+            rw_res = None
+            try:
+                req_res, _ = send_command("get_requests")
+                if hasattr(self, "today_rewards_container"):
+                    rw_res, _ = send_command("get_rewards")
+            finally:
+                inflight.release()
+
+            def apply():
+                if self.quit_requested.is_set():
+                    return
+                if req_res and req_res.get("ok") and isinstance(req_res.get("data"), dict):
+                    self._render_recent_requests(
+                        request_rows(req_res["data"].get("items", []), req_res["data"].get("timezone", DEFAULT_TIMEZONE)),
+                        has_pending_extra_time=req_res["data"].get("has_pending_extra_time"),
+                    )
+                else:
+                    self.sync_footer_var.set("Chưa kết nối Dashboard · Đang chờ đồng bộ")
+                if rw_res and rw_res.get("ok") and isinstance(rw_res.get("data"), dict):
+                    tasks = rw_res["data"].get("reward_tasks")
+                    if isinstance(tasks, list):
+                        self._render_today_rewards(tasks)
+                        self._handle_new_reward_notifications(tasks)
+
+            self._ui_queue.put(apply)
+
+        threading.Thread(target=worker, name="Tray-dashboard-sync", daemon=True).start()
 
     def show_rewards(self):
+        existing = self._open_windows.get("rewards")
+        if existing is not None:
+            try:
+                if existing.winfo_exists():
+                    existing.deiconify()
+                    existing.lift()
+                    existing.focus_force()
+                    return existing
+            except tk.TclError:
+                pass
+            self._open_windows.pop("rewards", None)
         response, _ = send_command("get_rewards")
         if not response or not response.get("ok"):
             messagebox.showwarning("Thưởng giờ", "Chưa tải được nhiệm vụ từ máy chủ.")
-            return
-        open_reward_sheet(self.root, response["data"], self.complete_reward)
+            return None
+        return self._open_single_window(
+            "rewards",
+            lambda: open_reward_sheet(self.root, response["data"], self.complete_reward),
+        )
 
-    def complete_reward(self, task_id: str):
-        response, _ = send_command("complete_reward", payload={"task_id": task_id})
+    def complete_reward(self, task_id: str, evidence: dict | list[dict] | None = None):
+        payload: dict[str, object] = {"task_id": task_id}
+        if isinstance(evidence, list) and evidence:
+            payload["evidences"] = evidence
+        elif isinstance(evidence, dict) and evidence:
+            payload["evidence"] = evidence
+        response, _ = send_command("complete_reward", payload=payload)
         if response and response.get("ok"):
             messagebox.showinfo("Thưởng giờ", "Đã gửi báo cáo hoàn thành tới Ba/Mẹ.")
+            self.refresh_dashboard()
             return True
-        messagebox.showwarning("Thưởng giờ", "Chưa xác nhận được. Hãy tải lại nhiệm vụ.")
+        err_detail = (response.get("error") or {}).get("detail") if isinstance(response, dict) else None
+        messagebox.showwarning("Thưởng giờ", err_detail or "Chưa xác nhận được. Hãy tải lại nhiệm vụ.")
         return False
 
     def refresh_agent_status(self) -> None:
         response, _ = self.poller.latest()
-        if not response or not response.get("ok") or not isinstance(response.get("data"), dict):
-            self.agent_status_var.set("Chờ Agent")
-            self.sync_footer_var.set("Đang chờ Agent")
+        if (not response or not response.get("ok") or not isinstance(response.get("data"), dict)
+                or (response["data"].get("activity_source") == "tray" and not response["data"].get("tray_report_ready"))):
+            if self.current_state:
+                self.current_state = {}
+                self.remaining_sec = self.total_granted_sec = 0
+                self.grace_remaining_sec = 0
+                self._render_quota_display()
+                self._set_block_banner(None)
+                self._render_recent_requests([])
+                if hasattr(self, "today_rewards_container"):
+                    self._render_today_rewards([])
+                self.has_pending_time_request = False
+                self._sync_time_request_buttons()
+                self.schedule_var.set("Chờ kết nối")
+                for window in self.root.winfo_children():
+                    if isinstance(window, tk.Toplevel):
+                        window.destroy()
+            if getattr(self, "server_line", None):
+                self.server_line.configure(text=connection_text(None), fg=TEXT_MUTED)
+                self.budget_alert.pack_forget()
+            self.agent_status_var.set("Đang chờ Agent")
+            self.sync_footer_var.set("Đang kết nối lại. Em chờ một chút nhé!")
+            self._set_header_tone(AMBER_TEXT)
             return
         data = response["data"]
         if self.current_state is data:
             # Interpolate only between polls. Never charge idle or locked time.
+            elapsed = min(POLL_SEC, int(time.monotonic() - self.last_countdown_tick))
+            if data["time_state"] == "grace":
+                grace_now = max(0, int(data.get("grace_remaining_seconds", 0)) - elapsed)
+                if grace_now != getattr(self, "grace_remaining_sec", grace_now):
+                    self.grace_remaining_sec = grace_now
+                    self._render_quota_display()
+                return
             if (data["time_state"] == "active" and not data.get("is_idle") and not data.get("is_locked")
                     and data.get("schedule_allowed", True)):
-                elapsed = min(POLL_SEC - 1, int(time.monotonic() - self.last_countdown_tick))
                 remaining = max(0, int(data["remaining_seconds"]) - elapsed)
                 if remaining != self.remaining_sec:
                     self.remaining_sec = remaining
                     self._render_quota_display()
             return
+        warning = data.get("warning") or {}
+        previous = self.current_state.get("warning") or {}
+        notice = None
+        if data.get("time_state") == "grace" and self.current_state.get("time_state") != "grace":
+            g_sec = max(0, int(data.get("grace_remaining_seconds", 0)))
+            self.grace_total_sec = max(60, g_sec)
+            notice = f"Đã hết giờ! Em còn {g_sec} giây để lưu bài. Em hãy lưu bài ngay nhé!"
+        elif (warning.get("id") and warning["id"] != previous.get("id")
+              and warning.get("minutes") in (10, 5, 1) and data["remaining_seconds"] > 0):
+            mark = warning["minutes"]
+            if mark == 10:
+                notice = "Sắp hết giờ rồi, em nhớ lưu bài nhé! (Còn khoảng 10 phút)"
+            elif mark == 5:
+                notice = "Em sắp hết thời gian sử dụng rồi. (Còn khoảng 5 phút)"
+            else:
+                notice = "Em chỉ còn chưa đầy 1 phút. Hãy lưu bài nhé!"
+        if notice:
+            try:
+                self._notify_async(notice, "OpenGuard Kids", "quota")
+            except Exception:
+                logging.warning("Quota notification unavailable")
         self.current_state = data
+        if getattr(self, "server_line", None):
+            line = connection_text(data)
+            self.server_line.configure(text=line, fg=GREEN_DARK if line.startswith("Đã") else AMBER_TEXT)
+            message, notify = budget_warning(data, self._warned_groups)
+            if message:
+                self.budget_alert.configure(text=message)
+                self.budget_alert.pack(fill="x", pady=(0, 10), before=self.server_line)
+                if notify:
+                    try:
+                        self._notify_async(message, "Sắp hết thời gian ứng dụng", "app_budget")
+                    except Exception:
+                        logging.warning("Budget notification unavailable")
+            else:
+                self.budget_alert.pack_forget()
         self.last_countdown_tick = time.monotonic()
         self.total_granted_sec = int(data["quota_seconds"])
         self.remaining_sec = max(0, int(data["remaining_seconds"]))
-        self.agent_status_var.set("Đang hoạt động")
+        self.grace_remaining_sec = max(0, int(data.get("grace_remaining_seconds", 0)))
+        if data["time_state"] == "grace" and not getattr(self, "grace_total_sec", 0):
+            self.grace_total_sec = max(60, self.grace_remaining_sec)
+        self.agent_status_var.set("Windows đã khóa" if data.get("is_locked") else
+                                  {"blocked": "Đang yêu cầu khóa", "grace": "Đang ân hạn"}.get(
+                                      data["time_state"], "Tạm nghỉ" if data.get("is_idle") else "Đang hoạt động"))
+        if (data.get("policy_expiry") or {}).get("state") == "expired":
+            self.agent_status_var.set("Chính sách đã hết hạn")
         schedule = data.get("schedule_label") or data.get("schedule")
         if not schedule and "schedule_allowed" in data:
             schedule = "Trong khung giờ cho phép" if data["schedule_allowed"] else "Ngoài khung giờ cho phép"
@@ -1494,6 +2316,34 @@ class OpenGuardTrayUI:
         block = data.get("last_block")
         if isinstance(block, dict):
             self._set_block_banner({**block, "reason": block.get("reason") or block.get("blocked_reason")})
+            # A banner in a hidden Tk window does not inform the child.
+            stamp = block.get("observed_at")
+            if stamp and stamp != getattr(self, "_block_stamp", None):
+                self._block_stamp = stamp
+                now = time.monotonic()
+                key = (block.get("subject"), block.get("rule_id"))
+                last_key, last_time = getattr(self, "_block_notice", (None, 0))
+                is_dns = block.get("blocked_reason") in ("dns_blacklist", "dns_dataset")
+                notify = key != last_key or now - last_time >= 30
+                if is_dns:
+                    recent = {k: t for k, t in getattr(self, "_dns_notices", {}).items() if now - t < 60}
+                    notify = key[0] not in recent and time.time() - stamp < 60
+                    if notify:
+                        recent[key[0]] = now
+                    self._dns_notices = recent
+                if notify:
+                    self._block_notice = (key, now)
+                    is_dns = block.get("blocked_reason") in ("dns_blacklist", "dns_dataset")
+                    if not is_dns:
+                        self.show_window.set()
+                    try:
+                        self._notify_async(
+                            self.block_reason_var.get(),
+                            self.block_title_var.get(),
+                            "dns_block" if is_dns else "block",
+                        )
+                    except Exception:
+                        logging.warning("Block notification unavailable")
         else:
             self._set_block_banner(None)
 
@@ -1505,39 +2355,118 @@ class OpenGuardTrayUI:
             self.show_window.clear()
             self.root.deiconify()
             self.root.lift()
-        self.refresh_agent_status()
+        while True:
+            try:
+                callback = self._ui_queue.get_nowait()
+            except queue.Empty:
+                break
+            try:
+                callback()
+            except Exception:
+                logging.exception("Tray UI queued update failed")
+        try:
+            self.refresh_agent_status()
+        except Exception:
+            self.agent_status_var.set("Lỗi cập nhật")
+            logging.exception("Tray render failed")
         self.root.after(200, self.tick)
+
+    def _notify_async(self, message, title, kind="notification"):
+        notifier = getattr(self, "_notifications", None)
+        if notifier is not None:
+            notifier.submit(message, title, kind)
 
     def _setup_tray(self, icon) -> None:
         try:
             icon.visible = True
             if not icon.visible:
                 raise RuntimeError("Tray icon not visible")
-            self.poller.icon_present = lambda: icon_registered(icon)
+
+            def running():
+                return self.icon_ready.is_set() and not self.quit_requested.is_set()
+
+            shell_mutation = threading.Lock()
+
+            def repair():
+                with shell_mutation:
+                    if running():
+                        icon.visible = False
+                        if running():
+                            icon.visible = True
+
+            def notify(message, title):
+                with shell_mutation:
+                    if running():
+                        icon.notify(message, title)
+
+            self._notifications = ShellNotifications(notify)
+            monitor = IconMonitor(lambda: icon_registered(icon), repair, running)
+            self._icon_monitor = monitor
+            self.poller.icon_proof = monitor.proof
             self.icon_ready.set()
-            try:
-                icon.notify("OpenGuard Kids đang hoạt động", "OpenGuard Kids")
-            except Exception:
-                logging.warning("Tray startup notification unavailable")
+            monitor.start()
+            self._notify_async("Đang kết nối với Agent", "OpenGuard Kids", "startup")
         except Exception:
             self.icon_failed.set()
             logging.exception("Failed to show system tray icon")
 
+    def _run_icon(self) -> None:
+        # pystray.run_detached starts another thread. Its startup exceptions
+        # never reach Tk and the setup thread can wait forever on Windows.
+        try:
+            self.tray_icon.run(setup=self._setup_tray)
+        except Exception:
+            logging.exception("Windows rejected the tray icon")
+        finally:
+            self.icon_ready.clear()
+            if not self.quit_requested.is_set():
+                self.icon_failed.set()
+
+    def _startup_deadline(self) -> None:
+        if not self.icon_ready.is_set():
+            self.icon_failed.set()
+
     def run(self) -> None:
         try:
             self.poller.start()
-            self.tray_icon.run_detached(setup=self._setup_tray)
+            threading.Thread(target=self._run_icon, name="OGK-TrayIcon", daemon=True).start()
+            self.root.after(8000, self._startup_deadline)
             self.root.after(200, self._poll_loop)
             self.tick()
             self.root.mainloop()
         finally:
+            self.quit_requested.set()
             self.icon_ready.clear()
+            if self._icon_monitor is not None:
+                self._icon_monitor.stop()
+            if self._notifications is not None:
+                self._notifications.stop()
             self.poller.stop()
             self.tray_icon.stop()
 
 
 if __name__ == "__main__":
     try:
+        import os
+        import sys
+        from pathlib import Path
+        from logging.handlers import RotatingFileHandler
+        from agent.ogk_agent.service.workstation import configure_locking
+        import win32ts
+
+        session = win32ts.ProcessIdToSessionId(os.getpid())
+        installed = Path(sys.executable).resolve() == Path(os.environ["ProgramFiles"]) / "OpenGuardKids/runtime/pythonw.exe"
+        configure_locking(installed and session > 0)
+        log_dir = Path(os.environ["LOCALAPPDATA"]) / "OpenGuardKids"
+        try:
+            log_dir.mkdir(exist_ok=True)
+            logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s",
+                                handlers=[RotatingFileHandler(log_dir / "tray.log", maxBytes=500000,
+                                                              backupCount=2, encoding="utf8")], force=True)
+        except OSError:
+            logging.basicConfig(handlers=[logging.NullHandler()], force=True)
+        logging.info("Tray started session=%s installed=%s", session, installed)
+        register_windows_notification_identity(log_dir)
         root = tk.Tk()
         OpenGuardTrayUI(root).run()
     except KeyboardInterrupt:

@@ -41,6 +41,12 @@ class CounterStore:
         self.db_path=db_path
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.db_path, timeout=SQLITE_TIMEOUT_SEC)) as connection:
+            try:
+                connection.execute("PRAGMA journal_mode=WAL")
+                connection.execute("PRAGMA synchronous=NORMAL")
+                connection.execute("PRAGMA busy_timeout=3000")
+            except sqlite3.Error:
+                pass
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS counter_state (
                     id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -98,7 +104,13 @@ class CounterStore:
             """)
             connection.commit()
 
-    def save_policy(self, policy: dict, *, confirmation: PolicyConfirmation | None = None) -> None:
+    def save_policy(
+        self,
+        policy: dict,
+        *,
+        confirmation: PolicyConfirmation | None = None,
+        reset_bonus_day: date | None = None,
+    ) -> None:
         # Chỉ lưu Policy đã được Agent kiểm tra; không chứa token API.
         payload = json.dumps(policy, ensure_ascii=False, allow_nan=False)
         with closing(sqlite3.connect(self.db_path, timeout=SQLITE_TIMEOUT_SEC)) as connection:
@@ -114,6 +126,13 @@ class CounterStore:
                     ON CONFLICT(id) DO UPDATE SET confirmed_at = excluded.confirmed_at,
                         observed_until = excluded.observed_until, clock_rollback = excluded.clock_rollback
                 """, (confirmation.confirmed_at, confirmation.observed_until, confirmation.clock_rollback))
+            if reset_bonus_day is not None:
+                # FR-01: reset today's daily bonus atomically when today's applicable quota changes.
+                connection.execute("""
+                    UPDATE emergency_state
+                    SET bonus_seconds = 0.0
+                    WHERE id = 1 AND bonus_day = ?
+                """, (reset_bonus_day.isoformat(),))
             connection.commit()
 
     def load_policy_confirmation(self) -> PolicyConfirmation | None:
@@ -149,6 +168,7 @@ class CounterStore:
     def save(self, day: date, used_seconds: float,grace_state: dict[str, float | None] | None = None,
              base_quota_seconds: float | None = None,
              *, budgets: dict[str, float] | None = None, write_events: Callable[[sqlite3.Connection], None] | None = None,
+             policy_confirmation: PolicyConfirmation | None = None,
     ) -> None:
         # Nhận dictionary ân hạn; lời gọi cũ chưa truyền thì dùng dữ liệu rỗng.
         grace_data = grace_state or {}
@@ -187,6 +207,13 @@ class CounterStore:
                 """, [(group, day.isoformat(), value) for group, value in budgets.items()])
             if write_events is not None:
                 write_events(connection)
+            if policy_confirmation is not None:
+                connection.execute("""
+                    UPDATE policy_confirmation
+                    SET observed_until = MAX(observed_until, ?), clock_rollback = MAX(clock_rollback, ?)
+                    WHERE id = 1 AND confirmed_at = ?
+                """, (policy_confirmation.observed_until, policy_confirmation.clock_rollback,
+                      policy_confirmation.confirmed_at))
             # Xác nhận ghi thay đổi xuống database.
             connection.commit()
     #tải dữ liệu vào counter mới

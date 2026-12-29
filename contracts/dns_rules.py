@@ -10,15 +10,19 @@ class DomainRuleData(TypedDict):
     set_by: str
 
 
-class DnsRulesData(TypedDict):
+class DnsRulesData(TypedDict, total=False):
     whitelist: list[DomainRuleData]
     blacklist: list[DomainRuleData]
+    safesearch: bool
 
 
 def parse_dns_rules(value: object) -> DnsRulesData:
-    if not isinstance(value, dict) or set(value) - {"whitelist", "blacklist"}:
-        raise ValueError("dns_rules must contain whitelist and/or blacklist")
-    result: DnsRulesData = {"whitelist": [], "blacklist": []}
+    if not isinstance(value, dict) or set(value) - {"whitelist", "blacklist", "safesearch"}:
+        raise ValueError("dns_rules must contain whitelist, blacklist and/or safesearch")
+    safesearch = value.get("safesearch", True)
+    if type(safesearch) is not bool:
+        raise ValueError("dns_rules.safesearch must be a boolean")
+    result: DnsRulesData = {"whitelist": [], "blacklist": [], "safesearch": safesearch}
     ids: set[str] = set()
     for field in ("whitelist", "blacklist"):
         entries = value.get(field, [])

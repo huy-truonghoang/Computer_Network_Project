@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateIndex, CreateTable
 
 from contracts.command_protocol import MAX_COMMAND_ID
-from models import ActivityPurge, ActivityPurgeDevice, Child, ChildDevice, DeviceCommand, Event
+from models import ActivityPurge, ActivityPurgeDevice, Child, ChildDevice, DeviceCommand, DeviceCredential, Event
 
 
 def migrate_activity_purge(engine: Engine) -> None:
@@ -95,5 +95,10 @@ def request_activity_purge(db: Session, child_id: int, parent_id: int, request_k
 
 
 def paired_device_ids(db: Session, child_id: int) -> list[int]:
-    return list(db.scalars(select(ChildDevice.device_id).filter_by(child_id=child_id)
-                           .order_by(ChildDevice.device_id)))
+    """Return active (non-revoked) devices paired with this child profile."""
+    return list(db.scalars(
+        select(ChildDevice.device_id)
+        .join(DeviceCredential, DeviceCredential.device_id == ChildDevice.device_id)
+        .where(ChildDevice.child_id == child_id, DeviceCredential.revoked_at.is_(None))
+        .order_by(ChildDevice.device_id)
+    ))

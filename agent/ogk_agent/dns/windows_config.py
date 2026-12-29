@@ -12,7 +12,7 @@ import sys
 import threading
 import time
 from typing import TextIO
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import psutil
 
@@ -22,16 +22,40 @@ SCRIPT = ROOT / "scripts/configure_dns_windows.ps1"
 logger = logging.getLogger(__name__)
 
 
-def _configure(action: str, adapter: int, backup: Path) -> None:
+def legacy_guid(folder: Path) -> str | None:
+    # Only use backups from this machine, in the protected lease directory.
+    identities = set()
+    for path in folder.glob("dns-backup-*.json"):
+        snapshot = json.loads(path.read_text(encoding="utf-8-sig"))
+        if (snapshot.get("Version") != 1 or not snapshot.get("Families") or
+                snapshot.get("Computer") != os.environ.get("COMPUTERNAME")):
+            raise ValueError("Unrecognized DNS history; specify interface_guid")
+        identities.add(str(UUID(snapshot["AdapterGuid"])))
+    if len(identities) > 1:
+        raise ValueError("Ambiguous DNS history; specify interface_guid")
+    return next(iter(identities), None)
+
+
+def _configure(action: str, adapter: int, backup: Path, guid: str | None = None) -> None:
     powershell = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
-    arguments = [str(powershell), "-NoProfile", "-NonInteractive", "-File", str(SCRIPT),
+    arguments = [str(powershell), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "RemoteSigned",
+                 "-File", str(SCRIPT),
                  "-Action", action, "-InterfaceIndex", str(adapter), "-BackupPath", str(backup)]
     if action == "Rollback":
         arguments.append("-OnlyIfOwned")
-    completed = subprocess.run(arguments, capture_output=True, text=True, timeout=35,
-                               creationflags=subprocess.CREATE_NO_WINDOW)
+    elif guid:
+        arguments.extend(["-AdapterGuid", guid])
+    try:
+        completed = subprocess.run(arguments, capture_output=True, text=True, errors="replace", timeout=35,
+                                   creationflags=subprocess.CREATE_NO_WINDOW)
+    except subprocess.TimeoutExpired as exc:
+        logger.error("DNS %s timeout stdout=%r stderr=%r", action, exc.stdout, exc.stderr)
+        raise
     if completed.returncode:
+        logger.error("DNS %s index=%s guid=%s exit=%s stdout=%r stderr=%r", action, adapter, guid,
+                     completed.returncode, completed.stdout, completed.stderr)
         raise OSError(f"Windows DNS {action} failed; backup retained at {backup}")
+    logger.info("DNS %s %s", action, completed.stdout.strip())
 
 
 def _record(folder: Path) -> dict | None:
@@ -40,7 +64,8 @@ def _record(folder: Path) -> dict | None:
         return None
     data = json.loads(marker.read_text(encoding="utf-8"))
     if (not isinstance(data, dict) or data.get("version") != 1
-            or type(data.get("adapter")) is not int or data["adapter"] < 1
+            or type(data.get("adapter")) is not int or data["adapter"] < 0
+            or (data["adapter"] == 0 and not data.get("interface_guid"))
             or not isinstance(data.get("lease_id"), str)
             or not isinstance(data.get("backup"), str)
             or type(data.get("parent_pid")) is not int
@@ -58,7 +83,7 @@ def restore_lease(folder: Path, lease_id: str | None = None) -> None:
         return
     backup = Path(record["backup"])
     if backup.exists():
-        _configure("Rollback", record["adapter"], backup)
+        _configure("Rollback", 0, backup)  # Restore by saved adapter GUID even after reindexing.
     (folder / "active.json").unlink(missing_ok=True)
     logger.info("Windows DNS lease restored; original backup retained")
 
@@ -80,7 +105,8 @@ def watch_lease(folder: Path, lease_id: str, stream: TextIO) -> int:
 
 
 class WindowsDnsLease:
-    def __init__(self, adapter: int, folder: Path) -> None:
+    def __init__(self, adapter: int, folder: Path, guid: str | None = None) -> None:
+        self.guid = guid
         self.adapter = adapter
         self.folder = folder.resolve()
         self.lease_id = uuid4().hex
@@ -90,6 +116,24 @@ class WindowsDnsLease:
 
     def healthy(self) -> bool:
         return self._watchdog is not None and self._watchdog.poll() is None
+
+    def _apply_ready(self, guid):
+        # PowerShell saves the original DNS before its first write. Never
+        # overwrite a snapshot or retry a possibly partial Apply in place.
+        for attempt in range(3):
+            if not self.healthy():
+                raise OSError("DNS watchdog stopped before Apply")
+            try:
+                if guid:
+                    _configure("Apply", self.adapter, self.backup, guid)
+                else:
+                    _configure("Apply", self.adapter, self.backup)
+                return
+            except (subprocess.TimeoutExpired, OSError):
+                if self.backup.exists() or attempt == 2:
+                    raise  # start() invokes the guarded rollback
+                logging.warning("DNS preflight failed before snapshot, retry %d", attempt + 1)
+                time.sleep(2 ** attempt)
 
     def start(self) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -102,7 +146,8 @@ class WindowsDnsLease:
             except psutil.NoSuchProcess:
                 pass
             restore_lease(self.folder)
-        data = {"version": 1, "lease_id": self.lease_id, "adapter": self.adapter,
+        guid = self.guid or legacy_guid(self.folder)
+        data = {"version": 1, "lease_id": self.lease_id, "adapter": self.adapter, "interface_guid": guid,
                 "backup": str(self.backup), "parent_pid": os.getpid(),
                 "parent_started": psutil.Process().create_time()}
         with (self.folder / "active.json").open("x", encoding="utf-8") as stream:
@@ -125,7 +170,7 @@ class WindowsDnsLease:
             self._ready_thread.start()
             if not ready.wait(5) or not self.healthy():
                 raise OSError("DNS watchdog did not become ready; DNS configuration was not changed")
-            _configure("Apply", self.adapter, self.backup)
+            self._apply_ready(guid)
             if not self.healthy():
                 raise OSError("DNS watchdog stopped unexpectedly")
         except BaseException:

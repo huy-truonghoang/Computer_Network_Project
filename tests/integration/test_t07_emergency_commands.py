@@ -70,6 +70,7 @@ class T07EmergencyCommandsLiveAgentTests(_EnrollmentFixture, unittest.TestCase):
             return row.attempts, row.outcome, row.reason
 
     def test_real_agent_ws_lock_unlock_add_time_under_5s_and_restart_safe(self):
+        metrics = self.stack.enter_context(self.assertLogs("uvicorn.error", level="INFO"))
         device, csrf = self._enroll_device()
         device.request("/devices/policy")  # Enrollment does not create the initial Policy row.
         # Allow all 7x48 slots and set an initial 3-minute weekday/weekend quota.
@@ -90,6 +91,7 @@ class T07EmergencyCommandsLiveAgentTests(_EnrollmentFixture, unittest.TestCase):
         with patch.dict(os.environ, {"OGK_POLICY_HMAC_SECRET": self.hmac_key}), \
              patch.object(console, "PIPE_NAME", pipe_name), \
              patch.object(console, "stop_event", stop), \
+             patch.object(console, "is_session_locked", return_value=True), \
              patch.object(console, "lock_workstation", side_effect=AssertionError("Service must not lock desktop")):
             def run():
                 try:
@@ -111,6 +113,8 @@ class T07EmergencyCommandsLiveAgentTests(_EnrollmentFixture, unittest.TestCase):
                 # Wait briefly so WebSocket handshake completes against Uvicorn.
                 self.assertTrue(_wait_until(lambda: device.device_id in self.server.ws_manager.active_devices, timeout=5.0))
 
+                # Lab transport is not a secure Windows session. Simulate the WTS boundary only.
+                console.verified_session = 7
                 # 1. Parent sends emergency lock -> enforced < 5s, ACKed in DB.
                 t_lock = time.monotonic()
                 r_lock = self.api.post(
@@ -129,6 +133,7 @@ class T07EmergencyCommandsLiveAgentTests(_EnrollmentFixture, unittest.TestCase):
                     return status_locked["blocked_reason"] == "emergency_lock" and status_locked["lock_requested"]
 
                 self.assertTrue(_wait_until(is_emergency_locked, timeout=5.0))
+                print(f"lock_request_to_ipc_ms={(time.monotonic()-t_lock)*1000:.1f}")
                 self.assertLess(time.monotonic() - t_lock, 5.0)
                 self.assertTrue(_wait_until(lambda: self._delivery(lock_id)[1] == "acked", timeout=5.0))
 
@@ -150,10 +155,12 @@ class T07EmergencyCommandsLiveAgentTests(_EnrollmentFixture, unittest.TestCase):
                     return status_unlocked["blocked_reason"] is None and not status_unlocked["lock_requested"]
 
                 self.assertTrue(_wait_until(is_unlocked, timeout=5.0))
+                print(f"unlock_request_to_ipc_ms={(time.monotonic()-t_unlock)*1000:.1f}")
                 self.assertLess(time.monotonic() - t_unlock, 5.0)
                 self.assertTrue(_wait_until(lambda: self._delivery(unlock_id)[1] == "acked", timeout=5.0))
 
                 # 3. Exhaust quota by switching policy to 0 minutes, verify blocked, then approve +15m request.
+                saved_start = time.monotonic()
                 r_zero = self.api.put(
                     f"/children/{device.child_id}/policy",
                     headers=csrf,
@@ -164,15 +171,13 @@ class T07EmergencyCommandsLiveAgentTests(_EnrollmentFixture, unittest.TestCase):
                     }},
                 )
                 self.assertEqual(r_zero.status_code, 200)
-                # Use the running Agent's client, exactly as run_heartbeat does.
-                # The enrollment fixture is a separate instance and cannot renew the T10 lease.
-                live_device = console.enrolled_device
-                self.assertIsNotNone(live_device)
-                self.assertEqual(live_device.storage_scope, device.storage_scope)
-                console.sync_policy_once(live_device)
+                # Observe natural WS delivery. Do not force a heartbeat after Save.
                 self.assertTrue(_wait_until(
                     lambda: _ipc_get_status(pipe_name)["blocked_reason"] == "quota_exhausted", timeout=5.0,
                 ))
+                print(f"save_request_to_ipc_ms={(time.monotonic()-saved_start)*1000:.1f}")
+                expected = "version=" + str(r_zero.json()["version"]) + " save_to_receipt_ms="
+                self.assertTrue(_wait_until(lambda: any(expected in line for line in metrics.output), timeout=4))
                 exhausted = _ipc_get_status(pipe_name)
                 self.assertEqual(exhausted["policy_expiry"]["state"], "valid")
                 self.assertEqual(exhausted["quota_seconds"], 0)
@@ -204,9 +209,14 @@ class T07EmergencyCommandsLiveAgentTests(_EnrollmentFixture, unittest.TestCase):
                     )
 
                 self.assertTrue(_wait_until(unblocked_with_bonus, timeout=5.0))
+                print(f"add_request_to_ipc_ms={(time.monotonic()-t_add)*1000:.1f}")
                 self.assertLess(time.monotonic() - t_add, 5.0)
                 self.assertGreaterEqual(status_added["used_seconds"], used_before_add)
                 self.assertLess(status_added["used_seconds"], used_before_add + 5.0)
+                self.assertTrue(_wait_until(lambda: any("action=add_time issue_to_ack_ms=" in line for line in metrics.output)))
+                for line in metrics.output:
+                    if "F4.04" in line or "issue_to_ack_ms" in line:
+                        print(line)
             finally:
                 console.request_stop()
                 agent_thread.join(timeout=8.0)
@@ -297,6 +307,8 @@ class T07EmergencyHeartbeatFallbackTests(_EnrollmentFixture, unittest.TestCase):
     def test_signed_ws_lock_unlock_and_add_time_update_tray_status(self):
         ctrl = console.build_emergency_controller(self.device)
         with patch.object(console, "USE_TRAY_ACTIVITY", True), \
+             patch.object(console, "verified_session", 7), \
+             patch.object(console, "is_session_locked", return_value=True), \
              patch.object(console, "lock_workstation", side_effect=AssertionError("Physical lock forbidden")):
             self.assertTrue(console.update_tray_activity({
                 "idle_seconds": 0.0, "is_locked": False, "icon_ready": True,

@@ -7,40 +7,86 @@ import logging
 from pathlib import Path
 
 import dns.message
+import dns.name
 import dns.rcode
 import dns.rdatatype
+import dns.rrset
 
 from .domain_rules import DATASET_PATH, decide_domain, index_domain_list, load_rules, normalize_domain
 from .safesearch import make_cname_reply
 from .transport import QueryHandler, forward_udp, make_reply, serve_dns
 
 SAFE_SEARCH_TARGETS = {
+    "google.com": "forcesafesearch.google.com.",
     "www.google.com": "forcesafesearch.google.com.",
+    "google.com.vn": "forcesafesearch.google.com.",
     "www.google.com.vn": "forcesafesearch.google.com.",
+    "bing.com": "strict.bing.com.",
+    "www.bing.com": "strict.bing.com.",
+    "duckduckgo.com": "safe.duckduckgo.com.",
+    "www.duckduckgo.com": "safe.duckduckgo.com.",
+    "www.youtube.com": "restrictmoderate.youtube.com.",
+    "m.youtube.com": "restrictmoderate.youtube.com.",
+    "youtubei.googleapis.com": "restrictmoderate.youtube.com.",
+    "youtube.googleapis.com": "restrictmoderate.youtube.com.",
+    "www.youtube-nocookie.com": "restrictmoderate.youtube.com.",
 }
+DOH_CANARY_DOMAINS = {
+    "use-application-dns.net",
+    "_dns.resolver.arpa",
+    "mask.icloud.com",
+    "mask-h2.icloud.com",
+}
+MAX_UPSTREAM_TTL = 10
 SAFE_SEARCH_TYPES = {
     dns.rdatatype.A, dns.rdatatype.AAAA, dns.rdatatype.CNAME, dns.rdatatype.HTTPS, dns.rdatatype.SVCB,
 }
+_BLOCKED_SOA = dns.rrset.from_text(
+    ".", 5, "IN", "SOA",
+    "blocked.openguard.internal. hostmaster.openguard.internal. 1 30 30 30 5",
+)
 logger = logging.getLogger(__name__)
+
+
+def _cap_reply_ttl(reply: dns.message.Message, max_ttl: int = MAX_UPSTREAM_TTL) -> dns.message.Message:
+    """Keep allowed answers short-lived so block/unblock policy flips take effect promptly."""
+    for section in (reply.answer, reply.authority, reply.additional):
+        for rrset in section:
+            if rrset.rdtype != dns.rdatatype.OPT and rrset.ttl > max_ttl:
+                rrset.ttl = max_ttl
+    return reply
+
+
+def make_blocked_reply(query: dns.message.Message) -> dns.message.Message:
+    """Fast NXDOMAIN with short-TTL SOA so Windows Dnscache fails fast without BAD_CONFIG."""
+    reply = make_reply(query, dns.rcode.NXDOMAIN)
+    reply.authority.append(_BLOCKED_SOA)
+    return reply
 
 
 def resolve_query(
     query: dns.message.Message,
     decide: Callable[[str], tuple[str, str]],
     upstream: tuple[str, int],
+    *,
+    safesearch: bool = True,
 ) -> dns.message.Message:
     question = query.question[0]
     name = question.name.to_text()
+    normalized = normalize_domain(name)
+    if normalized in DOH_CANARY_DOMAINS:
+        # Browser/OS DoH & DDR canary: fast NXDOMAIN signals fallback to local OS DNS proxy.
+        return make_blocked_reply(query)
     action, reason = decide(name)
 
     if action == "block":
-        logger.info("DNS blocked: %s", reason)
-        return make_reply(query, dns.rcode.REFUSED)
+        return make_blocked_reply(query)
 
-    target = SAFE_SEARCH_TARGETS.get(normalize_domain(name))
-    if target is not None and question.rdtype in SAFE_SEARCH_TYPES:
-        return make_cname_reply(query, target, upstream)
-    return forward_udp(query, upstream)
+    if safesearch:
+        target = SAFE_SEARCH_TARGETS.get(normalized)
+        if target is not None and question.rdtype in SAFE_SEARCH_TYPES:
+            return _cap_reply_ttl(make_cname_reply(query, target, upstream))
+    return _cap_reply_ttl(forward_udp(query, upstream))
 
 
 def build_query_handler(

@@ -6,15 +6,16 @@ Local retention removes expired acknowledged payloads and keeps UUID receipts.
 
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 import json
 import hashlib
 import logging
+import math
 from pathlib import Path
 import sqlite3
 import time
 from collections.abc import Sequence
-from threading import Event
+from threading import Event, Lock
 from typing import Literal, TypedDict, get_args
 from uuid import UUID, uuid4
 
@@ -34,6 +35,8 @@ APP_MAX_STARTS_PER_MINUTE = 60
 EVENT_RETENTION = timedelta(days=90)
 PURGE_INTERVAL_SECONDS = 24 * 60 * 60
 PURGE_BATCH_SIZE = 500
+FOREGROUND_FLUSH_SECONDS = 60.0
+FOREGROUND_ACTIVE_KEY = "foreground:active"
 LOG = logging.getLogger(__name__)
 
 
@@ -69,7 +72,10 @@ def _serialize(record: QueuedEvent) -> str:
         raise ValueError("Unsupported Event type")
     if type(event["duration_sec"]) is not int or event["duration_sec"] < 0:
         raise ValueError("Event duration must be a non-negative integer in seconds")
+    from contracts.event_privacy import subject_for
     subject = event["subject"]
+    if not isinstance(subject, str) or subject_for(event["type"], subject) != subject:
+        raise ValueError("Activity subject must already be minimized")
     if (not isinstance(subject, str) or len(subject) > 255
             or any(ord(char) < 32 or ord(char) == 127 for char in subject)):
         raise ValueError("Invalid Event subject")
@@ -123,12 +129,25 @@ def _read_epoch(db: sqlite3.Connection, device_id: int, child_id: int) -> int:
 
 
 class EventQueue:
-    def __init__(self, path: Path, device_id: int, child_id: int) -> None:
+    def __init__(self, path: Path, device_id: int, child_id: int, *, expire_pending: bool = False) -> None:
+        # Production expiry covers offline records too. Manual ACK cleanup can
+        # still be used by callers without discarding the pending queue.
+        self.expire_pending = expire_pending
+        self._dns_dedup_lock = Lock()
+        self._dns_dedup_cache: dict[tuple[bool, str], float] = {}
+        self._dns_dedup_epoch: int | None = None
         if any(type(value) is not int or value <= 0 for value in (device_id, child_id)):
             raise ValueError("Event queue requires an enrolled device and child")
         self.path = path
         self.device_id, self.child_id = device_id, child_id
         path.parent.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(self.path, timeout=SQLITE_TIMEOUT_SEC)) as wal_conn:
+            try:
+                wal_conn.execute("PRAGMA journal_mode=WAL")
+                wal_conn.execute("PRAGMA synchronous=NORMAL")
+                wal_conn.execute("PRAGMA busy_timeout=3000")
+            except sqlite3.Error:
+                pass
         with self._transaction() as connection:
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS event_queue (
@@ -249,6 +268,11 @@ class EventQueue:
                 "ON CONFLICT(device_id, child_id) DO UPDATE SET purge_epoch = excluded.purge_epoch",
                 (self.device_id, self.child_id, epoch),
             )
+            db.execute("DELETE FROM event_collection_state WHERE device_id=? AND child_id=? "
+                       "AND collection_key LIKE 'foreground:%'", (self.device_id, self.child_id))
+            with self._dns_dedup_lock:
+                self._dns_dedup_cache.clear()
+                self._dns_dedup_epoch = epoch
             return epoch
 
     def record_once(self, record: QueuedEvent, key: str, *,
@@ -262,6 +286,84 @@ class EventQueue:
                 return False
             self._write_mark(db, marker, "1")
         return True
+
+    def _flush_foreground_state(self, connection: sqlite3.Connection, state: dict, current_epoch: int) -> bool:
+        connection.execute(
+            "DELETE FROM event_collection_state WHERE device_id=? AND child_id=? AND collection_key=?",
+            (self.device_id, self.child_id, FOREGROUND_ACTIVE_KEY),
+        )
+        if state.get("epoch") != current_epoch:
+            return False
+        subject = state["subject"]
+        day_iso = state["day"]
+        day_obj = date.fromisoformat(day_iso)
+        cutoff = "foreground:carry:" + (day_obj - timedelta(days=90)).isoformat()
+        connection.execute(
+            "DELETE FROM event_collection_state WHERE device_id=? AND child_id=? "
+            "AND collection_key LIKE 'foreground:carry:%' AND collection_key < ?",
+            (self.device_id, self.child_id, cutoff),
+        )
+        carry_key = f"foreground:carry:{day_iso}:{current_epoch}:" + hashlib.sha256(subject.encode("utf-8")).hexdigest()
+        carry = float(self._read_mark(connection, carry_key) or 0.0)
+        total = carry + float(state["elapsed"])
+        seconds = int(total)
+        self._write_mark(connection, carry_key, str(total - seconds))
+        if seconds >= 1:
+            record = self.prepare(
+                "app_stop", subject, duration_sec=seconds,
+                policy_id=state.get("policy_id"), purge_epoch=current_epoch,
+            )
+            record.event["ts"] = state["ts"]
+            self.enqueue(record, connection=connection)
+            return True
+        return False
+
+    def flush_foreground(self, connection: sqlite3.Connection, epoch: int | None = None) -> bool:
+        raw = self._read_mark(connection, FOREGROUND_ACTIVE_KEY)
+        if raw is None:
+            return False
+        current_epoch = self.current_epoch(connection)
+        if epoch is not None and epoch != current_epoch:
+            connection.execute(
+                "DELETE FROM event_collection_state WHERE device_id=? AND child_id=? AND collection_key=?",
+                (self.device_id, self.child_id, FOREGROUND_ACTIVE_KEY),
+            )
+            return False
+        return self._flush_foreground_state(connection, json.loads(raw), current_epoch)
+
+    def record_foreground(self, subject, elapsed, day, timestamp, policy_id, connection, epoch,
+                          *, flush_seconds: float = FOREGROUND_FLUSH_SECONDS):
+        # Counter and outbox commit together. Active duration accumulates in SQLite
+        # and flushes periodically or on switch/idle/lock/midnight/shutdown.
+        if not math.isfinite(elapsed) or elapsed < 0:
+            raise ValueError("Invalid usage interval")
+        current_epoch = self.current_epoch(connection)
+        if epoch != current_epoch:
+            return
+        raw = self._read_mark(connection, FOREGROUND_ACTIVE_KEY)
+        existing = json.loads(raw) if raw is not None else None
+        day_iso = day.isoformat()
+        ts_iso = timestamp.isoformat()
+        if existing is not None and (
+            existing.get("subject") != subject
+            or existing.get("day") != day_iso
+            or existing.get("epoch") != epoch
+        ):
+            self._flush_foreground_state(connection, existing, current_epoch)
+            existing = None
+        new_elapsed = (float(existing["elapsed"]) if existing is not None else 0.0) + float(elapsed)
+        state = {
+            "subject": subject,
+            "day": day_iso,
+            "epoch": epoch,
+            "elapsed": new_elapsed,
+            "policy_id": policy_id,
+            "ts": ts_iso,
+        }
+        if new_elapsed >= flush_seconds:
+            self._flush_foreground_state(connection, state, current_epoch)
+        else:
+            self._write_mark(connection, FOREGROUND_ACTIVE_KEY, json.dumps(state, separators=(",", ":")))
 
     def record_app_lifecycle(self, record: QueuedEvent, process_key: str) -> bool:
         kind = record.event["type"]
@@ -305,8 +407,13 @@ class EventQueue:
         Unknown DNS names/subdomains, URLs and client addresses are never retained.
         Suppressed queries remain subject to normal DNS enforcement.
         """
-        epoch = self.current_epoch()
         now = time.time()
+        cache_key = (blocked, subject)
+        with self._dns_dedup_lock:
+            cached = self._dns_dedup_cache.get(cache_key)
+            if cached is not None and 0 <= now - cached < DNS_DEDUP_SECONDS:
+                return False
+        epoch = self.current_epoch()
         key = "dns:" + hashlib.sha256(f"{blocked}:{subject}".encode("utf-8")).hexdigest()
         with self._transaction() as db:
             if epoch != self.current_epoch(db):
@@ -319,13 +426,30 @@ class EventQueue:
                 start, count = now, 0
             previous = self._read_mark(db, key)
             if count >= DNS_MAX_DECISIONS_PER_MINUTE or (previous is not None and now - float(previous) < DNS_DEDUP_SECONDS):
+                if previous is not None and now - float(previous) < DNS_DEDUP_SECONDS:
+                    with self._dns_dedup_lock:
+                        if self._dns_dedup_epoch != epoch:
+                            self._dns_dedup_cache.clear()
+                            self._dns_dedup_epoch = epoch
+                        if len(self._dns_dedup_cache) >= 1024:
+                            self._dns_dedup_cache.clear()
+                        self._dns_dedup_cache[cache_key] = float(previous)
                 return False
-            self.enqueue(self.prepare("domain_query", subject, policy_id=policy_id, purge_epoch=epoch), connection=db)
+            query = self.prepare("domain_query", subject, policy_id=policy_id, purge_epoch=epoch)
+            self.enqueue(query, connection=db)
             if blocked:
-                self.enqueue(self.prepare("blocked_domain", subject, policy_id=policy_id, purge_epoch=epoch),
-                             connection=db)
+                denied = self.prepare("blocked_domain", subject, policy_id=policy_id, purge_epoch=epoch)
+                denied.event["ts"] = query.event["ts"]
+                self.enqueue(denied, connection=db)
             self._write_mark(db, key, str(now))
             self._write_mark(db, "dns_window", json.dumps((start, count + 1)))
+        with self._dns_dedup_lock:
+            if self._dns_dedup_epoch != epoch:
+                self._dns_dedup_cache.clear()
+                self._dns_dedup_epoch = epoch
+            if len(self._dns_dedup_cache) >= 1024:
+                self._dns_dedup_cache.clear()
+            self._dns_dedup_cache[cache_key] = now
         return True
 
     def read_pending(self, limit: int = 100) -> list[QueuedEvent]:
@@ -375,7 +499,7 @@ class EventQueue:
                     raise ValueError("Batch ACK refers to an event outside this queue")
 
     def purge_expired(self, *, now: datetime | None = None, stop: Event | None = None) -> int:
-        """Remove acknowledged payloads older than 90 days for this enrollment."""
+        """Remove eligible payloads older than 90 days for this enrollment."""
         now = datetime.now(timezone.utc) if now is None else now
         if now.utcoffset() is None:
             raise ValueError("Retention clock must include a timezone")
@@ -383,8 +507,8 @@ class EventQueue:
         with closing(sqlite3.connect(self.path, timeout=SQLITE_TIMEOUT_SEC)) as db:
             upper_sequence = db.execute(
                 "SELECT COALESCE(MAX(sequence), 0) FROM event_queue "
-                "WHERE device_id = ? AND child_id = ? AND synced_at IS NOT NULL",
-                (self.device_id, self.child_id),
+                "WHERE device_id = ? AND child_id = ? AND (? OR synced_at IS NOT NULL)",
+                (self.device_id, self.child_id, self.expire_pending),
             ).fetchone()[0]
 
         cursor = removed = 0
@@ -400,9 +524,9 @@ class EventQueue:
         with self._transaction() as db:
             rows = db.execute(
                 "SELECT sequence, event_id, event_json FROM event_queue "
-                "WHERE device_id = ? AND child_id = ? AND synced_at IS NOT NULL "
+                "WHERE device_id = ? AND child_id = ? AND (? OR synced_at IS NOT NULL) "
                 "AND sequence > ? AND sequence <= ? ORDER BY sequence LIMIT ?",
-                (self.device_id, self.child_id, cursor, upper_sequence, PURGE_BATCH_SIZE),
+                (self.device_id, self.child_id, self.expire_pending, cursor, upper_sequence, PURGE_BATCH_SIZE),
             ).fetchall()
             if not rows:
                 return cursor, 0
@@ -426,8 +550,8 @@ class EventQueue:
                 db.execute("PRAGMA secure_delete = ON")
                 db.executemany(
                     "DELETE FROM event_queue WHERE event_id = ? AND device_id = ? AND child_id = ? "
-                    "AND synced_at IS NOT NULL",
-                    [receipt[:3] for receipt in expired],
+                    "AND (? OR synced_at IS NOT NULL)",
+                    [(*receipt[:3], self.expire_pending) for receipt in expired],
                 )
             return rows[-1][0], len(expired)
 
@@ -438,7 +562,7 @@ def run_event_purge(queue: EventQueue, stop: Event) -> None:
         try:
             removed = queue.purge_expired(stop=stop)
             if removed:
-                LOG.info("Purged %d expired acknowledged events", removed)
+                LOG.info("Purged %d expired activity events", removed)
         except sqlite3.Error:
             LOG.warning("Event retention transaction failed; retrying at the next maintenance run")
         if stop.wait(PURGE_INTERVAL_SECONDS):

@@ -12,6 +12,17 @@ def foreground_sample() -> dict | None:
         if window:
             _, pid = win32process.GetWindowThreadProcessId(window)
             if pid > 4:
+                if psutil.Process(pid).name().casefold() == "applicationframehost.exe":
+                    candidates = set()
+                    def collect(child, _):
+                        _, child_pid = win32process.GetWindowThreadProcessId(child)
+                        if child_pid > 4 and child_pid != pid:
+                            candidates.add(child_pid)
+                        return True
+                    win32gui.EnumChildWindows(window, collect, None)
+                    if len(candidates) != 1:
+                        return None
+                    pid = candidates.pop()
                 return {"pid": pid, "created_at": psutil.Process(pid).create_time()}
     except (OSError, psutil.Error, pywintypes.error, ValueError):
         pass

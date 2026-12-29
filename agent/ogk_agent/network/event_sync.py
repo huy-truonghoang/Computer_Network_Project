@@ -31,7 +31,8 @@ def send_batch(device: DeviceClient, queue: EventQueue, records: list[QueuedEven
         BATCH_ENDPOINT, method="POST", expected_status=201,
         payload={
             "purge_epoch": epoch,
-            "events": [{**record.event, "client_event_id": record.event_id} for record in records],
+            "event_ids": event_ids,
+            "events": [record.event for record in records],
         },
     )
     counts = [ack.get(field) for field in ("received", "inserted", "skipped")]
@@ -45,10 +46,13 @@ def send_batch(device: DeviceClient, queue: EventQueue, records: list[QueuedEven
 
 
 def event_sync_epoch(device: DeviceClient, queue: EventQueue, heartbeat_payload: Callable[[], dict],
-                     commands: CommandConsumer | None, *, stop: Event | None = None) -> int | None:
+                     commands: CommandConsumer | None, *, stop: Event | None = None,
+                     on_server_time: Callable[[str], None] | None = None) -> int | None:
     response = device.request("/devices/heartbeat", method="POST", payload={
         **heartbeat_payload(), "purge_child_id": queue.child_id, "purge_epoch": queue.current_epoch(),
     })
+    if on_server_time is not None and isinstance(response.get("server_time"), str):
+        on_server_time(response["server_time"])
     epoch, acked = response.get("purge_epoch"), response.get("purge_acked_epoch")
     child_id = response.get("purge_child_id")
     if (type(child_id) is not int or child_id != queue.child_id or type(epoch) is not int
@@ -80,7 +84,8 @@ def retry_after_delay(value: str | None) -> float:
 
 
 def run_event_sync(device: DeviceClient, queue: EventQueue, stop: Event,
-                   heartbeat_payload: Callable[[], dict], commands: CommandConsumer | None) -> None:
+                   heartbeat_payload: Callable[[], dict], commands: CommandConsumer | None,
+                   on_server_time: Callable[[str], None] | None = None) -> None:
     records: list[QueuedEvent] = []
     backoff = 4.0
     while not stop.is_set():
@@ -91,7 +96,7 @@ def run_event_sync(device: DeviceClient, queue: EventQueue, stop: Event,
             if not records:
                 stop.wait(IDLE_POLL)
                 continue
-            epoch = event_sync_epoch(device, queue, heartbeat_payload, commands, stop=stop)
+            epoch = event_sync_epoch(device, queue, heartbeat_payload, commands, stop=stop, on_server_time=on_server_time)
             if queue.current_epoch() != records[0].purge_epoch:
                 records = []
                 backoff = 4.0

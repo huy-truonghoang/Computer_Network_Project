@@ -39,7 +39,7 @@ def _open_pipe(pipe_name: str) -> PipeConnection:
     except pywintypes.error as exc:
         if exc.winerror != 231:  # ERROR_PIPE_BUSY
             raise
-        win32pipe.WaitNamedPipe(pipe_name, 3000)
+        win32pipe.WaitNamedPipe(pipe_name, 750)
         handle = open_existing()
 
     raw_handle: int | None = None

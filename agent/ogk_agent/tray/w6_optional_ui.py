@@ -3,21 +3,23 @@
 import math
 import tkinter as tk
 from typing import Callable
+from contracts.daily_quota import DEFAULT_TIMEZONE
+from contracts.display_time import format_timestamp
 
-BG_MAIN = "#F6F9F7"
-CARD_BG = "#FFFFFF"
-BORDER_COLOR = "#E3EBE6"
-TEXT_PRIMARY = "#1E293B"
-TEXT_MUTED = "#64748B"
+BG_MAIN = "#FBF8EF"
+CARD_BG = "#FFFDF8"
+BORDER_COLOR = "#E6E4D5"
+TEXT_PRIMARY = "#243020"
+TEXT_MUTED = "#6F7D6A"
 
-GREEN_SOFT = "#E7F4EC"
-GREEN_DARK = "#1E7A46"
-BLUE_SOFT = "#E8F0FE"
-BLUE_TEXT = "#1D4ED8"
-PURPLE_SOFT = "#F3E8FF"
-PURPLE_TEXT = "#6D28D9"
-AMBER_SOFT = "#FEF5E7"
-AMBER_TEXT = "#B45309"
+GREEN_SOFT = "#F3F7CB"
+GREEN_DARK = "#355210"
+BLUE_SOFT = "#DFF4F7"
+BLUE_TEXT = "#1B5461"
+PURPLE_SOFT = "#FFE6EB"
+PURPLE_TEXT = "#9E2A45"
+AMBER_SOFT = "#FFF2D6"
+AMBER_TEXT = "#9A5B0A"
 
 
 def _draw_rounded_rect(
@@ -356,7 +358,7 @@ def open_reward_sheet(parent: tk.Misc, state: dict | None = None, on_notify: Cal
         ).pack(fill="x", pady=(4, 0))
         return win
 
-    if len(tasks) > 2:
+    if len(tasks) >= 2:
         canvas = tk.Canvas(body, bg=BG_MAIN, highlightthickness=0)
         scroll = tk.Scrollbar(body, command=canvas.yview)
         scroll.pack(side="right", fill="y")
@@ -366,11 +368,145 @@ def open_reward_sheet(parent: tk.Misc, state: dict | None = None, on_notify: Cal
         panel = canvas.create_window(0, 0, anchor="nw", window=body)
         canvas.bind("<Configure>", lambda e: canvas.itemconfigure(panel, width=e.width))
         body.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+
+    _MAX_EVIDENCE_FILES = 5
+    _MAX_EVIDENCE_BYTES = 5 * 1024 * 1024
+    selected_by_task_id: dict[str, list[dict[str, object]]] = {}
+    file_frames: dict[str, tk.Frame] = {}
+    count_labels: dict[str, tk.Label] = {}
+    card_bg_by_tid: dict[str, str] = {}
+
+    def _render_files_for_task(task_id: str) -> None:
+        frame = file_frames.get(task_id)
+        if frame is None:
+            return
+        for child in frame.winfo_children():
+            child.destroy()
+        items = selected_by_task_id.get(task_id, [])
+        bg = card_bg_by_tid.get(task_id, CARD_BG)
+        cnt_lbl = count_labels.get(task_id)
+        if cnt_lbl is not None:
+            cnt_lbl.configure(text=f"({len(items)}/{_MAX_EVIDENCE_FILES} tệp)" if items else "")
+        for idx, item in enumerate(items):
+            size_kb = int(item.get("size_bytes") or 0) / 1024
+            line = tk.Frame(frame, bg=bg)
+            line.pack(fill="x", pady=(2, 0))
+            tk.Label(
+                line,
+                text=f"📎 {item['filename']} ({size_kb:.1f} KB)",
+                bg=bg,
+                fg=TEXT_MUTED,
+                font=("Segoe UI", 8),
+                wraplength=220,
+                justify="left",
+                anchor="w",
+            ).pack(side="left", fill="x", expand=True)
+            tk.Button(
+                line,
+                text="✕",
+                bg=PURPLE_SOFT,
+                fg=PURPLE_TEXT,
+                relief="flat",
+                bd=0,
+                font=("Segoe UI", 8, "bold"),
+                padx=5,
+                pady=1,
+                cursor="hand2",
+                command=lambda tid=task_id, fi=idx: _remove_file_for_task(tid, fi),
+            ).pack(side="right", padx=(4, 0))
+
+    def _remove_file_for_task(task_id: str, file_idx: int) -> bool:
+        items = selected_by_task_id.get(task_id)
+        if items is None or not 0 <= file_idx < len(items):
+            return False
+        items.pop(file_idx)
+        _render_files_for_task(task_id)
+        return True
+
+    def _add_files_for_task(task_id: str, paths: list[str] | tuple[str, ...], *, show_dialogs: bool = True) -> tuple[int, str | None]:
+        import base64
+        from pathlib import Path
+        from tkinter import messagebox
+
+        items = selected_by_task_id.setdefault(task_id, [])
+        chosen = [str(p) for p in paths if str(p).strip()]
+        if not chosen:
+            return 0, None
+        if len(items) >= _MAX_EVIDENCE_FILES or len(items) + len(chosen) > _MAX_EVIDENCE_FILES:
+            msg = f"Mỗi nhiệm vụ chỉ được đính kèm tối đa {_MAX_EVIDENCE_FILES} tệp minh chứng."
+            if show_dialogs:
+                messagebox.showwarning("Minh chứng", msg, parent=win)
+            return 0, msg
+        staged: list[dict[str, object]] = []
+        for chosen_path in chosen:
+            p = Path(chosen_path)
+            try:
+                raw = p.read_bytes()
+            except OSError:
+                msg = f"Không đọc được tệp: {p.name}"
+                if show_dialogs:
+                    messagebox.showwarning("Minh chứng", msg, parent=win)
+                return 0, msg
+            if not 1 <= len(raw) <= _MAX_EVIDENCE_BYTES:
+                msg = f"Tệp '{p.name}' phải có dung lượng từ 1 byte đến 5 MB."
+                if show_dialogs:
+                    messagebox.showwarning("Minh chứng", msg, parent=win)
+                return 0, msg
+            if not (raw.startswith(b"\xff\xd8\xff") or raw.startswith(b"\x89PNG\r\n\x1a\n") or raw.startswith(b"%PDF-")):
+                msg = f"Tệp '{p.name}' không đúng định dạng JPG, PNG hoặc PDF."
+                if show_dialogs:
+                    messagebox.showwarning("Minh chứng", msg, parent=win)
+                return 0, msg
+            staged.append({
+                "filename": p.name[:120],
+                "content_base64": base64.b64encode(raw).decode("ascii"),
+                "size_bytes": len(raw),
+            })
+        items.extend(staged)
+        _render_files_for_task(task_id)
+        return len(staged), None
+
+    def _pick_files_for_task(task_id: str) -> None:
+        from tkinter import filedialog
+        chosen = filedialog.askopenfilenames(
+            parent=win,
+            title="Chọn tối đa 5 tệp minh chứng (JPG, PNG, PDF ≤ 5 MB mỗi tệp)",
+            filetypes=[("Ảnh & PDF", "*.jpg *.jpeg *.png *.pdf")],
+        )
+        if chosen:
+            _add_files_for_task(task_id, chosen, show_dialogs=True)
+
+    def _submit_task_by_id(task_id: str) -> bool:
+        if not callable(on_notify):
+            return False
+        items = selected_by_task_id.get(task_id, [])
+        payload_items = [
+            {"filename": str(it["filename"]), "content_base64": str(it["content_base64"])}
+            for it in items
+        ]
+        if payload_items:
+            try:
+                ok = bool(on_notify(task_id, payload_items))
+            except TypeError:
+                ok = bool(on_notify(task_id))
+        else:
+            ok = bool(on_notify(task_id))
+        if ok and win.winfo_exists():
+            win.destroy()
+        return ok
+
+    win._selected_by_task_id = selected_by_task_id  # type: ignore[attr-defined]
+    win._add_files_for_task = _add_files_for_task  # type: ignore[attr-defined]
+    win._remove_file_for_task = _remove_file_for_task  # type: ignore[attr-defined]
+    win._submit_task = _submit_task_by_id  # type: ignore[attr-defined]
+
     for task in tasks:
+        tid = str(task.get("id") or "")
         status = str(task.get("status", "pending")).lower()
         is_done = status in ("acked", "done", "đã thưởng")
         card_bg = GREEN_SOFT if is_done else CARD_BG
         border_c = "#C9E6D4" if is_done else BORDER_COLOR
+        card_bg_by_tid[tid] = card_bg
 
         card = _RoundedCard(body, radius=16, bg=card_bg, border_color=border_c, border_width=1.2, padx=14, pady=12)
         card.pack(fill="x", pady=(0, 10))
@@ -384,12 +520,42 @@ def open_reward_sheet(parent: tk.Misc, state: dict | None = None, on_notify: Cal
                      "approved": "Đã duyệt · chờ thiết bị xác nhận", "acked": "Đã cộng thưởng",
                      "failed": "Chưa xác nhận được thưởng"}.get(status, status)
         tk.Label(card.inner, text=state_txt, bg=card_bg, fg=TEXT_MUTED, font=("Segoe UI", 8)).pack(anchor="w", pady=(4, 0))
+        zone = (state or {}).get("timezone", DEFAULT_TIMEZONE)
+        for label, field in (("Giao", "created_at"), ("Hoàn thành", "completed_at"), ("Duyệt", "approved_at")):
+            if task.get(field):
+                tk.Label(card.inner, text=f"{label}: {format_timestamp(task[field], zone)}", bg=card_bg, fg=TEXT_MUTED, font=("Segoe UI", 8)).pack(anchor="w")
 
-        if status == "pending" and callable(on_notify):
+        if status == "pending" and callable(on_notify) and tid:
+            selected_by_task_id[tid] = []
+            ev_row = tk.Frame(card.inner, bg=card_bg)
+            ev_row.pack(fill="x", pady=(6, 0))
+            cnt_lbl = tk.Label(ev_row, text="", bg=card_bg, fg=TEXT_MUTED, font=("Segoe UI", 8))
+            count_labels[tid] = cnt_lbl
+
+            attach_btn = tk.Button(
+                ev_row,
+                text="Đính kèm minh chứng",
+                bg=BLUE_SOFT,
+                fg=BLUE_TEXT,
+                relief="flat",
+                bd=0,
+                font=("Segoe UI", 8, "bold"),
+                padx=8,
+                pady=3,
+                cursor="hand2",
+                command=lambda task_id=tid: _pick_files_for_task(task_id),
+            )
+            attach_btn.pack(side="left")
+            cnt_lbl.pack(side="left", padx=(6, 0))
+
+            files_box = tk.Frame(card.inner, bg=card_bg)
+            files_box.pack(fill="x", pady=(2, 0))
+            file_frames[tid] = files_box
+
             btn = _RoundedCard(card.inner, radius=10, bg=GREEN_SOFT, border_color=GREEN_DARK, border_width=1, padx=8, pady=5, cursor="hand2")
             btn.pack(anchor="w", pady=(8, 0))
             tk.Label(btn.inner, text="Báo đã hoàn thành", bg=GREEN_SOFT, fg=GREEN_DARK, font=("Segoe UI", 8, "bold")).pack()
-            btn.bind_click(lambda _e, tid=task["id"]: on_notify(tid) and win.destroy())
+            btn.bind_click(lambda _e, task_id=tid: _submit_task_by_id(task_id))
 
     return win
 

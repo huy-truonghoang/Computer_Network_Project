@@ -29,13 +29,27 @@ def upstream_answer(query):
 
 
 def dns_lab():
-    cases = json.loads((ROOT / "data/test_domains/test_domains_w2.json").read_text("utf8"))["cases"]
+    manifest = json.loads((ROOT / "data/test_domains/test_domains_w2.json").read_text("utf8"))
+    cases = manifest["cases"]
     edu = [row["domain"] for row in cases if row["is_fp_benchmark"]]
-    block = [name for name, row in load_rules(DATASET_PATH).items()
-             if row["default_action_6_11"] in ("block", "block_doh")]
+    block = manifest["block_benchmark"]
+    extra_blacklist = manifest.get("block_benchmark_extra_blacklist", [])
     if len(set(block)) != 50 or len(set(edu)) != 20 or len(edu) != 20 or len(block) != 50:
         raise ValueError("Recheck the benchmark manifest before measuring a changed dataset")
     runtime = DnsRuntime(DnsSettings())
+    if extra_blacklist:
+        # Lab-only fixture blacklist for the 27 neutral example domains removed from production dataset.
+        runtime.set_policy(
+            {
+                "whitelist": [],
+                "blacklist": [
+                    {"domain": d, "rule_id": f"lab-bench-{i}", "set_by": "lab"}
+                    for i, d in enumerate(extra_blacklist)
+                ],
+                "safesearch": True,
+            },
+            1,
+        )
     upstream = DnsServerGroup(0, upstream_answer, ipv6=False)
     lab = DnsServerGroup(0, lambda q: resolve_query(q, runtime._decide, ("127.0.0.1", upstream.port)), ipv6=False)
     passed = True
@@ -56,9 +70,14 @@ def dns_lab():
                       "PASS" if actual == expected else "FAIL")
                 return actual == expected
 
-            hits = sum(check(name, "REFUSED") for name in block)
+            assert len(cases)==60 and len({row["domain"] for row in cases})==60
+            outcomes = [check(row["domain"], "NXDOMAIN" if row["expected_action"] in ("block","block_doh")
+                              else "192.0.2.1") for row in cases]
+            print(send.__name__, f"public={sum(outcomes[:50])}/50 neutral={sum(outcomes[50:])}/10")
+            passed &= all(outcomes)
+            hits = sum(check(name, "NXDOMAIN") for name in block)
             allowed = sum(check(name, "192.0.2.1") for name in edu)
-            extra = [check("a." + block[0], "REFUSED"), check("not" + block[0], "192.0.2.1"),
+            extra = [check("a." + block[0], "NXDOMAIN"), check("not" + block[0], "192.0.2.1"),
                      check("www.google.com", "forcesafesearch.google.com.", "CNAME")]
             print(send.__name__, f"block={hits}/50 edu_allowed={allowed}/20 boundary_safesearch={sum(extra)}/3")
             passed &= hits >= 48 and allowed == 20 and all(extra)

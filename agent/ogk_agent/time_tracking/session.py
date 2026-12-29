@@ -49,7 +49,7 @@ wtsapi32.WTSQuerySessionInformationW.restype = wintypes.BOOL
 # Windows cấp bộ nhớ cho kết quả; đọc xong phải giải phóng.
 wtsapi32.WTSFreeMemory.argtypes = [ctypes.c_void_p]
 wtsapi32.WTSFreeMemory.restype = None
-def is_session_locked() -> bool:
+def is_session_locked(session_id: int = 0xFFFFFFFF) -> bool:
     buffer = ctypes.c_void_p()
     size = wintypes.DWORD()
 
@@ -57,7 +57,7 @@ def is_session_locked() -> bool:
     # 25: yêu cầu thông tin mở rộng WTSSessionInfoEx.
     success = wtsapi32.WTSQuerySessionInformationW(
         None,
-        0xFFFFFFFF,
+        session_id,
         25,
         ctypes.byref(buffer),
         ctypes.byref(size),
@@ -75,7 +75,7 @@ def is_session_locked() -> bool:
             buffer, ctypes.POINTER(WTSINFOEX)
         ).contents
 
-        if info.Level != 1:
+        if info.Level != 1 or (session_id != 0xFFFFFFFF and info.Data.Level1.SessionId != session_id):
             raise OSError("Unsupported session information level")
 
         flags = info.Data.Level1.SessionFlags

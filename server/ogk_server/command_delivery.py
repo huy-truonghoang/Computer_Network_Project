@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 import hashlib
+import logging
 import hmac
 import json
 import os
@@ -26,7 +27,7 @@ from contracts.command_protocol import (  # noqa: E402
 from api.activity_purge import latest_purge  # noqa: E402
 
 
-RETRY_DELAYS = (5, 10, 20, 40, 60, 60)
+RETRY_DELAYS = (2, 4, 8, 15, 30, 60)
 
 
 def command_master() -> bytes | None:
@@ -120,7 +121,8 @@ def _ensure_purge_delivery(db: Session, device_id: int, key_tag: str, now: datet
 
 
 def claim_due_commands(db: Session, device_id: int, now: datetime, *,
-                       local_purge: tuple[int, int] | None = None) -> list[dict]:
+                       local_purge: tuple[int, int] | None = None,
+                       immediate: bool = False) -> list[dict]:
     key = device_command_key(db, device_id)
     if key is None:
         return []
@@ -136,6 +138,13 @@ def claim_due_commands(db: Session, device_id: int, now: datetime, *,
     ).values(outcome="exhausted"))
     tag = hashlib.sha256(key).hexdigest()
     _ensure_purge_delivery(db, device_id, tag, now, local_purge)
+    if immediate:
+        # On a fresh WebSocket connect/reconnect, flush pending unacked commands immediately
+        # rather than waiting out an old retry backoff from a dead half-open socket.
+        db.execute(write_delivery.where(
+            *scope, delivery.key_tag == tag,
+            delivery.expires_at > now, delivery.attempts < len(RETRY_DELAYS),
+        ).values(next_attempt_at=now))
     due = (
         delivery.outcome.is_(None), delivery.key_tag == tag,
         delivery.expires_at > now, delivery.next_attempt_at <= now,
@@ -204,8 +213,17 @@ def record_command_result(db: Session, device_id: int, result: dict) -> dict:
         if not retryable and (saved.outcome != outcome or saved.reason != reason):
             raise HTTPException(409, "Command already has a different result")
 
+    timing = None
     if kind == "ack":
         command = db.get(DeviceCommand, command_id)
+        if changed.rowcount and command is not None:
+            created = command.created_at
+            if created.tzinfo is None:
+                created = created.replace(tzinfo=timezone.utc)
+            delivered = command.delivered_at
+            if delivered is not None and delivered.tzinfo is None:
+                delivered = delivered.replace(tzinfo=timezone.utc)
+            timing = command.command_type, created, delivered
         if command is not None and command.command_type == PURGE_COMMAND:
             payload = json.loads(command.payload)
             target = db.get(ActivityPurgeDevice, (payload["child_id"], device_id))
@@ -213,4 +231,25 @@ def record_command_result(db: Session, device_id: int, result: dict) -> dict:
                 target.acked_epoch = payload["purge_epoch"]
                 target.acked_key_tag = hashlib.sha256(key).hexdigest()
     db.commit()
+    if kind == "nack":
+        logging.getLogger("uvicorn.error").warning(
+            "Command id=%s nack reason=%s retryable=%s",
+            command_id, reason, retryable,
+        )
+    if timing:
+        action, created, delivered = timing
+        finished = datetime.now(timezone.utc)
+        total_ms = (finished - created).total_seconds() * 1000
+        if delivered is not None:
+            delivery_ms = (delivered - created).total_seconds() * 1000
+            exec_ms = (finished - delivered).total_seconds() * 1000
+            logging.getLogger("uvicorn.error").info(
+                "Command id=%s action=%s issue_to_ack_ms=%.1f delivery_ms=%.1f exec_ms=%.1f",
+                command_id, action, total_ms, delivery_ms, exec_ms,
+            )
+        else:
+            logging.getLogger("uvicorn.error").info(
+                "Command id=%s action=%s issue_to_ack_ms=%.1f",
+                command_id, action, total_ms,
+            )
     return {"type": f"{kind}_ok", "command_id": command_id}

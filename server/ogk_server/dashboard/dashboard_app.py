@@ -98,7 +98,8 @@ def _format_hm(total_min: int) -> str:
 
 def evaluate_domain(domain: str) -> dict:
     clean = domain.strip().lower()
-    if clean.endswith(".edu.vn"):
+    from agent.ogk_agent.dns.domain_rules import is_nt6_exempt
+    if is_nt6_exempt(clean, {r["domain"]: r for r in DATASET["items"]}):
         return {"domain": clean, "action": "allow", "reason": "Miễn chặn vĩnh viễn cổng giáo dục (NT6)"}
     for item in DATASET["items"]:
         d = item["domain"].lower()

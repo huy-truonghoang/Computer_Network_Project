@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OpenGuard Kids · Không gian gia đình</title>
+  <link rel="stylesheet" href="/family/assets/family.css">
+  <script defer src="/family/assets/family.js"></script>
+</head>
+<body id="top">
+  <!-- THANH ĐẦU TRANG GỌN 1 TẦNG -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#overview">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">OpenGuard <em>Kids</em></h1>
+          <p class="brand-sub">Không gian gia đình</p>
+        </div>
+      </a>
+
+      <div class="top-actions" hidden id="account">
+        <button id="reload" class="icon-btn" type="button" title="Làm mới dữ liệu" aria-label="Làm mới dữ liệu">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <path d="M21 3v6h-6"/>
+          </svg>
+        </button>
+        <a class="icon-btn" href="#requests" id="bellLink" title="Yêu cầu từ con" aria-label="Yêu cầu từ con">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <span class="bell-dot" id="bellDot" hidden></span>
+        </a>
+        <button class="box-btn" id="logout" form="none">Đăng xuất</button>
+        <div class="avatar-ph" id="avatarTop" title="Phụ huynh">PH</div>
+      </div>
+    </div>
+  </header>
+
+  <p id="notice" role="status" aria-live="polite"></p>
+
+  <!-- MÀN HÌNH ĐĂNG NHẬP PHONG CÁCH TRANH MINH HỌA GIA ĐÌNH -->
+  <div class="hero" id="welcome">
+    <div class="storybook-card">
+      <div class="storybook-art" aria-hidden="true">
+        <svg viewBox="0 0 460 540" preserveAspectRatio="xMidYMid slice" class="village-svg">
+          <!-- Bầu trời kem & viền mây xanh phấn -->
+          <rect width="460" height="540" fill="#fffcf4"/>
+          <path d="M0 0 H460 V48 Q405 16 348 44 Q282 72 224 22 Q160 -4 96 42 Q48 70 0 44 Z" fill="#c2e4f3"/>
+
+          <!-- Ông mặt trời mỉm cười -->
+          <g class="sun-group" transform="translate(292 108)">
+            <g class="sun-rays" fill="#ffcf54">
+              <ellipse cx="0" cy="-49" rx="6" ry="12"/>
+              <ellipse cx="0" cy="49" rx="6" ry="12"/>
+              <ellipse cx="-49" cy="0" rx="12" ry="6"/>
+              <ellipse cx="49" cy="0" rx="12" ry="6"/>
+              <ellipse cx="0" cy="-49" rx="6" ry="12" transform="rotate(45)"/>
+              <ellipse cx="0" cy="-49" rx="6" ry="12" transform="rotate(135)"/>
+              <ellipse cx="0" cy="-49" rx="6" ry="12" transform="rotate(225)"/>
+              <ellipse cx="0" cy="-49" rx="6" ry="12" transform="rotate(315)"/>
+            </g>
+            <circle cx="0" cy="0" r="34" fill="#ffe485"/>
+            <circle cx="0" cy="0" r="27" fill="#ffd24c"/>
+            <circle cx="-8" cy="-3" r="2.3" fill="#6b4423"/>
+            <circle cx="8" cy="-3" r="2.3" fill="#6b4423"/>
+            <circle cx="-13" cy="3" r="4" fill="#ff9fb2" opacity="0.65"/>
+            <circle cx="13" cy="3" r="4" fill="#ff9fb2" opacity="0.65"/>
+            <path d="M-6 4 Q0 10 6 4" fill="none" stroke="#8a4b2a" stroke-width="2.4" stroke-linecap="round"/>
+          </g>
+
+          <!-- Đồi xa màu tím pastel & đồi nắng xanh chanh -->
+          <path d="M210 218 Q330 148 460 132 V275 H210 Z" fill="#d8dcf7"/>
+          <path d="M0 162 Q130 154 248 225 Q340 278 460 245 V380 H0 Z" fill="#dfe884"/>
+
+          <!-- Khói nhỏ & ngôi nhà hồng xa trên đồi trái -->
+          <g opacity="0.95">
+            <g class="smoke-puff">
+              <circle cx="76" cy="48" r="6" fill="#eef6f9"/>
+              <circle cx="84" cy="36" r="8" fill="#eef6f9"/>
+            </g>
+            <rect x="64" y="62" width="11" height="16" rx="2" fill="#e56f76"/>
+            <polygon points="24,104 54,70 100,70 112,104" fill="#f47c83"/>
+            <rect x="28" y="104" width="76" height="58" rx="3" fill="#ffc4d3"/>
+            <rect x="38" y="116" width="16" height="15" rx="2" fill="#b4d8e8"/>
+            <path d="M74 162 V138 Q74 128 84 128 Q94 128 94 138 V162 Z" fill="#8cc8de"/>
+            <path d="M74 116 Q82 104 90 116 V122 H74 Z" fill="#b4d8e8"/>
+          </g>
+
+          <!-- Cây phía sau nhà trái -->
+          <rect x="122" y="138" width="5" height="32" rx="2" fill="#8b5e3c"/>
+          <ellipse cx="124" cy="112" rx="16" ry="30" fill="#5da678"/>
+          <ellipse cx="121" cy="108" rx="8" ry="18" fill="#77bc8d" opacity="0.6"/>
+
+          <!-- Ngôi nhà xanh trời nhỏ ở giữa đồi xa -->
+          <g>
+            <rect x="166" y="122" width="10" height="14" rx="2" fill="#7dc0d4"/>
+            <polygon points="150,154 176,130 212,130 220,154" fill="#f3767d"/>
+            <rect x="154" y="154" width="60" height="44" rx="2" fill="#9cd9e8"/>
+            <rect x="164" y="164" width="13" height="12" rx="2" fill="#fff4c4"/>
+            <rect x="195" y="164" width="11" height="12" rx="2" fill="#fff4c4"/>
+            <rect x="180" y="176" width="12" height="22" rx="4" fill="#e691a6"/>
+          </g>
+
+          <!-- Ngôi nhà cam mái xanh ngọc bên phải -->
+          <g>
+            <rect x="406" y="158" width="14" height="18" rx="2" fill="#ffd2dc"/>
+            <polygon points="340,210 380,168 446,168 460,210" fill="#69c2c6"/>
+            <polygon points="342,210 380,170 416,210" fill="#ffb86c"/>
+            <rect x="346" y="210" width="114" height="72" fill="#ffa95c"/>
+            <path d="M368 282 V246 Q368 234 380 234 Q392 234 392 246 V282 Z" fill="#87cc94"/>
+            <path d="M370 218 Q380 202 390 218 V226 H370 Z" fill="#b9e3f2"/>
+            <path d="M418 242 Q428 228 438 242 V254 H418 Z" fill="#ffe694"/>
+          </g>
+
+          <!-- Đồi giữa màu xanh non -->
+          <path d="M0 305 Q140 278 260 250 Q365 224 460 234 V460 H0 Z" fill="#b4dc8e"/>
+
+          <!-- Con đường mòn uốn lượn mềm mại -->
+          <path d="M298 205 Q270 255 215 292 Q155 332 230 398 Q290 452 175 540 L68 540 Q188 456 172 398 Q154 340 12 318 L12 302 Q165 316 196 286 Q256 248 288 202 Z" fill="#fff4eb"/>
+          <ellipse cx="185" cy="472" rx="24" ry="11" fill="#decff5" opacity="0.85"/>
+          <ellipse cx="222" cy="442" rx="14" ry="7" fill="#bfe3ee" opacity="0.85"/>
+          <ellipse cx="146" cy="502" rx="16" ry="7" fill="#fae2b6" opacity="0.85"/>
+
+          <!-- Đồi tiền cảnh bên trái -->
+          <path d="M0 342 Q128 348 202 414 Q236 446 218 486 Q190 524 102 540 H0 Z" fill="#c2e078"/>
+          <!-- Đồi tiền cảnh bên phải -->
+          <path d="M266 540 Q290 458 372 440 Q422 428 460 442 V540 Z" fill="#b8dc7c"/>
+          <path d="M312 540 Q344 472 416 458 Q442 454 460 462 V540 Z" fill="#3b9a75"/>
+
+          <!-- Cây xanh đậm phía sau nhà trắng-xanh -->
+          <ellipse cx="152" cy="272" rx="26" ry="38" fill="#3a9872"/>
+          <circle cx="145" cy="258" r="3" fill="#fff7d6"/>
+          <circle cx="160" cy="272" r="2.5" fill="#ffd0dc"/>
+
+          <!-- NGÔI NHÀ CHÍNH BÊN TRÁI (Mái xanh trời & tường kem họa tiết hoa) -->
+          <g>
+            <rect x="62" y="176" width="22" height="26" rx="3" fill="#ffdfe6"/>
+            <polygon points="0,248 48,198 112,198 66,248" fill="#5db1db"/>
+            <circle cx="38" cy="222" r="5" fill="#ffbfd0"/>
+            <circle cx="62" cy="212" r="4.5" fill="#ffe68c"/>
+            <circle cx="24" cy="236" r="4" fill="#d8f09c"/>
+            <polygon points="62,248 112,196 156,248" fill="#f789a8"/>
+            <polygon points="68,248 112,204 150,248" fill="#fffaf5"/>
+            <rect x="6" y="248" width="66" height="90" fill="#f2d5e8"/>
+            <rect x="72" y="248" width="76" height="90" fill="#fffaf5"/>
+            <!-- Cửa sổ vuông trái -->
+            <rect x="26" y="282" width="24" height="26" rx="3" fill="#9dd596" stroke="#fff" stroke-width="2"/>
+            <line x1="38" y1="282" x2="38" y2="308" stroke="#fff" stroke-width="2"/>
+            <line x1="26" y1="295" x2="50" y2="295" stroke="#fff" stroke-width="2"/>
+            <!-- Cửa sổ vòm trên & vòng lá xanh -->
+            <path d="M92 276 Q92 238 110 238 Q128 238 128 276" fill="none" stroke="#7bc47f" stroke-width="8" stroke-linecap="round"/>
+            <path d="M98 276 V258 Q98 246 110 246 Q122 246 122 258 V276 Z" fill="#6ab5df" stroke="#fff" stroke-width="2"/>
+            <line x1="110" y1="246" x2="110" y2="276" stroke="#fff" stroke-width="2"/>
+            <line x1="98" y1="262" x2="122" y2="262" stroke="#fff" stroke-width="2"/>
+            <!-- Cửa chính vòm xanh lá dịu -->
+            <path d="M94 338 V304 Q94 288 110 288 Q126 288 126 304 V338 Z" fill="#68be8d" stroke="#ffe17d" stroke-width="3"/>
+            <circle cx="101" cy="316" r="2.4" fill="#fff4bd"/>
+            <!-- Hoa nhỏ trang trí tường -->
+            <circle cx="84" cy="296" r="3.5" fill="#ffb6c1"/>
+            <circle cx="136" cy="296" r="3.5" fill="#ffd86b"/>
+            <circle cx="84" cy="322" r="3" fill="#9bd4e8"/>
+            <circle cx="136" cy="322" r="3" fill="#ffb6c1"/>
+          </g>
+
+          <!-- Cây tròn xanh chanh ở giữa -->
+          <g>
+            <ellipse cx="212" cy="272" rx="40" ry="48" fill="#a2cc54"/>
+            <ellipse cx="204" cy="260" rx="22" ry="26" fill="#bddf70" opacity="0.6"/>
+            <path d="M210 356 L212 264 M212 302 L192 278 M212 294 L232 274" stroke="#855638" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="192" cy="256" r="3.5" fill="#fff5ba"/>
+            <circle cx="228" cy="252" r="3" fill="#fff5ba"/>
+            <circle cx="234" cy="284" r="3" fill="#ffe0eb"/>
+          </g>
+
+          <!-- Cây xanh ngọc phía trái nhà hồng -->
+          <g>
+            <ellipse cx="308" cy="350" rx="34" ry="50" fill="#3a9872"/>
+            <rect x="304" y="388" width="8" height="44" rx="3" fill="#825338"/>
+            <circle cx="296" cy="336" r="4" fill="#fff"/>
+            <circle cx="296" cy="336" r="1.8" fill="#ffd24c"/>
+            <circle cx="322" cy="356" r="4" fill="#ffe2ec"/>
+            <circle cx="304" cy="370" r="3.5" fill="#fff"/>
+          </g>
+
+          <!-- NGÔI NHÀ HỒNG PHẤN TIỀN CẢNH BÊN PHẢI -->
+          <g>
+            <rect x="384" y="274" width="22" height="26" rx="3" fill="#ffe4ec"/>
+            <polygon points="312,354 360,296 460,296 460,354" fill="#f5697b"/>
+            <circle cx="390" cy="316" r="5" fill="#ffd2dc" opacity="0.75"/>
+            <circle cx="424" cy="332" r="4.5" fill="#ffd2dc" opacity="0.75"/>
+            <polygon points="316,354 360,302 406,354" fill="#ffc6d6"/>
+            <rect x="324" y="354" width="76" height="92" fill="#ffc6d6"/>
+            <rect x="400" y="354" width="60" height="92" fill="#d9c4ee"/>
+            <!-- Cửa sổ vòm xanh trời + bậu hoa -->
+            <path d="M348 364 V348 Q348 334 362 334 Q376 334 376 348 V364 Z" fill="#6ab5df" stroke="#fff" stroke-width="2.2"/>
+            <line x1="362" y1="334" x2="362" y2="364" stroke="#fff" stroke-width="2"/>
+            <line x1="348" y1="350" x2="376" y2="350" stroke="#fff" stroke-width="2"/>
+            <rect x="344" y="362" width="36" height="8" rx="4" fill="#77c27c"/>
+            <!-- Cửa vòm hồng đậm -->
+            <path d="M346 446 V406 Q346 390 362 390 Q378 390 378 406 V446 Z" fill="#f586aa" stroke="#ffdf84" stroke-width="3"/>
+            <circle cx="370" cy="420" r="2.4" fill="#fff5c0"/>
+            <!-- Cửa sổ bên hông -->
+            <path d="M424 416 V398 Q424 386 438 386 Q452 386 452 398 V416 Z" fill="#6ab5df" stroke="#fff" stroke-width="2"/>
+            <line x1="438" y1="386" x2="438" y2="416" stroke="#fff" stroke-width="2"/>
+            <!-- Hoa nhỏ trên tường hồng -->
+            <circle cx="336" cy="396" r="4" fill="#ff9eb5"/>
+            <circle cx="388" cy="396" r="4" fill="#ffd86b"/>
+            <circle cx="336" cy="426" r="3.5" fill="#fff5c2"/>
+            <circle cx="388" cy="426" r="3.5" fill="#9cd6eb"/>
+          </g>
+
+          <!-- Cây tiền cảnh bên trái -->
+          <g>
+            <ellipse cx="26" cy="422" rx="44" ry="58" fill="#359571"/>
+            <path d="M24 522 L26 420 M26 456 L8 436 M26 448 L44 430" stroke="#805036" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="14" cy="404" r="4" fill="#fff"/>
+            <circle cx="42" cy="414" r="4.5" fill="#ffcf54"/>
+            <circle cx="52" cy="442" r="3.5" fill="#ffb6c1"/>
+          </g>
+
+          <!-- Vườn hoa nhỏ dọc lối đi -->
+          <g>
+            <circle cx="96" cy="426" r="7" fill="#ff8ba7"/><circle cx="96" cy="426" r="2.8" fill="#ffe066"/>
+            <circle cx="122" cy="414" r="8" fill="#ffbe55"/><circle cx="122" cy="414" r="3" fill="#fff6d1"/>
+            <circle cx="84" cy="462" r="7.5" fill="#ff6f7d"/><circle cx="84" cy="462" r="2.8" fill="#fff2a6"/>
+            <circle cx="114" cy="472" r="7" fill="#ff9eb8"/><circle cx="114" cy="472" r="2.6" fill="#ffe680"/>
+            <circle cx="144" cy="488" r="6" fill="#fff"/><circle cx="144" cy="488" r="2.5" fill="#ffcf54"/>
+            <circle cx="348" cy="504" r="8" fill="#fff"/><circle cx="348" cy="504" r="3.2" fill="#ffcf54"/>
+            <circle cx="386" cy="492" r="8.5" fill="#ff7e8f"/><circle cx="386" cy="492" r="3.2" fill="#ffe27a"/>
+            <circle cx="422" cy="510" r="8" fill="#fff"/><circle cx="422" cy="510" r="3.2" fill="#ffbe55"/>
+            <circle cx="316" cy="482" r="7" fill="#ffd25a"/><circle cx="316" cy="482" r="2.8" fill="#fff8d6"/>
+          </g>
+
+          <!-- GIA ĐÌNH NHỎ NẮM TAY NHAU DẠO CHƠI TRÊN LỐI ĐI (phong cách đơn giản đồng bộ) -->
+          <g class="family-group">
+            <rect x="130" y="346" width="162" height="122" fill="transparent"/>
+            <!-- Bóng nhẹ dưới chân -->
+            <ellipse cx="212" cy="456" rx="64" ry="10" fill="#e9decb" opacity="0.72"/>
+
+            <!-- BA (bên trái) -->
+            <g>
+              <!-- Chân -->
+              <line x1="166" y1="428" x2="164" y2="452" stroke="#5d7f5c" stroke-width="6.5" stroke-linecap="round"/>
+              <line x1="178" y1="428" x2="180" y2="452" stroke="#5d7f5c" stroke-width="6.5" stroke-linecap="round"/>
+              <ellipse cx="163" cy="453" rx="5.5" ry="3" fill="#7c563c"/>
+              <ellipse cx="181" cy="453" rx="5.5" ry="3" fill="#7c563c"/>
+              <!-- Áo len xanh trời dịu -->
+              <path d="M155 430 L158 394 Q172 387 186 394 L189 430 Q172 434 155 430 Z" fill="#7ec6dc"/>
+              <path d="M165 391 Q172 397 179 391" fill="none" stroke="#fff7e8" stroke-width="3" stroke-linecap="round"/>
+              <!-- Tay trái (giơ lên vẫy khi hover) & tay phải nắm tay con -->
+              <g class="dad-arm-lift">
+                <g class="dad-arm-wave">
+                  <path d="M158 398 Q149 412 152 424" fill="none" stroke="#7ec6dc" stroke-width="6.5" stroke-linecap="round"/>
+                  <circle cx="152" cy="425" r="3.6" fill="#ffdfc8"/>
+                </g>
+              </g>
+              <path d="M185 398 Q192 410 197 418" fill="none" stroke="#7ec6dc" stroke-width="6.5" stroke-linecap="round"/>
+              <!-- Đầu & tóc -->
+              <circle cx="172" cy="374" r="14.5" fill="#ffdfc8"/>
+              <path d="M157 372 Q158 356 172 356 Q186 356 187 372 Q181 365 172 365 Q163 365 157 372 Z" fill="#6f4a33"/>
+              <circle cx="167" cy="374" r="1.5" fill="#4b3222"/>
+              <circle cx="177" cy="374" r="1.5" fill="#4b3222"/>
+              <circle cx="163" cy="378" r="2.6" fill="#ff9fb2" opacity="0.6"/>
+              <circle cx="181" cy="378" r="2.6" fill="#ff9fb2" opacity="0.6"/>
+              <path d="M169 379 Q172 382 175 379" fill="none" stroke="#854930" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
+
+            <!-- MẸ (bên phải) -->
+            <g>
+              <!-- Chân -->
+              <line x1="246" y1="432" x2="245" y2="452" stroke="#ffdfc8" stroke-width="5.5" stroke-linecap="round"/>
+              <line x1="257" y1="432" x2="258" y2="452" stroke="#ffdfc8" stroke-width="5.5" stroke-linecap="round"/>
+              <ellipse cx="244" cy="453" rx="5" ry="2.8" fill="#e5788e"/>
+              <ellipse cx="259" cy="453" rx="5" ry="2.8" fill="#e5788e"/>
+              <!-- Váy hồng phấn họa tiết chấm kem -->
+              <path d="M236 434 L242 396 Q252 391 262 396 L268 434 Q252 439 236 434 Z" fill="#ffa8bc"/>
+              <circle cx="246" cy="414" r="2" fill="#fff6e0"/>
+              <circle cx="257" cy="422" r="2" fill="#fff6e0"/>
+              <circle cx="248" cy="427" r="1.8" fill="#fff6e0"/>
+              <!-- Tay phải (giơ lên vẫy khi hover) & tay trái nắm tay con -->
+              <g class="mom-arm-lift">
+                <g class="mom-arm-wave">
+                  <path d="M261 400 Q270 412 268 424" fill="none" stroke="#ffa8bc" stroke-width="6" stroke-linecap="round"/>
+                  <circle cx="268" cy="425" r="3.4" fill="#ffdfc8"/>
+                </g>
+              </g>
+              <path d="M242 400 Q234 410 227 418" fill="none" stroke="#ffa8bc" stroke-width="6" stroke-linecap="round"/>
+              <!-- Đầu & búi tóc dịu dàng -->
+              <circle cx="261" cy="367" r="6" fill="#6f4a33"/>
+              <circle cx="252" cy="378" r="13.5" fill="#ffdfc8"/>
+              <path d="M238 377 Q239 361 252 361 Q265 361 266 377 Q259 369 252 369 Q244 369 238 377 Z" fill="#6f4a33"/>
+              <circle cx="247" cy="378" r="1.5" fill="#4b3222"/>
+              <circle cx="257" cy="378" r="1.5" fill="#4b3222"/>
+              <circle cx="243" cy="382" r="2.6" fill="#ff9fb2" opacity="0.65"/>
+              <circle cx="261" cy="382" r="2.6" fill="#ff9fb2" opacity="0.65"/>
+              <path d="M249 383 Q252 386 255 383" fill="none" stroke="#854930" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
+
+            <!-- BÉ (ở giữa, nắm tay cả Ba và Mẹ) -->
+            <g>
+              <!-- Chân -->
+              <line x1="208" y1="438" x2="207" y2="453" stroke="#ffdfc8" stroke-width="5" stroke-linecap="round"/>
+              <line x1="217" y1="438" x2="218" y2="453" stroke="#ffdfc8" stroke-width="5" stroke-linecap="round"/>
+              <ellipse cx="206" cy="454" rx="4.5" ry="2.6" fill="#68b6cf"/>
+              <ellipse cx="219" cy="454" rx="4.5" ry="2.6" fill="#68b6cf"/>
+              <!-- Áo yếm xanh chanh tươi -->
+              <path d="M201 439 L204 414 Q212 410 221 414 L224 439 Q212 442 201 439 Z" fill="#dde874"/>
+              <path d="M206 414 Q212 419 219 414" fill="none" stroke="#fffaf0" stroke-width="3" stroke-linecap="round"/>
+              <!-- Hai tay giơ nắm tay Ba & Mẹ -->
+              <path d="M204 418 L197 418" stroke="#fffaf0" stroke-width="5" stroke-linecap="round"/>
+              <path d="M221 418 L227 418" stroke="#fffaf0" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="197" cy="418" r="3.4" fill="#ffdfc8"/>
+              <circle cx="227" cy="418" r="3.4" fill="#ffdfc8"/>
+              <!-- Đầu & tóc bé -->
+              <circle cx="212" cy="400" r="11.5" fill="#ffdfc8"/>
+              <path d="M200 399 Q201 386 212 386 Q224 386 225 399 Q219 393 212 393 Q205 393 200 399 Z" fill="#5e3e2a"/>
+              <circle cx="208" cy="400" r="1.4" fill="#4b3222"/>
+              <circle cx="216" cy="400" r="1.4" fill="#4b3222"/>
+              <circle cx="204" cy="403" r="2.4" fill="#ff9fb2" opacity="0.7"/>
+              <circle cx="220" cy="403" r="2.4" fill="#ff9fb2" opacity="0.7"/>
+              <path d="M209 404 Q212 407.5 215 404" fill="none" stroke="#854930" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <form class="auth-panel" id="login" method="post" action="/auth/login">
+        <div class="auth-heading">
+          <div class="auth-home-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5 12 3l9 7.5"/>
+              <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
+              <path d="M9.5 21v-6a2.5 2.5 0 0 1 5 0v6"/>
+            </svg>
+          </div>
+          <h2>Chào mừng về nhà</h2>
+          <p class="auth-sub">Đăng nhập tài khoản phụ huynh để mở không gian OpenGuard Kids của gia đình.</p>
+        </div>
+
+        <label>Tên tài khoản<input id="username" autocomplete="username" placeholder="Nhập tên đăng nhập" required></label>
+        <label>Mật khẩu<input minlength="10" type="password" id="password" autocomplete="current-password" placeholder="Tối thiểu 10 ký tự" required></label>
+
+        <details class="otp-disclosure">
+          <summary>Tài khoản có bật bảo mật 2 bước (6 số)?</summary>
+          <label>Mã xác thực 6 số<input id="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" placeholder="Nhập 6 chữ số từ ứng dụng xác thực"></label>
+        </details>
+
+        <div class="auth-actions">
+          <button type="submit" class="btn-full">Đăng nhập</button>
+          <button type="submit" value="register" class="btn-full">Tạo tài khoản phụ huynh mới</button>
+        </div>
+
+        <p class="auth-foot">Minh bạch cùng con · Không chụp màn hình · Không theo dõi gõ phím.</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- KHÔNG GIAN GIA ĐÌNH -->
+  <div class="layout" id="family" hidden>
+    <aside class="sidebar" aria-label="Điều hướng chính">
+      <div class="profile-box">
+        <div class="avatar-ph">PH</div>
+        <div class="profile-meta">
+          <strong id="parentName">Phụ huynh</strong>
+          <span>Quản lý gia đình</span>
+        </div>
+      </div>
+
+      <a class="nav-item" href="#overview" data-tab="overview">
+        <span class="nav-label">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Tổng quan</span>
+        </span>
+      </a>
+      <a class="nav-item" href="#schedule" data-tab="schedule">
+        <span class="nav-label">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>Thời gian &amp; App</span>
+        </span>
+      </a>
+      <a class="nav-item" href="#webfilter" data-tab="webfilter">
+        <span class="nav-label">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></svg>
+          <span>Lọc web</span>
+        </span>
+      </a>
+      <a class="nav-item" href="#requests" data-tab="requests">
+        <span class="nav-label">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+          <span>Yêu cầu</span>
+        </span>
+        <span class="badge-count" id="reqBadge" hidden>0</span>
+      </a>
+      <a class="nav-item" href="#reports" data-tab="reports">
+        <span class="nav-label">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+          <span>Báo cáo</span>
+        </span>
+      </a>
+      <a class="nav-item" href="#profile" data-tab="profile">
+        <span class="nav-label">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          <span>Cài đặt</span>
+        </span>
+      </a>
+
+      <div class="sidebar-note">
+        <strong>Minh bạch &amp; riêng tư</strong>
+        <span id="context">Không chụp màn hình · Không giám sát lén</span>
+      </div>
+    </aside>
+
+    <main>
+      <div class="page-head">
+        <div class="page-head-row">
+          <h2 id="pageTitle">Xin chào, Ba/Mẹ!</h2>
+          <div class="device-row" id="devicePickerWrap" hidden>
+            <select id="devices" aria-label="Chọn hồ sơ con và thiết bị"></select>
+          </div>
+        </div>
+
+        <div class="device-chips" id="deviceChips" hidden></div>
+
+        <div class="child-strip" id="childStrip">
+          <div class="child-identity">
+            <div class="child-avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+            </div>
+            <div>
+              <div class="child-name-row">
+                <span class="child-name" id="activeChildName">Chưa chọn thiết bị</span>
+                <span class="sync-pill" id="policySync" hidden></span>
+              </div>
+              <p class="child-device" id="deviceLine">Thêm hồ sơ con và ghép máy trong mục Cài đặt.</p>
+            </div>
+          </div>
+          <span class="pill-live is-offline" id="connection">Ngoại tuyến</span>
+        </div>
+      </div>
+
+      <!-- TRẠNG THÁI CHƯA GHÉP MÁY (HƯỚNG DẪN 3 BƯỚC) -->
+      <section id="empty" class="card onboarding-card" hidden>
+        <div class="onboarding-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2"/>
+            <path d="M8 21h8"/>
+            <path d="M12 17v4"/>
+            <path d="m9 10 2 2 4-4"/>
+          </svg>
+        </div>
+        <h3 class="onboarding-title">Bắt đầu ghép nối máy tính của con</h3>
+        <p class="onboarding-sub">Chỉ mất khoảng 1 phút để kết nối thiết bị đầu tiên cho gia đình bạn.</p>
+        <div class="onboarding-steps">
+          <div class="step-item"><span class="step-num">1</span><span>Tạo hồ sơ tên của con</span></div>
+          <div class="step-item"><span class="step-num">2</span><span>Tạo mã ghép nối 8 ký tự</span></div>
+          <div class="step-item"><span class="step-num">3</span><span>Nhập mã trên máy tính của con</span></div>
+        </div>
+        <a class="btn-cta-link" href="#profile">Bắt đầu ghép máy →</a>
+      </section>
+
+      <div id="controls" hidden>
+        <!-- ==================== TAB: TỔNG QUAN ==================== -->
+        <section data-page="overview" class="stack">
+          <!-- Thẻ Thời gian hôm nay (đồng bộ phong cách tranh giấy ấm áp) -->
+          <div class="card card-sage hero-time-card">
+            <svg class="hero-sun-decor" viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="86" cy="34" r="24" fill="#ffe896" opacity="0.55"/>
+              <circle cx="86" cy="34" r="16" fill="#ffd859" opacity="0.65"/>
+              <circle cx="28" cy="88" r="12" fill="#ffb6c1" opacity="0.28"/>
+            </svg>
+            <div class="hero-time-top">
+              <div class="hero-time-info">
+                <div class="hero-kicker-label">Thời gian sử dụng hôm nay</div>
+                <div class="kpi-value hero-big-time" id="used">—</div>
+                <div class="hero-sub-line" id="bonusLine">Đang tải thời gian còn lại...</div>
+                <div class="progress-track"><div class="progress-fill" id="heroProgressBar"></div></div>
+                <div class="hero-quota-line">
+                  <span>Hạn mức: <strong id="quota">—</strong></span>
+                  <span class="kpi-sub-inline" id="usedSub"></span>
+                </div>
+              </div>
+              <div class="donut-wrap" aria-hidden="true">
+                <svg viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="39" fill="none" stroke="#dceef0" stroke-width="10"/>
+                  <circle id="heroDonutArc" cx="50" cy="50" r="39" fill="none" stroke="#9ec020" stroke-width="10" stroke-linecap="round" stroke-dasharray="245.04" stroke-dashoffset="245.04"/>
+                </svg>
+                <span class="donut-label" id="heroPctText">0%</span>
+              </div>
+            </div>
+            <div class="hero-actions">
+              <button type="button" id="heroAddTime" class="green">+ 15 phút</button>
+              <a class="box-btn hero-alt-btn" href="#schedule">Đổi hạn mức</a>
+              <button type="button" id="heroLock" disabled class="danger-outline">Chờ trạng thái khóa</button>
+            </div>
+            <div id="heroCommandBox" class="hero-cmd-box" hidden>
+              <span id="heroCommandText"></span>
+            </div>
+          </div>
+
+          <!-- Thẻ Yêu cầu từ con ngay trên Tổng quan -->
+          <div class="card" id="overviewReqCard">
+            <div class="card-head-row">
+              <h3 class="card-title-clean">
+                <span class="title-icon-amber" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                </span>
+                <span id="overviewReqTitle">Yêu cầu từ con</span>
+              </h3>
+              <a href="#requests" class="pill-status pill-warn" id="overviewPendingPill">
+                <span id="pending">0</span> mới
+              </a>
+            </div>
+            <div id="overviewReqBody"></div>
+          </div>
+
+          <!-- Thẻ Ứng dụng đã sử dụng hôm nay -->
+          <div class="card">
+            <div class="card-head-row">
+              <h3 class="card-title-clean">Ứng dụng đã sử dụng hôm nay</h3>
+              <a href="#reports" class="text-link">Xem báo cáo →</a>
+            </div>
+            <div id="overviewAppsList"></div>
+          </div>
+
+          <!-- Thẻ tóm tắt 7 ngày gần nhất -->
+          <details class="card sub-details-card" id="overviewWeekDetails">
+            <summary>Biểu đồ hoạt động 7 ngày gần nhất &amp; Ngân sách nhóm</summary>
+            <div class="details-body">
+              <div id="weekChart"></div>
+              <p class="footer-note" id="usage"></p>
+            </div>
+          </details>
+        </section>
+
+        <!-- SUB-TAB CHO THỜI GIAN & APP -->
+        <div data-page="schedule" class="subtab-bar" id="scheduleSubTabs" role="tablist" aria-label="Nhóm cài đặt Thời gian và Ứng dụng">
+          <button type="button" class="subtab-btn active" data-subtab="time" role="tab" aria-selected="true">Thời gian &amp; Lịch</button>
+          <button type="button" class="subtab-btn" data-subtab="apps" role="tab" aria-selected="false">Ứng dụng &amp; Ngân sách</button>
+        </div>
+
+        <!-- ==================== FORM CHÍNH SÁCH (THỜI GIAN & LỌC WEB) ==================== -->
+        <form id="policyForm" novalidate>
+          <!-- TAB: THỜI GIAN & APP -> SUBTAB: THỜI GIAN & LỊCH -->
+          <div data-page="schedule" data-sched-group="time" class="card">
+            <h3 class="sec-title">Thời gian sử dụng hôm nay</h3>
+            <p class="today-banner" id="todayDateLabel">Hôm nay</p>
+            <div class="today-meta-row" id="todayUsageSummary"></div>
+
+            <div class="preset-row" id="todayPresets" aria-label="Chọn nhanh hạn mức">
+              <button type="button" class="preset-chip" data-min="60">60 phút</button>
+              <button type="button" class="preset-chip" data-min="90">90 phút</button>
+              <button type="button" class="preset-chip" data-min="120">120 phút</button>
+              <button type="button" class="preset-chip" data-min="180">180 phút</button>
+            </div>
+
+            <div class="two-col">
+              <label>Hạn mức hôm nay (phút)<input type="number" id="todayQuota" min="0" max="1440" placeholder="Tự nạp theo mức hôm nay"></label>
+              <label>Thời gian ân hạn chung (giây)<input id="grace" type="number" required min="0" max="300"></label>
+            </div>
+            <p class="helper-text">Thời gian ân hạn áp dụng chung cho mọi ngày để con kịp lưu bài trước khi khóa máy.</p>
+            <div class="btn-row">
+              <button type="button" id="applyTodayQuota" class="green btn-full">Áp dụng cho hôm nay</button>
+              <button type="button" id="clearTodayQuota" class="secondary-btn" hidden>Về hạn mức mặc định</button>
+            </div>
+            <p class="footer-note" id="todayQuotaNote">Hạn mức riêng của hôm nay chỉ có hiệu lực trong ngày, ngày mai sẽ tự quay về mức mặc định. Nếu thay đổi hạn mức hôm nay, phút thưởng trong ngày sẽ đặt lại về 0 (không xóa thời gian con đã sử dụng).</p>
+
+            <!-- Accordion Cài đặt lịch định kỳ (theo mẫu ảnh 1) -->
+            <details class="recurring-accordion" id="defaultQuotaDetails">
+              <summary>
+                <span class="summary-left">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="2" fill="#fff"/><circle cx="15" cy="12" r="2" fill="#fff"/><circle cx="11" cy="18" r="2" fill="#fff"/></svg>
+                  <span>Cài đặt lịch định kỳ</span>
+                </span>
+                <svg class="summary-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </summary>
+              <div class="recurring-box">
+                <h4 class="recurring-box-title">Hạn mức mặc định</h4>
+                <div class="kv-row">
+                  <label class="kv-label" for="weekday">Ngày thường <span class="kv-hint">(Thứ 2 – Thứ 6)</span></label>
+                  <div class="kv-input-wrap">
+                    <input type="number" id="weekday" min="0" max="1440" required>
+                    <span>phút</span>
+                  </div>
+                </div>
+                <div class="kv-row">
+                  <label class="kv-label" for="weekend">Cuối tuần <span class="kv-hint">(Thứ 7 &amp; Chủ Nhật)</span></label>
+                  <div class="kv-input-wrap">
+                    <input type="number" id="weekend" min="0" max="1440" required>
+                    <span>phút</span>
+                  </div>
+                </div>
+                <p class="helper-text">Lịch theo từng thứ và khung giờ được quản lý riêng bên dưới.</p>
+                <div class="card-footer-actions">
+                  <button type="submit" id="saveDefaultQuota" class="btn-outline-primary">Lưu cài đặt mặc định</button>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div data-page="schedule" data-sched-group="time" class="card">
+            <div class="card-head-row">
+              <h3 class="sec-title">Lịch sử dụng máy theo từng ngày</h3>
+              <span class="meta-chip" id="scheduleSummaryPill">Đang tải...</span>
+            </div>
+            <p class="helper-text">Chọn ngày muốn chỉnh khung giờ cho phép. Thay đổi chỉ áp dụng cho ngày đang chọn, không ảnh hưởng các ngày khác hay hạn mức hôm nay.</p>
+            <div class="schedule-toolbar">
+              <label>Ngày đang xem / chỉnh<select id="day"></select></label>
+              <div class="btn-row schedule-quick">
+                <button type="button" id="dayOpenSchool" class="secondary-btn">Mở 06:00–22:00</button>
+                <button type="button" id="dayOpenAll" class="secondary-btn">Mở cả ngày</button>
+                <button type="button" id="dayCloseAll" class="secondary-btn">Đóng cả ngày</button>
+              </div>
+            </div>
+            <details class="sub-details" id="slotGridDetails">
+              <summary id="scheduleDayHint">Chỉnh chi tiết từng khung 30 phút</summary>
+              <div id="schedule"></div>
+            </details>
+            <div class="card-footer-actions">
+              <button type="button" id="saveDaySchedule" class="btn-outline-primary">Lưu lịch ngày đang chọn</button>
+            </div>
+          </div>
+
+          <!-- TAB: THỜI GIAN & APP -> SUBTAB: ỨNG DỤNG & NGÂN SÁCH -->
+          <div data-page="schedule" data-sched-group="apps" class="card">
+            <div class="card-head-row">
+              <h3 class="sec-title">Ứng dụng trên máy của con</h3>
+              <button type="button" id="refreshDetectedApps" class="secondary-btn compact-btn">Làm mới</button>
+            </div>
+            <p class="helper-text">Chọn trực tiếp ứng dụng đã phát hiện khi con sử dụng để cho phép, chặn hoặc thêm vào nhóm ngân sách. Không cần nhập mã kỹ thuật thủ công.</p>
+            <div class="detected-toolbar">
+              <input type="search" id="detectedAppSearch" placeholder="Tìm theo tên ứng dụng (ví dụ: Chrome, Roblox, Notepad)...">
+            </div>
+            <div id="detectedAppsList" class="detected-apps-list"></div>
+            <details class="sub-details" id="backgroundAppsDetails" hidden>
+              <summary id="backgroundAppsSummary">Tiến trình nền &amp; kỹ thuật</summary>
+              <p class="helper-text">Các tiến trình nền đã nhận diện chắc chắn (trình cập nhật, WebView, công cụ VM). Được tách riêng để tránh nhầm với ứng dụng của con.</p>
+              <div id="backgroundAppsList" class="detected-apps-list"></div>
+            </details>
+            <details class="sub-details" id="advancedAppRulesDetails">
+              <summary>Nâng cao: Nhập thủ công tên tệp .exe hoặc mã SHA-256</summary>
+              <p class="helper-text">Dùng khi muốn chặn trước ứng dụng chưa từng mở. Mã SHA-256 (64 ký tự hex) giúp nhận diện chính xác kể cả khi đổi tên tệp thực thi.</p>
+              <div class="two-col">
+                <label>Ứng dụng bị chặn<input id="blockedApps" placeholder="Ví dụ: roblox.exe, game.exe"></label>
+                <label>Ứng dụng luôn được phép<input id="allowedApps" placeholder="Ví dụ: word.exe, zoom.exe"></label>
+              </div>
+            </details>
+            <div class="card-footer-actions">
+              <button type="submit" id="saveAppRules" class="btn-outline-primary">Lưu danh sách ứng dụng</button>
+            </div>
+          </div>
+
+          <!-- TAB: LỌC WEB -->
+          <div data-page="webfilter" class="card">
+            <h3 class="sec-title">Quy tắc lọc trang web</h3>
+            <p class="helper-text">Nhập tên miền trang web, ngăn cách bằng dấu phẩy. Nếu trùng nhau, trang trong mục cho phép sẽ được ưu tiên.</p>
+            <label class="toggle-row" for="safeSearchToggle">
+              <input type="checkbox" id="safeSearchToggle" checked>
+              <span><strong>Bật SafeSearch cưỡng chế</strong> (Google, Bing, DuckDuckGo, YouTube chế độ hạn chế qua DNS)</span>
+            </label>
+            <div class="footer-note">Hệ thống áp dụng bộ lọc mặc định theo độ tuổi 6–11 và luôn cho phép các trang giáo dục, đường dây hỗ trợ trẻ em <strong>111</strong> cùng dịch vụ khẩn cấp <strong>114/115</strong>.</div>
+            <div class="two-col">
+              <label>Trang web bị chặn<input id="blacklist" placeholder="Ví dụ: tiktok.com, youtube.com"></label>
+              <label>Trang web ưu tiên cho phép<input id="whitelist" placeholder="Ví dụ: vio.edu.vn, khanacademy.org"></label>
+            </div>
+            <details class="sub-details">
+              <summary>Thông tin kỹ thuật bộ lọc</summary>
+              <p class="helper-text">Bộ phân loại tích hợp gồm 6 nhóm nội dung (210 tên miền), cưỡng chế SafeSearch bằng bản ghi CNAME DNS, phản hồi chặn nhanh NXDOMAIN và ưu tiên ngoại lệ an toàn NT6. Lưu ý: nếu trình duyệt bật Secure DNS/DoH riêng, hãy tắt để DNS cục bộ hoạt động đầy đủ.</p>
+            </details>
+            <div class="card-footer-actions">
+              <button type="submit" id="saveWebRules" class="green">Lưu quy tắc web</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- NGÂN SÁCH NHÓM ỨNG DỤNG (SUBTAB: ỨNG DỤNG & NGÂN SÁCH) -->
+        <div data-page="schedule" data-sched-group="apps">
+          <form id="budgets" class="card">
+            <h3 class="sec-title">Ngân sách riêng theo nhóm ứng dụng</h3>
+            <p class="helper-text">Chia giới hạn thời gian riêng cho từng nhóm ứng dụng mỗi ngày. Để trống số phút nếu không giới hạn, nhập 0 để chặn ngay.</p>
+            <div class="two-col">
+              <div class="group-box">
+                <label>Nhóm Học tập (tên .exe cách nhau dấu phẩy)<input id="study" placeholder="Ví dụ: msedge.exe, word.exe"><small id="studyNames"></small></label>
+                <label>Giới hạn Học tập mỗi ngày (phút)<input id="studyMin" type="number" min="0" max="1440" placeholder="Không giới hạn"></label>
+              </div>
+              <div class="group-box">
+                <label>Nhóm Trò chơi (tên .exe cách nhau dấu phẩy)<input id="game" placeholder="Ví dụ: roblox.exe, game.exe"><small id="gameNames"></small></label>
+                <label>Giới hạn Trò chơi mỗi ngày (phút)<input id="gameMin" type="number" min="0" max="1440" placeholder="Không giới hạn"></label>
+              </div>
+            </div>
+            <details class="sub-details">
+              <summary>Ghi chú nâng cao</summary>
+              <p class="helper-text">Có thể nhập mã SHA-256 thay cho tên tệp .exe. Xóa trống danh sách ứng dụng để tắt ngân sách của nhóm đó.</p>
+            </details>
+            <div class="card-footer-actions">
+              <button type="submit" class="green">Lưu ngân sách nhóm</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- ==================== TAB: BÁO CÁO ==================== -->
+        <section class="card" data-page="reports">
+          <div class="card-head-row">
+            <h3 class="sec-title">Báo cáo hoạt động &amp; Lịch sử thay đổi</h3>
+          </div>
+          <div class="btn-row report-tabs">
+            <button type="button" id="today" class="green">Báo cáo hôm nay</button>
+            <button type="button" id="week" class="secondary-btn">Báo cáo 7 ngày</button>
+            <button type="button" id="audit" class="secondary-btn">Nhật ký thay đổi</button>
+          </div>
+          <div id="reportStatus" class="report-status" aria-live="polite"></div>
+          <div id="chart" aria-label="Thời lượng theo ngày"></div>
+          <div id="reportView"></div>
+          <pre id="report" hidden></pre>
+          <div class="report-danger-zone">
+            <button type="button" id="purge" class="danger-outline">Xóa toàn bộ dữ liệu hoạt động</button>
+            <button type="button" id="progress" class="secondary-btn" hidden>Kiểm tra tiến độ xóa</button>
+          </div>
+        </section>
+
+        <!-- ==================== TAB: YÊU CẦU & NHIỆM VỤ ==================== -->
+        <section data-page="requests" class="stack">
+          <div class="card">
+            <div class="card-head-row">
+              <h3 class="sec-title">Yêu cầu từ con</h3>
+              <button type="button" id="inbox" class="secondary-btn compact-btn">Làm mới</button>
+            </div>
+            <p class="helper-text">Danh sách tự động tải khi mở trang. Phụ huynh có thể nhập lời nhắn và bấm Duyệt hoặc Từ chối trực tiếp trên từng yêu cầu.</p>
+            <div id="requests"></div>
+          </div>
+
+          <section class="card">
+            <div class="card-head-row">
+              <h3 class="sec-title">Giao nhiệm vụ thưởng thêm thời gian</h3>
+              <button type="button" id="refreshRewards" class="secondary-btn compact-btn">Làm mới</button>
+            </div>
+            <p class="helper-text">Thời gian thưởng sẽ cộng trực tiếp vào thiết bị đang chọn sau khi con báo hoàn thành và phụ huynh duyệt.</p>
+            <form id="assign">
+              <div class="two-col">
+                <label>Nội dung nhiệm vụ<input id="task" required maxlength="100" placeholder="Ví dụ: Hoàn thành bài tập Toán"></label>
+                <label>Thời gian thưởng (phút)<input type="number" min="1" max="240" value="15" required id="minutes"></label>
+              </div>
+              <div class="card-footer-actions">
+                <button type="submit" class="btn-outline-primary">Giao nhiệm vụ</button>
+              </div>
+            </form>
+            <div id="tasks"></div>
+          </section>
+          <div id="evidenceModal" class="evidence-modal" hidden role="dialog" aria-modal="true" aria-labelledby="evidenceModalTitle">
+            <div class="evidence-modal-card">
+              <div class="card-head-row">
+                <h4 id="evidenceModalTitle" class="sec-title">Minh chứng hoàn thành</h4>
+                <button type="button" id="closeEvidenceModal" class="secondary-btn compact-btn">Đóng</button>
+              </div>
+              <div id="evidenceModalBody" class="evidence-modal-body"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== ĐIỀU KHIỂN NÂNG CAO ==================== -->
+        <section data-page="remote" class="card" id="remoteCard">
+          <h3 class="sec-title">Điều khiển khẩn thiết bị đang chọn</h3>
+          <p class="helper-text">Gửi lệnh tức thì tới máy của con (Khóa, Mở khóa khẩn hoặc cộng nhanh 15 phút).</p>
+          <div class="btn-row">
+            <button type="button" id="add_time" class="green">Tặng thêm 15 phút</button>
+            <button type="button" id="unlock" class="secondary-btn">Mở khóa khẩn</button>
+            <button type="button" id="lock" class="danger-outline">Khóa máy ngay</button>
+          </div>
+          <p class="footer-note">Nút Mở khóa chỉ gỡ lệnh khóa khẩn cấp; lịch sử dụng và hạn mức ngày vẫn áp dụng. Sau khi mở khóa, con cần đăng nhập lại vào Windows.</p>
+          <output id="commandState" aria-live="polite"></output>
+          <button type="button" id="checkCommand" class="secondary-btn" hidden>Kiểm tra trạng thái lệnh</button>
+        </section>
+      </div>
+
+      <!-- ==================== TAB: CÀI ĐẶT ==================== -->
+      <section data-page="profile" class="stack">
+        <details class="card" id="pair" open>
+          <summary>Thêm hồ sơ con &amp; ghép máy mới</summary>
+          <form id="createChild">
+            <div class="two-col">
+              <label>Tên của con<input id="childName" maxlength="100" placeholder="Ví dụ: Bé An" required></label>
+              <label>Tuổi của con (không bắt buộc)<input type="number" id="age" min="1" max="17" placeholder="Ví dụ: 10"></label>
+            </div>
+            <div class="card-footer-actions">
+              <button type="submit" class="btn-outline-primary">Thêm hồ sơ</button>
+            </div>
+          </form>
+          <div class="divider"></div>
+          <label>Chọn hồ sơ để ghép máy<select id="profiles"></select></label>
+          <div class="btn-row" style="margin-top:12px;">
+            <button type="button" id="code" class="green">Tạo mã ghép máy (10 phút)</button>
+            <button type="button" id="rescan" class="secondary-btn">Kiểm tra thiết bị vừa ghép</button>
+          </div>
+          <output id="pairCode"></output>
+          <div class="divider"></div>
+          <div class="card-footer-actions">
+            <button type="button" id="deleteProfile" class="danger-outline">Xóa vĩnh viễn hồ sơ đã chọn</button>
+          </div>
+        </details>
+
+        <details class="card" id="security">
+          <summary id="twoFactor">Xác thực hai bước (2FA)</summary>
+          <label>Nhập lại mật khẩu tài khoản<input id="confirmPass" type="password" autocomplete="current-password" placeholder="Xác nhận mật khẩu phụ huynh"></label>
+          <p id="otpStatus" class="helper-text"></p>
+          <div id="disableBox" hidden>
+            <label>Mã 6 số từ ứng dụng Authenticator<input id="disableCode" inputmode="numeric" maxlength="6" placeholder="Nhập 6 chữ số"></label>
+            <div class="card-footer-actions">
+              <button type="button" class="danger-outline" id="disableOtp">Tắt xác thực hai bước</button>
+            </div>
+          </div>
+          <div class="card-footer-actions">
+            <button type="button" id="makeQr" class="btn-outline-primary">Tạo mã QR thiết lập</button>
+          </div>
+          <section id="verifyOtp" hidden>
+            <p class="helper-text">Mở Google Authenticator hoặc Microsoft Authenticator để quét mã trong vòng 5 phút. Không chia sẻ ảnh này cho người khác.</p>
+            <img id="otpQr" class="otp-qr" alt="Mã QR xác thực hai bước">
+            <label>Nhập mã 6 số hiển thị trên điện thoại<input id="enrollOtp" inputmode="numeric" maxlength="6" placeholder="Ví dụ: 123456"></label>
+            <div class="card-footer-actions">
+              <button type="button" id="enableOtp" class="green">Xác nhận bật bảo mật 2 bước</button>
+            </div>
+          </section>
+        </details>
+
+        <div id="revokeBox">
+          <details class="card">
+            <summary>Ngừng quản lý thiết bị đang chọn</summary>
+            <p class="helper-text">Nên gỡ ứng dụng trên máy con trước. Sau khi thu hồi, máy sẽ ngừng đồng bộ và cần ghép lại nếu muốn dùng tiếp.</p>
+            <div class="card-footer-actions">
+              <button type="button" id="revoke" class="danger-outline">Thu hồi quyền thiết bị đang chọn</button>
+            </div>
+          </details>
+        </div>
+
+        <details class="card">
+          <summary>Theo dõi tiến độ xóa hồ sơ</summary>
+          <div class="card-footer-actions" style="justify-content:flex-start;">
+            <button type="button" id="checkErasure" class="secondary-btn">Kiểm tra tiến độ xóa</button>
+          </div>
+          <ul id="erasures" aria-live="polite"></ul>
+        </details>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

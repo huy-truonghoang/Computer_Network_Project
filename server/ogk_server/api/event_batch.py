@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from database import Base
 from models import Event
-from schemas import EventCreate
+from schemas import EventTransport
 
 # Keep receipts separate so purge and retention can preserve dedup.
 receipts = Table(
@@ -22,7 +22,7 @@ receipts = Table(
 )
 
 
-def remember_event(db: Session, event: EventCreate, epoch: int) -> bool:
+def remember_event(db: Session, event: EventTransport, epoch: int) -> bool:
     """Claim the UUID, or validate a retry in the caller's transaction."""
     client_id = event.client_event_id
     if client_id is None:
@@ -32,8 +32,8 @@ def remember_event(db: Session, event: EventCreate, epoch: int) -> bool:
         Event.device_id == event.device_id, Event.client_event_id == client_id,
     ))
     if legacy is not None:
-        legacy_event = EventCreate.model_validate({
-            field: getattr(legacy, field) for field in EventCreate.model_fields
+        legacy_event = EventTransport.model_validate({
+            field: getattr(legacy, field) for field in EventTransport.model_fields
         })
         if event_fingerprint(legacy_event) != fingerprint:
             raise HTTPException(409, "Event UUID already belongs to a different payload")
@@ -49,7 +49,7 @@ def remember_event(db: Session, event: EventCreate, epoch: int) -> bool:
     return True
 
 
-def event_fingerprint(event: EventCreate) -> str:
+def event_fingerprint(event: EventTransport) -> str:
     payload = event.model_dump(mode="json", exclude={"client_event_id"})
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return sha256(canonical.encode("utf-8")).hexdigest()

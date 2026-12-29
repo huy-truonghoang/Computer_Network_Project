@@ -375,13 +375,18 @@ class EmergencyCommandsConsoleTests(unittest.TestCase):
              patch.object(console, "lock_workstation", side_effect=AssertionError("Session 0 cannot lock")):
             ctrl = self._controller()
             lock_cmd = _signed_command(self.key, 400, "lock", device_id=self.device_id)
-            self.assertIsNone(ctrl.process(lock_cmd).reason)
-            self.assertFalse(console.emergency_status["pending_os_lock"])
+            with patch.object(console.stop_event, "wait", return_value=True), patch.object(console, "verified_session", None):
+                self.assertEqual(ctrl.process(lock_cmd).reason, "temporary_failure")
+            self.assertTrue(console.emergency_status["pending_os_lock"])
             self.assertTrue(console.update_tray_activity({"idle_seconds": 0.0, "is_locked": False, "icon_ready": True}))
             status = console.build_status_data(activity_accepted=True)
             self.assertTrue(status["lock_requested"])
             self.assertEqual(status["blocked_reason"], "emergency_lock")
 
+            with patch.object(console, "verified_session", 7), patch.object(console, "is_session_locked", return_value=True) as check:
+                self.assertIsNone(ctrl.process(lock_cmd).reason)
+                check.assert_called_once_with(7)
+            self.assertFalse(console.emergency_status["pending_os_lock"])
             unlock_cmd = _signed_command(self.key, 401, "unlock", device_id=self.device_id)
             self.assertIsNone(ctrl.process(unlock_cmd).reason)
             status_after = console.build_status_data(activity_accepted=True)

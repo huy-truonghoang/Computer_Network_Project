@@ -1,11 +1,12 @@
 from sqlalchemy import (
-    Boolean, Column, String, Integer, ForeignKey, DateTime,
+    Column, String, Integer, ForeignKey, DateTime,
     Text, UniqueConstraint, CheckConstraint
 )
 from sqlalchemy.orm import Mapped, mapped_column
 from datetime import datetime, timezone
 
 from database import Base
+from services.crypto_service import ProtectedText
 
 
 class Parent(Base):
@@ -27,15 +28,16 @@ class Parent(Base):
         DateTime(timezone=True),
         nullable=True
     )
-    totp_secret: Mapped[str | None] = mapped_column(
-        Text,
-        nullable=True
-    )
-    totp_enabled: Mapped[bool] = mapped_column(
-        Boolean,
-        default=False,
-        nullable=False
-    )
+
+
+class AccountSecurity(Base):
+    __tablename__ = "account_security"
+    parent_id: Mapped[int] = mapped_column(ForeignKey("parents.id"), primary_key=True)
+    role: Mapped[str] = mapped_column(String(16), default="parent")
+    secret: Mapped[str | None] = mapped_column(Text)
+    pending: Mapped[str | None] = mapped_column(Text)
+    pending_until: Mapped[int | None]
+    last_step: Mapped[int] = mapped_column(default=-1)
 
 
 class AuthSession(Base):
@@ -84,8 +86,9 @@ class Child(Base):
     parent_id: Mapped[int] = mapped_column(
         ForeignKey("parents.id"), nullable=False
     )
+    age: Mapped[str | None] = mapped_column(ProtectedText("children.age"), nullable=True)
     display_name: Mapped[str] = mapped_column(
-        String(100), nullable=False
+        ProtectedText("children.display_name"), nullable=False
     )
 
 
@@ -97,7 +100,7 @@ class Device(Base):
         String(255), unique=True, nullable=False
     )
     device_name: Mapped[str] = mapped_column(
-        String(100), nullable=False
+        ProtectedText("devices.device_name"), nullable=False
     )
     status: Mapped[str] = mapped_column(
         String(20), default="offline"
@@ -141,11 +144,42 @@ class RewardTask(Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
     child_id: Mapped[int] = mapped_column(ForeignKey("children.id", ondelete="CASCADE"))
-    title: Mapped[str] = mapped_column(String(100))
+    title: Mapped[str] = mapped_column(ProtectedText("reward_tasks.title"))
     reward_min: Mapped[int]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     command_id: Mapped[int | None] = mapped_column(ForeignKey("device_commands.id"), unique=True)
+
+
+class RewardEvidence(Base):
+    """FEAT-02: Optional completion evidence file metadata (never served publicly)."""
+    __tablename__ = "reward_evidence"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    task_id: Mapped[str] = mapped_column(ForeignKey("reward_tasks.id", ondelete="CASCADE"), index=True, nullable=False)
+    child_id: Mapped[int] = mapped_column(ForeignKey("children.id", ondelete="CASCADE"), index=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
+    original_filename: Mapped[str] = mapped_column(ProtectedText("reward_evidence.original_filename"))
+    stored_name: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    content_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class DetectedApp(Base):
+    """FEAT-01: Minimal app catalog observed while the child uses applications (no paths)."""
+    __tablename__ = "detected_apps"
+    __table_args__ = (UniqueConstraint("device_id", "process_name", "sha256", name="uq_detected_apps_dev_proc_hash"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    child_id: Mapped[int] = mapped_column(ForeignKey("children.id", ondelete="CASCADE"), index=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
+    process_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    display_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class Policy(Base):
@@ -190,6 +224,7 @@ class Policy(Base):
 
 class ChildRequest(Base):
     __tablename__ = "child_requests"
+    erased: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     id: Mapped[int] = mapped_column(
         primary_key=True
@@ -218,12 +253,12 @@ class ChildRequest(Base):
     )
 
     target: Mapped[str | None] = mapped_column(
-        String(255),
+        ProtectedText("child_requests.target"),
         nullable=True
     )
 
     reason: Mapped[str | None] = mapped_column(
-        Text,
+        ProtectedText("child_requests.reason"),
         nullable=True
     )
 
@@ -239,7 +274,7 @@ class ChildRequest(Base):
     )
 
     review_note: Mapped[str | None] = mapped_column(
-        Text,
+        ProtectedText("child_requests.review_note"),
         nullable=True
     )
 

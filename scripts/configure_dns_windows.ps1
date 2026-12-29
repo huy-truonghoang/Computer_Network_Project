@@ -4,8 +4,9 @@ param(
     [string]$Action = 'Status',
     [ValidateRange(0, 2147483647)]
     [int]$InterfaceIndex = 0,
+    [guid]$AdapterGuid = [guid]::Empty,
     [string]$BackupPath = (Join-Path $env:LOCALAPPDATA 'OpenGuardKids\dns-backup.json'),
-    [string]$ProbeName = 'example.com',
+    [string]$ProbeName = 'health.openguard.internal',
     [switch]$OnlyIfOwned
 )
 
@@ -128,6 +129,11 @@ if ($Action -eq 'Rollback') {
         throw 'Backup does not match the selected network adapter.'
     }
     $adapter = $matches[0]
+} elseif ($AdapterGuid -ne [guid]::Empty) {
+    $found = @(Get-NetAdapter -IncludeHidden | Where-Object { [guid]$_.InterfaceGuid -eq $AdapterGuid })
+    if ($found.Count -ne 1) { throw "Cannot uniquely resolve adapter GUID $AdapterGuid" }
+    $adapter = $found[0]
+    Write-Output "DNS GUID=$AdapterGuid configured=$InterfaceIndex current=$($adapter.ifIndex)"
 } else {
     if (-not $InterfaceIndex) { throw 'Apply requires -InterfaceIndex.' }
     $adapter = Get-NetAdapter -InterfaceIndex $InterfaceIndex
@@ -161,6 +167,7 @@ $snapshot = [pscustomobject]@{
             $null = Resolve-DnsName -Name $ProbeName -Server $address -Type A -DnsOnly -NoHostsFile -TcpOnly
             [pscustomobject]@{
                 Family = $family
+                OriginalAddresses = @((Get-DnsRecord $adapter.ifIndex $family).ServerAddresses)
                 StaticAddresses = @(Get-StaticDns ([guid]$adapter.InterfaceGuid) $family)
             }
         }
@@ -171,6 +178,9 @@ Save-DnsBackup $snapshot $snapshotPath
 try {
     foreach ($family in $families) {
         $address = $loopback[$family]
+        if ([guid](Get-NetAdapter -InterfaceIndex $adapter.ifIndex).InterfaceGuid -ne [guid]$snapshot.AdapterGuid) {
+            throw 'Adapter changed during DNS Apply.'
+        }
         Set-DnsClientServerAddress -InputObject (Get-DnsRecord $adapter.ifIndex $family) -ServerAddresses @($address) -Confirm:$false
         $configured = @((Get-DnsRecord $adapter.ifIndex $family).ServerAddresses)
         if ($configured.Count -ne 1 -or ([ipaddress]$configured[0]).ToString() -ne $address) {

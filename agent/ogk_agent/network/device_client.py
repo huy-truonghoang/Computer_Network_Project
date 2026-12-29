@@ -29,6 +29,7 @@ NO_DPAPI_UI = 1
 class _RequestOptions(TypedDict, total=False):
     expected_status: int
     idempotency_key: str
+    timeout: float
 
 
 def server_origin(url: str) -> str:
@@ -141,6 +142,10 @@ class DeviceClient:
             return self._pairing["access_token"]
 
     @property
+    def origin(self) -> str:
+        return self._origin
+
+    @property
     def server_hostname(self) -> str | None:
         return urlsplit(self._origin).hostname
 
@@ -168,7 +173,8 @@ class DeviceClient:
         return adapt_server_policy(policy, child_id=self.child_id, hmac_key=self._policy_key)
 
     def request(self, endpoint: str, *, method: str = "GET", payload: dict | None = None,
-                expected_status: int | None = None, idempotency_key: str | None = None) -> dict:
+                expected_status: int | None = None, idempotency_key: str | None = None,
+                timeout: float | None = None) -> dict:
         url = self._origin + endpoint
         token = self.get_access_token()
         options: _RequestOptions = {}
@@ -176,12 +182,14 @@ class DeviceClient:
             options["expected_status"] = expected_status
         if idempotency_key is not None:
             options["idempotency_key"] = idempotency_key
+        if timeout is not None:
+            options["timeout"] = timeout
         try:
             return request_json(url, method, payload, token, **options)
         except HTTPError as exc:
-            exc.close()
             if exc.code != 401:
                 raise
+            exc.close()
 
         new_token = self.refresh_access_token(failed_token=token)
         return request_json(url, method, payload, new_token, **options)

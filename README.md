@@ -1,6 +1,69 @@
 # OpenGuard Kids
 
-Đồ án môn Mạng máy tính: ứng dụng hỗ trợ phụ huynh quản lý việc sử dụng máy Windows 10/11 của trẻ theo cách minh bạch. Đây là bộ khung để ba thành viên phát triển song song theo tài liệu mô tả của giảng viên và kế hoạch 7 tuần. Hiện chưa có chức năng nào được triển khai.
+Ứng dụng quản lý thời gian sử dụng Windows minh bạch cho gia đình. Bản nghiệm thu 20/12/2026 chỉ dùng trên lab được phép. Đọc [kết quả và kịch bản demo](FINAL_AUDIT_REPORT.md) và [phạm vi dữ liệu](PRIVACY.md). Cần VM sạch có snapshot, tài khoản quản trị khôi phục riêng và tài khoản chuẩn cho Tray. Không thử trên trẻ thật hay máy đang sử dụng hằng ngày.
+
+## 1. Máy Server
+
+Dùng Python 3.12 x64. Chuẩn bị mạng lab và chứng chỉ TLS có SAN khớp tên hoặc IP Server. Trình duyệt cần tin CA lab. Từ PowerShell tại gốc repo, thay địa chỉ và đường dẫn mẫu theo máy thực.
+
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-server.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe scripts\start_server.py --store D:\OGK-Lab\server --host 192.168.56.10 --port 8000 --cert D:\OGK-Lab\tls\server.pem --key D:\OGK-Lab\tls\server.key
+~~~
+
+Tạo bốn khóa độc lập, mỗi khóa 32 byte ngẫu nhiên dạng 64 ký tự hex. Có thể chạy riêng bốn lần lệnh `python -c "import secrets; print(secrets.token_hex(32))"` trong terminal riêng không ghi hình. Lưu trong kho bí mật. Launcher đọc biến môi trường hoặc hỏi ẩn theo thứ tự SERVER_AES_GCM_KEY, DEVICE_JWT_SECRET, POLICY_HMAC_SECRET, COMMAND_HMAC_MASTER_KEY. Giữ nguyên bốn khóa cho các lần sau. Chỉ chia sẻ POLICY_HMAC_SECRET với quản trị viên cài Agent. Ghi lại pin SHA-256 chứng chỉ lá do launcher in ra.
+
+Dùng thư mục trống cho demo. Server ghi ogk.db tại --store. Nếu chuyển DB cũ, dừng Server, sao lưu cả DB, WAL, SHM và khóa trước khi thử trên bản sao. Startup thêm schema, mã hóa dữ liệu cũ và băm fingerprint. Sai khóa AES sẽ dừng. Không tự đổi khóa hay chạy nhiều worker vì WebSocket manager nằm trong bộ nhớ.
+
+Mở **https://192.168.56.10:8000/family** theo đúng SAN. Đăng ký tài khoản, đặt mật khẩu ít nhất 10 ký tự, thêm hồ sơ trẻ. Tạo mã ghép khi máy trẻ đã sẵn sàng. TOTP tùy chọn nằm trong Bảo mật. Sau khi xác nhận, chờ mã mới trước khi đăng nhập. Không ghi hình QR hay mã ghép.
+
+Admin chỉ được thêm quyền xem thống kê tổng tại /admin/summary. Operator trên máy Server dùng `python scripts/set_role.py D:\OGK-Lab\server\ogk.db ten_tai_khoan admin`. Thay admin bằng parent để thu hồi. Thao tác hủy phiên cũ và ghi role_changes. Quyền xem hồ sơ vẫn theo chủ sở hữu.
+
+## 2. VM Windows 10/11 x64
+
+1. Tạo snapshot. Ghi lại adapter và DNS hiện tại. Chạy từ thư mục chứa dist. Kiểm tra SHA-256 khớp báo cáo trước khi chạy ZIP.
+
+~~~powershell
+Get-NetIPConfiguration
+Get-DnsClientServerAddress | Format-Table -AutoSize
+Get-FileHash .\dist\OpenGuardKids-win-x64.zip -Algorithm SHA256
+Expand-Archive -LiteralPath .\dist\OpenGuardKids-win-x64.zip -DestinationPath "$env:TEMP\OGK-Lab-Install"
+Set-Location "$env:TEMP\OGK-Lab-Install\OpenGuardKids-win-x64"
+.\Check.cmd
+~~~
+
+2. Chạy Install.cmd bằng Run as administrator. Nhập COMPUTER\username của tài khoản chuẩn, URL HTTPS gốc không có /family, pin, CA PEM nếu cần và POLICY_HMAC_SECRET. Để demo DNS hệ điều hành, chỉ trên VM có snapshot, nhập DNS, InterfaceIndex và IP DNS upstream ban đầu, không dùng loopback. Mã ghép 8 ký tự có hạn 10 phút. Chỉ nhập YES khi đã được đồng ý. Bộ cài từ chối ghi đè cài đặt cũ.
+3. Đăng xuất rồi đăng nhập tài khoản chuẩn tại console. Tray chạy quyền thường, tác vụ SYSTEM gọi SCM sau 12 giây. Kiểm tra icon, thông báo và đồng hồ. Nếu không có Tray, dừng demo và xem log. Không ép Agent chạy ẩn.
+4. Dashboard chọn Tìm thiết bị vừa ghép. Thực hiện 13 bước trong báo cáo. Dùng /family của Server chính. Child View thật nằm ở Tray. Trang W2/W3 độc lập dùng trạng thái cục bộ, không dùng cho demo liên thông.
+
+~~~powershell
+Get-CimInstance Win32_Service -Filter "Name='OpenGuardKidsAgent'" | Select-Object Name,State,StartName
+sc.exe qfailure OpenGuardKidsAgent
+Get-ScheduledTask -TaskName 'OpenGuardKids-*'
+Get-DnsClientServerAddress
+nslookup -type=CNAME www.google.com 127.0.0.1
+nslookup dns.google 127.0.0.1
+~~~
+
+5. Gỡ bằng Uninstall.cmd từ bản giải nén gốc, chạy quyền quản trị. Xác nhận REMOVE, nhấn Enter giữ dữ liệu khi được hỏi ERASE. Không xóa backup nếu DNS chưa phục hồi. Đối chiếu DNS, tác vụ và Service với trước khi cài. Thu hồi thiết bị trên Dashboard. Nếu không khôi phục được, quay về snapshot. Dừng Server bằng Ctrl+C.
+
+## 3. Build và tái kiểm
+
+Trên Windows có CPython x64 đầy đủ Tcl/Tk, từ gốc repo trong môi trường ảo riêng, dùng bản sao không có DB thật.
+
+~~~powershell
+python -m pip install -r requirements-agent.txt -r requirements-server.txt
+python scripts/build_agent.py
+python scripts/t13_lab.py dns
+python scripts/t13_lab.py tray-loss
+python scripts/verify_w3.py
+$env:OGK_RUN_NATIVE_TESTS='1'
+python -m unittest discover -s tests/agent -p test_secure_pipe_native.py -v
+~~~
+
+Chạy native ngoài AppContainer. Chạy test_service_storage.py trong terminal quản trị VM. Benchmark `python scripts/t13_lab.py quota` cần 3.600 giây, đồng hồ độc lập và tương tác thật. Dùng khóa riêng cho lab. Không dùng kết quả smoke test thay thế thời lượng yêu cầu.
 
 ## Nguyên tắc của đồ án
 
@@ -51,4 +114,4 @@ Các thư mục có `.gitkeep` để Git giữ được bộ khung trước khi 
 
 ## Tài liệu nguồn
 
-Ba tệp nguồn đang nằm ở thư mục cha của dự án: `Mô tả đồ án của giảng viên.docx`, `Kế hoạch thực hiện OpenGuard Kids.docx`, và `Kế Hoạch 7 Tuần & Bảng Theo Dõi Đánh Giá.xlsx`. Chúng chưa được đưa vào repo; trước khi công khai, nhóm nên quyết định quyền chia sẻ các tệp này. `PRIVACY.md` là khung cần hoàn thiện khi chốt lược đồ dữ liệu.
+Ba tệp nguồn đang nằm ở thư mục cha của dự án: `Mô tả đồ án của giảng viên.docx`, `Kế hoạch thực hiện OpenGuard Kids.docx`, và `Kế Hoạch 7 Tuần & Bảng Theo Dõi Đánh Giá.xlsx`. Chúng chưa được đưa vào repo; trước khi công khai, nhóm nên quyết định quyền chia sẻ các tệp này. `PRIVACY.md` ghi lại trường và thời hạn hiện hành.

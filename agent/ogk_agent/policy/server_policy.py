@@ -61,6 +61,9 @@ def adapt_server_policy(policy: dict, *, child_id: int, hmac_key: bytes) -> dict
     }
     if "app_budgets" in content:
         adapted["content"]["app_budgets"] = deepcopy(content["app_budgets"])
+    for field in ("daily_quota_overrides", "timezone"):
+        if field in content:
+            adapted["content"][field] = deepcopy(content[field])
     validate_policy_data(adapted)
     adapted["content"]["app_rules"] = [app_rule_data(rule) for rule in app_rules]
     adapted["content"]["dns_rules"] = dns_rules

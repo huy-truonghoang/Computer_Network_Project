@@ -443,3 +443,48 @@ SHA-256 chuẩn hóa LF của test runtime sau thay đổi thư mục tạm và 
 ```text
 376c9387d28471bb72a65d2afac30d512b1e2819858ab0f2ed31fe17f490955c  tests/agent/test_t07_runtime.py
 ```
+
+
+---
+
+## Phụ lục 29/12/2026 · Dataset 210 Approved & Benchmark DNS T13
+
+- ZIP: `OGK_Dataset_210_Approved.zip` (`5f325fa83e458a1f84d16036618154ce94e25c2f2aa7b880bce148089cef5ca7`)
+- `data/classification/domains_classification.json`: `a6f05c354c676421198fd04fe67acfeb7a86c11e858bb570de353ea542a88f6b`
+- `data/test_domains/test_domains_w2.json`: `1c4651e635a918e277cd0ba59c9c7c617f88894c79644dcda5653edd4a638534`
+- Category counts: `{'giao_duc': 75, 'giai_tri': 40, 'mang_xa_hoi': 30, 'tro_choi': 30, 'khong_phu_hop': 10, 'chua_phan_loai': 25}`
+
+### Host/Lab DNS-only Resolution (no HTTP/content access)
+
+```text
+Timestamp: 2026-12-29T05:19:35.564951+00:00
+Public checked: 200 | RESOLVED: 200 | REVIEW: 0
+Resolved via default host resolver: 200 | via 8.8.8.8 fallback: 0
+Simulated RFC 2606 skipped (10): khongphuhop-sim-01..10.example.org
+```
+
+### T13 Wire Benchmark (mock upstream 192.0.2.1, 27-domain lab-only blacklist fixture)
+
+```text
+udp public=50/50 neutral=10/10
+udp block=50/50 edu_allowed=20/20 boundary_safesearch=3/3
+tcp public=50/50 neutral=10/10
+tcp block=50/50 edu_allowed=20/20 boundary_safesearch=3/3
+PASS
+```
+
+### RC1 DNS / SafeSearch / Submission Safety / UI / DNS-Related Regressions
+
+```text
+test_rc1_dns_and_safesearch.py: Ran 6 tests in 0.888s — OK
+test_submission_safety.py:      Ran 6 tests in 0.003s — OK
+test_tray_dashboard_dataset.py: All repo-structured Week 2 & Week 3 checks passed!
+isolated_p0_p2_lab:             SUMMARY: 56/56 PASS (4.19s)
+test_t04_rules_and_config:      Ran 12 tests in 0.263s — OK
+test_rc2_tray_dns:              Ran 4 tests in 0.007s — OK
+test_rc3_dns_tray_apps:         Ran 4 tests in 1.656s — OK
+test_demo_hotfix_tray_and_dns:  Ran 2 tests in 0.653s — OK
+test_urgent_demo_fix:           Ran 3 tests in 0.259s — OK
+test_demo_hotfix_unblock_and_evidence: Ran 3 tests in 2.145s — OK
+test_t07_runtime:               Ran 14 tests in 1.934s — FAILED (failures=1 pre-existing Tray 'lab-rule' text, skipped=1 PS policy)
+```

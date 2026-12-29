@@ -48,6 +48,7 @@ class SecurePipeListener:
         self.allowed_user_sid = win32security.ConvertSidToStringSid(
             win32security.ConvertStringSidToSid(allowed_user_sid)
         )
+        self.follow_console = allowed_session_id is None
         self.allowed_session_id = (
             win32ts.WTSGetActiveConsoleSessionId()
             if allowed_session_id is None else allowed_session_id
@@ -111,6 +112,15 @@ class SecurePipeListener:
         finally:
             close_owned_handle(event)
 
+    @staticmethod
+    def client_pid(connection):
+        # Diagnostic only. SID/session checks remain mandatory even for a known PID.
+        pid = ctypes.c_ulong()
+        if ctypes.windll.kernel32.GetNamedPipeClientProcessId(
+                ctypes.c_void_p(connection.fileno()), ctypes.byref(pid)):
+            return pid.value
+        return None
+
     def authorize(self, connection: Connection | PipeConnection) -> None:
         """Gọi SAU recv_bytes: kiểm tra token của client đã gửi message."""
         try:
@@ -130,8 +140,10 @@ class SecurePipeListener:
                 win32security.RevertToSelf()
         except pywintypes.error as exc:
             raise PermissionError("Could not verify Pipe client") from exc
-        if user_sid != self.allowed_user_sid or session_id != self.allowed_session_id:
+        expected = win32ts.WTSGetActiveConsoleSessionId() if self.follow_console else self.allowed_session_id
+        if user_sid != self.allowed_user_sid or session_id != expected or expected in (0, 0xFFFFFFFF):
             raise PermissionError("Pipe client account or session does not match")
+        self.allowed_session_id = expected
 
     def close(self) -> None:
         if self._closed:
