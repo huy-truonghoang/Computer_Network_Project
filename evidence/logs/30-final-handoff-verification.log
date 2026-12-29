@@ -1,0 +1,19 @@
+=== FINAL HANDOFF VERIFICATION (FINAL VERSION - DATASET210) ===
+Source ZIP vs Original FINAL source ZIP (excl. historical evidence/):
+  Original files (comparable): 202 | New source files: 203
+  Added (1): ['tests/agent/test_submission_safety.py']
+  Removed (0): []
+  Modified (7): ['data/classification/domains_classification.json', 'data/test_domains/test_domains_w2.json', 'docs/evidence/T13-log.md', 'docs/evidence/T13.md', 'scripts/t13_lab.py', 'tests/agent/test_rc1_dns_and_safesearch.py', 'tests/server/test_merge_2712_ui.js']
+  Changes in agent/, server/, contracts/: [] (count=0)
+  Forbidden files (.db/.pem/.key/.dpapi/.env/.git/.venv/__pycache__/dist): [] (count=0)
+CRC check: orig_source_ok=True new_source_ok=True new_installer_ok=True
+Shared files parity (installer vs source ZIP): checked=59 mismatches=0
+Dataset 210 SHA-256 parity:
+  dataset/domains_classification.json:  a6f05c354c676421198fd04fe67acfeb7a86c11e858bb570de353ea542a88f6b (match=True)
+  source ZIP:                           a6f05c354c676421198fd04fe67acfeb7a86c11e858bb570de353ea542a88f6b (match=True)
+  installer ZIP:                        a6f05c354c676421198fd04fe67acfeb7a86c11e858bb570de353ea542a88f6b (match=True)
+  installer internal SHA256SUMS:        a6f05c354c676421198fd04fe67acfeb7a86c11e858bb570de353ea542a88f6b (match=True)
+  dataset/test_domains_w2.json:         1c4651e635a918e277cd0ba59c9c7c617f88894c79644dcda5653edd4a638534 (match=True)
+  source ZIP w2:                        1c4651e635a918e277cd0ba59c9c7c617f88894c79644dcda5653edd4a638534 (match=True)
+Original D:\OGK-Transfer\FINAL VERSION intact: True (7/7 hashes)
+ALL_HANDOFF_CHECKS_PASSED=True

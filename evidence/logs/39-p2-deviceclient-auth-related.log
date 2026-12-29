@@ -1,0 +1,167 @@
+=== tests.agent.test_ws_client (EXIT=0 TIME=1.94s) ===
+T13 HTTPS/WSS mismatch rejected before headers; correct pin accepted
+
+test_no_downgrade_or_missing_pin (tests.agent.test_ws_client.AgentTLSTests.test_no_downgrade_or_missing_pin) ... ok
+test_real_https_wss_pin_before_headers (tests.agent.test_ws_client.AgentTLSTests.test_real_https_wss_pin_before_headers) ... ok
+test_duplicate_across_threads_restart_and_late_ack (tests.agent.test_ws_client.CommandVerificationAndStoreTests.test_duplicate_across_threads_restart_and_late_ack) ... ok
+test_process_termination_before_commit_leaves_no_effect (tests.agent.test_ws_client.CommandVerificationAndStoreTests.test_process_termination_before_commit_leaves_no_effect) ... ok
+test_rollback_partial_effect_temporary_failure_and_illegal_commit (tests.agent.test_ws_client.CommandVerificationAndStoreTests.test_rollback_partial_effect_temporary_failure_and_illegal_commit) ... Command handler failed (DatabaseError)
+ok
+test_server_clock_tolerates_host_vm_skew_while_enforcing_window (tests.agent.test_ws_client.CommandVerificationAndStoreTests.test_server_clock_tolerates_host_vm_skew_while_enforcing_window) ... Command id=11 not_yet_valid skew_sec=7.50
+Command id=12 expired overdue_sec=2.50
+ok
+test_signature_payload_device_expiration_and_canonicalization (tests.agent.test_ws_client.CommandVerificationAndStoreTests.test_signature_payload_device_expiration_and_canonicalization) ... Command id=3 expired overdue_sec=0.00
+Command id=4 not_yet_valid skew_sec=10.00
+ok
+test_auth_rejection_does_not_loop_refresh_when_fresh_token_also_rejected (tests.agent.test_ws_client.WebSocketClientStateTests.test_auth_rejection_does_not_loop_refresh_when_fresh_token_also_rejected) ... WebSocket authentication rejected (ConnectionClosedError)
+ok
+test_auth_rejection_refreshes_once_and_recovers_after_transient_refresh_error (tests.agent.test_ws_client.WebSocketClientStateTests.test_auth_rejection_refreshes_once_and_recovers_after_transient_refresh_error) ... WebSocket token refresh failed (URLError)
+WebSocket authentication rejected (InvalidStatus)
+ok
+test_command_ack_only_when_handler_accepts (tests.agent.test_ws_client.WebSocketClientStateTests.test_command_ack_only_when_handler_accepts) ... Ignored invalid WebSocket message: WebSocket message must be a UTF-8 text frame
+Ignored invalid WebSocket message: WebSocket message is not valid JSON
+Command handler failed for command_id=3 (RuntimeError)
+ok
+test_ping_pong_and_pong_timeout_triggers_reconnect (tests.agent.test_ws_client.WebSocketClientStateTests.test_ping_pong_and_pong_timeout_triggers_reconnect) ... WebSocket connection error (TimeoutError)
+ok
+test_rejects_ssl_context_for_plain_ws (tests.agent.test_ws_client.WebSocketClientStateTests.test_rejects_ssl_context_for_plain_ws) ... ok
+test_revoked_refresh_backs_off_without_crashing (tests.agent.test_ws_client.WebSocketClientStateTests.test_revoked_refresh_backs_off_without_crashing) ... WebSocket token refresh rejected (HTTP 401)
+WebSocket authentication rejected (InvalidStatus)
+ok
+test_server_time_header_pong_and_resync_ping_on_not_yet_valid (tests.agent.test_ws_client.WebSocketClientStateTests.test_server_time_header_pong_and_resync_ping_on_not_yet_valid) ... ok
+test_backoff_and_auth_rejection_detection (tests.agent.test_ws_client.WebSocketHelpersTests.test_backoff_and_auth_rejection_detection) ... ok
+test_device_client_websocket_url_and_concurrent_refresh (tests.agent.test_ws_client.WebSocketHelpersTests.test_device_client_websocket_url_and_concurrent_refresh) ... ok
+test_headers_and_message_validation (tests.agent.test_ws_client.WebSocketHelpersTests.test_headers_and_message_validation) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 1.405s
+
+OK
+
+
+=== tests.agent.test_policy_expiry (EXIT=0 TIME=9.61s) ===
+T13 rollback -10800s 598.0 598.0 ['WARNING:root:policy_clock_rollback detected; quota remains restricted']
+
+test_confirmation_restart_and_exact_boundary (tests.agent.test_policy_expiry.PolicyExpiryTests.test_confirmation_restart_and_exact_boundary) ... 2027-01-15 15:00:00,000 INFO Heartbeat accepted; applied=v0 server=v1
+2027-01-15 15:00:00,000 INFO Verified Policy v1 queued
+2027-01-15 15:00:01,000 INFO Policy counter applied version=1
+2027-01-22 15:00:01,000 INFO Policy counter applied version=1
+2027-01-22 15:00:01,000 INFO Workstation lock reason=policy_expired; physical=False
+ok
+test_enrolled_without_confirmation_and_legacy_cache_are_restricted (tests.agent.test_policy_expiry.PolicyExpiryTests.test_enrolled_without_confirmation_and_legacy_cache_are_restricted) ... 2027-01-15 15:00:01,000 INFO Policy counter applied version=1
+2027-01-15 15:00:01,000 INFO Workstation lock reason=policy_unconfirmed; physical=False
+ok
+test_expiry_preserves_only_essential_and_server_dns_exceptions (tests.agent.test_policy_expiry.PolicyExpiryTests.test_expiry_preserves_only_essential_and_server_dns_exceptions) ... ok
+test_ipc_requests_lock_in_tray_mode_while_policy_unconfirmed (tests.agent.test_policy_expiry.PolicyExpiryTests.test_ipc_requests_lock_in_tray_mode_while_policy_unconfirmed) ... ok
+test_monotonic_time_counts_with_frozen_wall_clock (tests.agent.test_policy_expiry.PolicyExpiryTests.test_monotonic_time_counts_with_frozen_wall_clock) ... ok
+test_restart_detects_clock_set_back_while_stopped (tests.agent.test_policy_expiry.PolicyExpiryTests.test_restart_detects_clock_set_back_while_stopped) ... 2027-01-15 15:00:00,000 INFO Heartbeat accepted; applied=v0 server=v1
+2027-01-15 15:00:00,000 INFO Verified Policy v1 queued
+2027-01-15 15:00:01,000 INFO Policy counter applied version=1
+2027-01-15 15:00:42,000 WARNING policy_clock_rollback at startup; quota remains restricted
+ok
+test_rollback_persists_and_only_verified_reconnect_renews (tests.agent.test_policy_expiry.PolicyExpiryTests.test_rollback_persists_and_only_verified_reconnect_renews) ... 2027-01-15 15:00:00,000 INFO Heartbeat accepted; applied=v0 server=v1
+2027-01-15 15:00:00,000 INFO Verified Policy v1 queued
+2027-01-15 15:00:01,000 INFO Policy counter applied version=1
+2027-01-15 15:00:33,000 WARNING policy_clock_rollback at startup; quota remains restricted
+2027-01-15 15:00:33,000 INFO Heartbeat accepted; applied=v1 server=v1
+2027-01-15 15:00:33,000 INFO Heartbeat accepted; applied=v1 server=v1
+2027-01-15 15:00:33,000 INFO Heartbeat accepted; applied=v1 server=v1
+ok
+test_t10_offline_ten_minutes_preserves_quota_policy_and_events_after_restart (tests.agent.test_policy_expiry.PolicyExpiryTests.test_t10_offline_ten_minutes_preserves_quota_policy_and_events_after_restart) ... 2027-01-15 15:00:00,000 INFO Heartbeat accepted; applied=v0 server=v1
+2027-01-15 15:00:00,000 INFO Verified Policy v1 queued
+2027-01-15 15:00:01,000 INFO Policy counter applied version=1
+2027-01-15 15:10:00,000 WARNING Quota warning: 10 minute(s) remaining
+ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 9.138s
+
+OK
+
+
+=== tests.agent.test_rc1_apps_and_tray (EXIT=0 TIME=3.93s) ===
+
+test_bug05_excludes_only_internal_ogk_pythonw (tests.agent.test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_bug05_excludes_only_internal_ogk_pythonw) ... ok
+test_bug06_07_forward_tray_data_errors_and_audit_only (tests.agent.test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_bug06_07_forward_tray_data_errors_and_audit_only) ... 2026-12-29 14:48:53,567 WARNING Tray data command get_report failed (HTTP 500)
+2026-12-29 14:48:53,567 WARNING Tray data command get_report server unreachable (OSError)
+ok
+test_feat01_detected_app_queue_and_no_paths (tests.agent.test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_feat01_detected_app_queue_and_no_paths) ... ok
+test_feat01_hash_rename_update_and_similar_name_safety (tests.agent.test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_feat01_hash_rename_update_and_similar_name_safety) ... ok
+test_ux01_budget_warning_shows_app_and_group_with_fallback (tests.agent.test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_ux01_budget_warning_shows_app_and_group_with_fallback) ... ok
+test_ux02_single_instance_windows_and_ux03_reward_toast_once (tests.agent.test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_ux02_single_instance_windows_and_ux03_reward_toast_once) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 3.092s
+
+OK
+
+
+=== tests.agent.test_rc2_tray_dns (EXIT=0 TIME=1.01s) ===
+
+test_banner_routes (tests.agent.test_rc2_tray_dns.RC2.test_banner_routes) ... ok
+test_dns (tests.agent.test_rc2_tray_dns.RC2.test_dns) ... ok
+test_large_audit (tests.agent.test_rc2_tray_dns.RC2.test_large_audit) ... ok
+test_route (tests.agent.test_rc2_tray_dns.RC2.test_route) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.007s
+
+OK
+
+
+=== tests.agent.test_service_storage (EXIT=0 TIME=0.88s) ===
+
+test_active_dns_and_existing_destination_are_refused (tests.agent.test_service_storage.ServiceStorageTests.test_active_dns_and_existing_destination_are_refused) ... ok
+test_default_and_explicit_dev_paths (tests.agent.test_service_storage.ServiceStorageTests.test_default_and_explicit_dev_paths) ... ok
+test_dpapi_roundtrip_and_tamper (tests.agent.test_service_storage.ServiceStorageTests.test_dpapi_roundtrip_and_tamper) ... ok
+test_failed_migration_never_publishes_destination (tests.agent.test_service_storage.ServiceStorageTests.test_failed_migration_never_publishes_destination) ... ok
+test_managed_acl_requires_only_system_and_admin (tests.agent.test_service_storage.ServiceStorageTests.test_managed_acl_requires_only_system_and_admin) ... ok
+test_migration_preserves_dpapi_quota_expiry_t07_and_wal (tests.agent.test_service_storage.ServiceStorageTests.test_migration_preserves_dpapi_quota_expiry_t07_and_wal) ... ok
+test_native_acl_creation_when_elevated (tests.agent.test_service_storage.ServiceStorageTests.test_native_acl_creation_when_elevated) ... skipped 'Native ProgramData ACL provisioning requires an elevated administrator'
+test_prepared_tree_publishes_config_and_data_together (tests.agent.test_service_storage.ServiceStorageTests.test_prepared_tree_publishes_config_and_data_together) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.269s
+
+OK (skipped=1)
+
+
+=== tests.agent.test_tray_ui_polish (EXIT=0 TIME=1.19s) ===
+
+test_bug05_friendly_timer_and_no_debug_tokens (tests.agent.test_tray_ui_polish.TrayUiPolishTests.test_bug05_friendly_timer_and_no_debug_tokens) ... ok
+test_bug05_offline_message (tests.agent.test_tray_ui_polish.TrayUiPolishTests.test_bug05_offline_message) ... ok
+test_bug07_registers_windows_notification_identity (tests.agent.test_tray_ui_polish.TrayUiPolishTests.test_bug07_registers_windows_notification_identity) ... ok
+test_bug08_grace_red_alert_without_mutating_quota (tests.agent.test_tray_ui_polish.TrayUiPolishTests.test_bug08_grace_red_alert_without_mutating_quota) ... ok
+test_bug09_grace_ask_time_button_high_contrast (tests.agent.test_tray_ui_polish.TrayUiPolishTests.test_bug09_grace_ask_time_button_high_contrast) ... ok
+test_bug12_tray_pending_time_request_blocks_duplicate_and_allows_unblock (tests.agent.test_tray_ui_polish.TrayUiPolishTests.test_bug12_tray_pending_time_request_blocks_duplicate_and_allows_unblock) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.446s
+
+OK
+
+
+=== tests.server.test_rc2 (EXIT=0 TIME=3.75s) ===
+
+test_group_approval_and_protection (tests.server.test_rc2.RC2.test_group_approval_and_protection) ... ok
+test_report_and_lock (tests.server.test_rc2.RC2.test_report_and_lock) ... 2026-12-29 14:49:02,959 INFO HTTP Request: GET https://testserver/devices/reports?period=day "HTTP/1.1 200 OK"
+2026-12-29 14:49:02,978 INFO HTTP Request: GET https://testserver/devices/requests?limit=20 "HTTP/1.1 200 OK"
+2026-12-29 14:49:02,990 INFO HTTP Request: GET https://testserver/devices/audits?limit=20 "HTTP/1.1 200 OK"
+2026-12-29 14:49:03,015 INFO HTTP Request: POST https://testserver/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 14:49:03,031 INFO HTTP Request: GET https://testserver/family/devices "HTTP/1.1 200 OK"
+2026-12-29 14:49:03,043 INFO HTTP Request: POST https://testserver/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 14:49:03,051 INFO HTTP Request: GET https://testserver/family/devices "HTTP/1.1 200 OK"
+2026-12-29 14:49:03,064 INFO HTTP Request: POST https://testserver/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 14:49:03,072 INFO HTTP Request: GET https://testserver/family/devices "HTTP/1.1 200 OK"
+ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.218s
+
+OK
+
+
+=== stream_lifecycle_checks (EXIT=0) ===
+STREAM_CHECK_401=PASS (fp closed before refresh, token refreshed, retry succeeded)
+STREAM_CHECK_409_TIME_REQUEST=PASS (detail parsed as pending_time_request_exists, fp closed)
+STREAM_CHECK_400_TRAY_DATA=PASS (detail parsed, fp closed)

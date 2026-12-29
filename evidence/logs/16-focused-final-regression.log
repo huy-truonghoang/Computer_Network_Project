@@ -1,0 +1,247 @@
+=== focused_final ===
+EXIT=0 TIME=15.88s
+--- STDOUT ---
+
+--- STDERR ---
+test_discovery_sync_is_independent_of_heartbeat (tests.agent.test_final_app_fix.FinalAppFixTests.test_discovery_sync_is_independent_of_heartbeat) ... ok
+test_failed_hashes_are_bounded_and_retry_does_not_starve_later_apps (tests.agent.test_final_app_fix.FinalAppFixTests.test_failed_hashes_are_bounded_and_retry_does_not_starve_later_apps) ... ok
+test_fresh_observations_republish_after_purge_without_replaying_old_inventory (tests.agent.test_final_app_fix.FinalAppFixTests.test_fresh_observations_republish_after_purge_without_replaying_old_inventory) ... ok
+test_hash_cache_revalidates_content_and_allow_clears_tray_event (tests.agent.test_final_app_fix.FinalAppFixTests.test_hash_cache_revalidates_content_and_allow_clears_tray_event) ... 2026-12-29 11:26:53,390 INFO App enforcement rule=mines pid=51001 outcome=terminated
+2026-12-29 11:26:53,392 INFO App enforcement rule=mines pid=51002 outcome=terminated
+2026-12-29 11:26:53,393 INFO App enforcement rule=paint pid=51003 outcome=terminated
+ok
+test_real_windows_clones_block_both_then_allow_both_and_clear_ipc (tests.agent.test_final_app_fix.FinalAppFixTests.test_real_windows_clones_block_both_then_allow_both_and_clear_ipc) ... 2026-12-29 11:26:53,597 INFO App enforcement rule=real-mines pid=24088 outcome=terminated
+2026-12-29 11:26:53,600 INFO App enforcement rule=real-mines pid=27236 outcome=terminated
+ok
+test_startup_hashes_mines_and_alias_in_first_scan_and_keeps_canonical_order (tests.agent.test_final_app_fix.FinalAppFixTests.test_startup_hashes_mines_and_alias_in_first_scan_and_keeps_canonical_order) ... ok
+test_sync_drains_more_than_100_apps_without_dropping_tail (tests.agent.test_final_app_fix.FinalAppFixTests.test_sync_drains_more_than_100_apps_without_dropping_tail) ... ok
+test_late_pending_and_repeated_hash_upload_do_not_recreate_duplicate (tests.server.test_final_app_fix.FinalAppFixTests.test_late_pending_and_repeated_hash_upload_do_not_recreate_duplicate) ... 2026-12-29 11:26:54,589 INFO HTTP Request: POST https://testserver/parents "HTTP/1.1 201 Created"
+2026-12-29 11:26:54,687 INFO HTTP Request: POST https://testserver/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:26:54,726 INFO HTTP Request: POST https://testserver/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:26:54,741 INFO HTTP Request: POST https://testserver/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:26:54,770 INFO HTTP Request: POST https://testserver/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:26:54,803 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:26:54,810 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:26:54,825 INFO HTTP Request: GET https://testserver/children/1/detected-apps?device_id=1 "HTTP/1.1 200 OK"
+2026-12-29 11:26:54,883 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:26:54,924 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:26:54,931 INFO HTTP Request: GET https://testserver/children/1/detected-apps?device_id=1 "HTTP/1.1 200 OK"
+2026-12-29 11:26:54,937 INFO HTTP Request: GET https://testserver/children/1/detected-apps?device_id=1 "HTTP/1.1 200 OK"
+ok
+test_purge_erases_history_keeps_exact_policy_and_legacy_hash_manageable (tests.server.test_final_app_fix.FinalAppFixTests.test_purge_erases_history_keeps_exact_policy_and_legacy_hash_manageable) ... 2026-12-29 11:26:55,409 INFO HTTP Request: POST https://testserver/parents "HTTP/1.1 201 Created"
+2026-12-29 11:26:55,478 INFO HTTP Request: POST https://testserver/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:26:55,506 INFO HTTP Request: POST https://testserver/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:26:55,515 INFO HTTP Request: POST https://testserver/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:26:55,546 INFO HTTP Request: POST https://testserver/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:26:55,570 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:26:55,584 INFO HTTP Request: GET https://testserver/children/1/detected-apps?device_id=1 "HTTP/1.1 200 OK"
+2026-12-29 11:26:55,591 INFO HTTP Request: GET https://testserver/children/1/detected-apps?device_id=1 "HTTP/1.1 200 OK"
+2026-12-29 11:26:55,617 INFO HTTP Request: GET https://testserver/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:26:55,632 INFO Policy saved version=2 targets=1
+2026-12-29 11:26:55,634 INFO HTTP Request: PUT https://testserver/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:26:55,744 INFO HTTP Request: DELETE https://testserver/children/1/data?include_requests=true "HTTP/1.1 202 Accepted"
+2026-12-29 11:26:55,750 INFO HTTP Request: GET https://testserver/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:26:55,756 INFO HTTP Request: GET https://testserver/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:26:55,772 INFO HTTP Request: GET https://testserver/children/1/detected-apps?device_id=1 "HTTP/1.1 200 OK"
+2026-12-29 11:26:55,777 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:26:55,783 INFO HTTP Request: GET https://testserver/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:26:55,810 INFO Policy saved version=3 targets=1
+2026-12-29 11:26:55,812 INFO HTTP Request: PUT https://testserver/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:26:55,817 INFO HTTP Request: GET https://testserver/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:26:55,828 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:26:55,837 INFO HTTP Request: GET https://testserver/children/1/detected-apps?device_id=1 "HTTP/1.1 200 OK"
+ok
+test_budget_foreground_native_identity_session_and_group_enforcement (tests.agent.test_app_control.AppControlTests.test_budget_foreground_native_identity_session_and_group_enforcement) ... 2026-12-29 11:26:56,156 INFO App enforcement rule=budget:game:0 pid=21764 outcome=terminated
+ok
+test_cache_hit_invalidation_and_bounded_size (tests.agent.test_app_control.AppControlTests.test_cache_hit_invalidation_and_bounded_size) ... ok
+test_cache_rejects_file_changed_during_hash (tests.agent.test_app_control.AppControlTests.test_cache_rejects_file_changed_during_hash) ... ok
+test_contract_and_hash_priority_over_descriptive_name (tests.agent.test_app_control.AppControlTests.test_contract_and_hash_priority_over_descriptive_name) ... ok
+test_event_precedes_action_and_deduplicates_failed_block_after_restart (tests.agent.test_app_control.AppControlTests.test_event_precedes_action_and_deduplicates_failed_block_after_restart) ... 2026-12-29 11:26:56,330 WARNING App enforcement failed rule=lab-rule pid=26228 outcome=access_denied name=ogk-lab.exe
+2026-12-29 11:26:56,337 WARNING App enforcement failed rule=lab-rule pid=26228 outcome=access_denied name=ogk-lab.exe
+2026-12-29 11:26:56,414 WARNING App enforcement failed rule=lab-rule pid=26228 outcome=access_denied name=ogk-lab.exe
+2026-12-29 11:26:56,419 WARNING App enforcement failed rule=lab-rule pid=26228 outcome=access_denied name=ogk-lab.exe
+ok
+test_lifecycle_uses_same_scan_without_rules_and_restart_baselines (tests.agent.test_app_control.AppControlTests.test_lifecycle_uses_same_scan_without_rules_and_restart_baselines) ... ok
+test_native_critical_guard_prevents_termination (tests.agent.test_app_control.AppControlTests.test_native_critical_guard_prevents_termination) ... ok
+test_native_rejects_stale_process_identity (tests.agent.test_app_control.AppControlTests.test_native_rejects_stale_process_identity) ... ok
+test_pid_reuse_and_inaccessible_process_do_not_create_false_stop (tests.agent.test_app_control.AppControlTests.test_pid_reuse_and_inaccessible_process_do_not_create_false_stop) ... ok
+test_real_hash_block_survives_executable_rename_and_reaches_ipc (tests.agent.test_app_control.AppControlTests.test_real_hash_block_survives_executable_rename_and_reaches_ipc) ... 2026-12-29 11:26:57,236 INFO App enforcement rule=lab-rule pid=4740 outcome=terminated
+ok
+test_real_name_block_and_unmatched_process_is_allowed (tests.agent.test_app_control.AppControlTests.test_real_name_block_and_unmatched_process_is_allowed) ... 2026-12-29 11:26:57,415 INFO App enforcement rule=lab-rule pid=22656 outcome=terminated
+ok
+test_safe_skips_denied_access_and_rule_removal (tests.agent.test_app_control.AppControlTests.test_safe_skips_denied_access_and_rule_removal) ... ok
+test_system_directory_other_user_and_removed_rule_are_protected (tests.agent.test_app_control.AppControlTests.test_system_directory_other_user_and_removed_rule_are_protected) ... ok
+test_terminate_denied_is_reported_without_crashing (tests.agent.test_app_control.AppControlTests.test_terminate_denied_is_reported_without_crashing) ... 2026-12-29 11:26:57,758 WARNING App enforcement failed rule=lab-rule pid=22284 outcome=access_denied name=ogk-lab.exe
+ok
+test_bug05_excludes_only_internal_ogk_pythonw (tests.agent.test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_bug05_excludes_only_internal_ogk_pythonw) ... ok
+test_bug06_07_forward_tray_data_errors_and_audit_only (tests.agent.test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_bug06_07_forward_tray_data_errors_and_audit_only) ... 2026-12-29 11:26:57,877 WARNING Tray data command get_report failed (HTTP 500)
+2026-12-29 11:26:57,877 WARNING Tray data command get_report server unreachable (OSError)
+ok
+test_feat01_detected_app_queue_and_no_paths (tests.agent.test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_feat01_detected_app_queue_and_no_paths) ... ok
+test_feat01_hash_rename_update_and_similar_name_safety (tests.agent.test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_feat01_hash_rename_update_and_similar_name_safety) ... ok
+test_ux01_budget_warning_shows_app_and_group_with_fallback (tests.agent.test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_ux01_budget_warning_shows_app_and_group_with_fallback) ... ok
+test_ux02_single_instance_windows_and_ux03_reward_toast_once (tests.agent.test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_ux02_single_instance_windows_and_ux03_reward_toast_once) ... ok
+test_bug01_outside_dataset_dns_psl_and_internal_exclusion (tests.agent.test_rc3_dns_tray_apps.RC3DnsTrayAppsTests.test_bug01_outside_dataset_dns_psl_and_internal_exclusion) ... ok
+test_bug02_stale_app_and_dns_block_notices_clear_on_policy_update (tests.agent.test_rc3_dns_tray_apps.RC3DnsTrayAppsTests.test_bug02_stale_app_and_dns_block_notices_clear_on_policy_update) ... ok
+test_ux01_tray_budget_alert_order_and_text (tests.agent.test_rc3_dns_tray_apps.RC3DnsTrayAppsTests.test_ux01_tray_budget_alert_order_and_text) ... ok
+test_ux02_friendly_names_and_process_separation (tests.agent.test_rc3_dns_tray_apps.RC3DnsTrayAppsTests.test_ux02_friendly_names_and_process_separation) ... ok
+test_bug03_poller_closes_stale_pipe_handle_on_timeout (tests.agent.test_rc4_watchdog_and_rename.RC4WatchdogAndRenameTests.test_bug03_poller_closes_stale_pipe_handle_on_timeout) ... 2026-12-29 11:26:59,722 WARNING Tray cycle deadline phase=sample/pipe elapsed_ms=156 enqueue_ms=0 wait_ms=156
+ok
+test_bug03_sqlite_wal_enabled_on_stores (tests.agent.test_rc4_watchdog_and_rename.RC4WatchdogAndRenameTests.test_bug03_sqlite_wal_enabled_on_stores) ... ok
+test_bug03_terminate_does_not_hold_app_controller_lock (tests.agent.test_rc4_watchdog_and_rename.RC4WatchdogAndRenameTests.test_bug03_terminate_does_not_hold_app_controller_lock) ... 2026-12-29 11:26:59,850 INFO App enforcement rule=r1 pid=42424 outcome=terminated
+ok
+test_ux02_defender_protected_and_filecoauth_background (tests.agent.test_rc4_watchdog_and_rename.RC4WatchdogAndRenameTests.test_ux02_defender_protected_and_filecoauth_background) ... ok
+test_ux03_controller_tracks_canonical_rename_identity (tests.agent.test_rc4_watchdog_and_rename.RC4WatchdogAndRenameTests.test_ux03_controller_tracks_canonical_rename_identity) ... 2026-12-29 11:26:59,923 INFO App enforcement rule=r-sha pid=51515 outcome=terminated
+ok
+test_bug01_companion_domains_ttl_cap_and_ddr_canary (tests.agent.test_urgent_demo_fix.UrgentDemoFixTests.test_bug01_companion_domains_ttl_cap_and_ddr_canary) ... ok
+test_bug02_systemroot_inbox_paint_allowed_but_kernel32_protected (tests.agent.test_urgent_demo_fix.UrgentDemoFixTests.test_bug02_systemroot_inbox_paint_allowed_but_kernel32_protected) ... ok
+test_bug02_unreadable_digest_does_not_abort_name_rule_and_no_fake_banner (tests.agent.test_urgent_demo_fix.UrgentDemoFixTests.test_bug02_unreadable_digest_does_not_abort_name_rule_and_no_fake_banner) ... 2026-12-29 11:27:00,059 INFO App enforcement rule=r-paint pid=55555 outcome=terminated
+2026-12-29 11:27:00,126 WARNING App enforcement failed rule=r-paint pid=55555 outcome=access_denied name=mspaint.exe
+ok
+test_detected_apps_friendly_names_and_background_split (tests.server.test_rc3_reports_and_apps.RC3ReportsAndAppsTests.test_detected_apps_friendly_names_and_background_split) ... 2026-12-29 11:27:00,726 INFO HTTP Request: POST https://testserver/parents "HTTP/1.1 201 Created"
+2026-12-29 11:27:00,786 INFO HTTP Request: POST https://testserver/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:27:00,807 INFO HTTP Request: POST https://testserver/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:27:00,825 INFO HTTP Request: POST https://testserver/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:27:00,850 INFO HTTP Request: POST https://testserver/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:27:00,872 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:27:00,884 INFO HTTP Request: GET https://testserver/children/1/detected-apps "HTTP/1.1 200 OK"
+ok
+test_outside_dataset_dns_reports_and_purge (tests.server.test_rc3_reports_and_apps.RC3ReportsAndAppsTests.test_outside_dataset_dns_reports_and_purge) ... 2026-12-29 11:27:01,283 INFO HTTP Request: POST https://testserver/parents "HTTP/1.1 201 Created"
+2026-12-29 11:27:01,353 INFO HTTP Request: POST https://testserver/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:27:01,365 INFO HTTP Request: POST https://testserver/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:27:01,375 INFO HTTP Request: POST https://testserver/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:27:01,396 INFO HTTP Request: POST https://testserver/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:27:01,415 INFO HTTP Request: GET https://testserver/children/1/reports?period=day&timezone=UTC%2B7 "HTTP/1.1 200 OK"
+2026-12-29 11:27:01,423 INFO HTTP Request: GET https://testserver/devices/reports?period=day&timezone=UTC%2B7 "HTTP/1.1 200 OK"
+2026-12-29 11:27:01,446 INFO HTTP Request: POST https://testserver/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:27:01,463 INFO HTTP Request: DELETE https://testserver/children/1/data "HTTP/1.1 202 Accepted"
+2026-12-29 11:27:01,470 INFO HTTP Request: GET https://testserver/children/1/reports?period=day&timezone=UTC%2B7 "HTTP/1.1 200 OK"
+2026-12-29 11:27:01,481 INFO HTTP Request: GET https://testserver/family/devices "HTTP/1.1 200 OK"
+ok
+test_ux02_defender_protected_and_filecoauth_background (tests.server.test_rc4_ux02_ux03.RC4UX02UX03Tests.test_ux02_defender_protected_and_filecoauth_background) ... 2026-12-29 11:27:02,005 INFO HTTP Request: POST https://testserver/parents "HTTP/1.1 201 Created"
+2026-12-29 11:27:02,066 INFO HTTP Request: POST https://testserver/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:27:02,083 INFO HTTP Request: POST https://testserver/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:27:02,098 INFO HTTP Request: POST https://testserver/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:27:02,119 INFO HTTP Request: POST https://testserver/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:27:02,137 INFO HTTP Request: GET https://testserver/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:27:02,145 INFO HTTP Request: PUT https://testserver/children/1/policy "HTTP/1.1 422 Unprocessable Entity"
+2026-12-29 11:27:02,164 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:27:02,178 INFO HTTP Request: GET https://testserver/children/1/detected-apps "HTTP/1.1 200 OK"
+ok
+test_ux03_sha256_merges_renamed_app_without_merging_unverified_names (tests.server.test_rc4_ux02_ux03.RC4UX02UX03Tests.test_ux03_sha256_merges_renamed_app_without_merging_unverified_names) ... 2026-12-29 11:27:02,588 INFO HTTP Request: POST https://testserver/parents "HTTP/1.1 201 Created"
+2026-12-29 11:27:02,649 INFO HTTP Request: POST https://testserver/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:27:02,673 INFO HTTP Request: POST https://testserver/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:27:02,683 INFO HTTP Request: POST https://testserver/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:27:02,707 INFO HTTP Request: POST https://testserver/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:27:02,724 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:27:02,732 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:27:02,741 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:27:02,749 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:27:02,758 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:27:02,770 INFO HTTP Request: GET https://testserver/children/1/detected-apps "HTTP/1.1 200 OK"
+2026-12-29 11:27:02,794 INFO HTTP Request: GET https://testserver/children/1/reports?period=day&timezone=UTC%2B7 "HTTP/1.1 200 OK"
+ok
+test_bug01_unblock_blacklist_dataset_doh_reject_and_idempotency (tests.server.test_demo_hotfix_unblock_and_evidence.DemoHotfixServerTests.test_bug01_unblock_blacklist_dataset_doh_reject_and_idempotency) ... 2026-12-29 11:27:03,304 INFO HTTP Request: POST https://testserver/parents "HTTP/1.1 201 Created"
+2026-12-29 11:27:03,416 INFO HTTP Request: POST https://testserver/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:27:03,433 INFO HTTP Request: POST https://testserver/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:27:03,444 INFO HTTP Request: POST https://testserver/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:27:03,481 INFO HTTP Request: POST https://testserver/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:27:03,496 INFO HTTP Request: GET https://testserver/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:27:03,509 INFO Policy saved version=2 targets=1
+2026-12-29 11:27:03,511 INFO HTTP Request: PUT https://testserver/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:27:03,526 INFO HTTP Request: POST https://testserver/devices/requests "HTTP/1.1 201 Created"
+2026-12-29 11:27:03,553 INFO Policy saved version=3 targets=1
+2026-12-29 11:27:03,556 INFO HTTP Request: POST https://testserver/requests/1/review "HTTP/1.1 200 OK"
+2026-12-29 11:27:03,562 INFO HTTP Request: GET https://testserver/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:27:03,569 INFO HTTP Request: POST https://testserver/requests/1/review "HTTP/1.1 400 Bad Request"
+2026-12-29 11:27:03,575 INFO HTTP Request: GET https://testserver/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:27:03,606 INFO HTTP Request: POST https://testserver/devices/requests "HTTP/1.1 201 Created"
+2026-12-29 11:27:03,616 INFO HTTP Request: POST https://testserver/requests/2/review "HTTP/1.1 200 OK"
+2026-12-29 11:27:03,623 INFO HTTP Request: GET https://testserver/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:27:03,636 INFO HTTP Request: POST https://testserver/devices/requests "HTTP/1.1 201 Created"
+2026-12-29 11:27:03,647 INFO Policy saved version=4 targets=1
+2026-12-29 11:27:03,649 INFO HTTP Request: POST https://testserver/requests/3/review "HTTP/1.1 200 OK"
+2026-12-29 11:27:03,655 INFO HTTP Request: GET https://testserver/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:27:03,663 INFO HTTP Request: POST https://testserver/devices/requests "HTTP/1.1 201 Created"
+2026-12-29 11:27:03,671 INFO HTTP Request: POST https://testserver/requests/4/review "HTTP/1.1 409 Conflict"
+ok
+test_bug02_legacy_single_pk_migration_preserves_existing_row (tests.server.test_demo_hotfix_unblock_and_evidence.DemoHotfixServerTests.test_bug02_legacy_single_pk_migration_preserves_existing_row) ... 2026-12-29 11:27:04,261 INFO HTTP Request: POST https://testserver/parents "HTTP/1.1 201 Created"
+2026-12-29 11:27:04,333 INFO HTTP Request: POST https://testserver/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:27:04,345 INFO HTTP Request: POST https://testserver/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:27:04,355 INFO HTTP Request: POST https://testserver/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:27:04,371 INFO HTTP Request: POST https://testserver/devices/enroll "HTTP/1.1 201 Created"
+ok
+test_bug02_two_same_title_tasks_5_files_vs_1_file_and_6th_rejected (tests.server.test_demo_hotfix_unblock_and_evidence.DemoHotfixServerTests.test_bug02_two_same_title_tasks_5_files_vs_1_file_and_6th_rejected) ... 2026-12-29 11:27:04,820 INFO HTTP Request: POST https://testserver/parents "HTTP/1.1 201 Created"
+2026-12-29 11:27:04,883 INFO HTTP Request: POST https://testserver/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:27:04,894 INFO HTTP Request: POST https://testserver/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:27:04,904 INFO HTTP Request: POST https://testserver/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:27:04,923 INFO HTTP Request: POST https://testserver/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:27:04,935 INFO HTTP Request: POST https://testserver/children/1/devices/1/rewards "HTTP/1.1 201 Created"
+2026-12-29 11:27:04,946 INFO HTTP Request: POST https://testserver/children/1/devices/1/rewards "HTTP/1.1 201 Created"
+2026-12-29 11:27:04,956 INFO HTTP Request: POST https://testserver/devices/rewards/182eded3f9d942ed972aebfbb57e0014/complete "HTTP/1.1 422 Unprocessable Entity"
+2026-12-29 11:27:04,977 INFO HTTP Request: POST https://testserver/devices/rewards/182eded3f9d942ed972aebfbb57e0014/complete "HTTP/1.1 200 OK"
+2026-12-29 11:27:04,987 INFO HTTP Request: POST https://testserver/devices/rewards/a7314fb416c8424fbd71b2226066477a/complete "HTTP/1.1 200 OK"
+2026-12-29 11:27:04,997 INFO HTTP Request: GET https://testserver/children/1/devices/1/rewards "HTTP/1.1 200 OK"
+2026-12-29 11:27:05,014 INFO HTTP Request: GET https://testserver/children/1/devices/1/rewards/182eded3f9d942ed972aebfbb57e0014/evidence?evidence_id=c1df9289f4b247cb8613609e76a4886c "HTTP/1.1 200 OK"
+2026-12-29 11:27:05,034 INFO HTTP Request: GET https://testserver/children/1/devices/1/rewards/182eded3f9d942ed972aebfbb57e0014/evidence?evidence_id=2c92b4790d194563bdd6f5d00e568e62 "HTTP/1.1 200 OK"
+2026-12-29 11:27:05,048 INFO HTTP Request: GET https://testserver/children/1/devices/1/rewards/a7314fb416c8424fbd71b2226066477a/evidence?evidence_id=42220a7becf94106b6d009e09b49f317 "HTTP/1.1 200 OK"
+2026-12-29 11:27:05,053 INFO HTTP Request: GET https://testserver/children/1/devices/1/rewards/182eded3f9d942ed972aebfbb57e0014/evidence?evidence_id=42220a7becf94106b6d009e09b49f317 "HTTP/1.1 404 Not Found"
+2026-12-29 11:27:05,066 INFO HTTP Request: POST https://testserver/children/1/devices/1/rewards/182eded3f9d942ed972aebfbb57e0014/approve "HTTP/1.1 200 OK"
+2026-12-29 11:27:05,073 INFO HTTP Request: POST https://testserver/children/1/devices/1/rewards/182eded3f9d942ed972aebfbb57e0014/approve "HTTP/1.1 200 OK"
+2026-12-29 11:27:05,082 INFO HTTP Request: POST https://testserver/children/1/devices/1/rewards/a7314fb416c8424fbd71b2226066477a/reject "HTTP/1.1 200 OK"
+2026-12-29 11:27:05,089 INFO HTTP Request: GET https://testserver/children/1/devices/1/rewards "HTTP/1.1 200 OK"
+ok
+test_remote_purge_offline_restart_expiry_lost_ack_and_multiple_devices (tests.integration.test_t04_t05.T04T05IntegrationTests.test_remote_purge_offline_restart_expiry_lost_ack_and_multiple_devices) ... 2026-12-29 11:27:05,671 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:27:05,739 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:27:05,752 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:27:05,762 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:27:05,785 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:27:05,886 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 401 Unauthorized"
+2026-12-29 11:27:05,895 INFO HTTP Request: POST http://127.0.0.1/devices/refresh "HTTP/1.1 200 OK"
+2026-12-29 11:27:05,912 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 201 Created"
+2026-12-29 11:27:05,942 INFO HTTP Request: POST http://127.0.0.1/devices/requests "HTTP/1.1 201 Created"
+2026-12-29 11:27:05,958 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:27:05,968 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:27:06,062 INFO HTTP Request: GET http://127.0.0.1/devices/reports?period=day&timezone=UTC%2B7 "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,071 INFO HTTP Request: GET http://127.0.0.1/devices/requests?limit=20 "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,077 INFO HTTP Request: GET http://127.0.0.1/children/1/purges/ui "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,083 INFO HTTP Request: DELETE http://127.0.0.1/children/1/data "HTTP/1.1 403 Forbidden"
+2026-12-29 11:27:06,098 INFO HTTP Request: DELETE http://127.0.0.1/children/1/data "HTTP/1.1 202 Accepted"
+2026-12-29 11:27:06,104 INFO HTTP Request: GET http://127.0.0.1/devices/reports?period=day&timezone=UTC%2B7 "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,111 INFO HTTP Request: GET http://127.0.0.1/devices/requests?limit=20 "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,118 INFO HTTP Request: DELETE http://127.0.0.1/children/1/data "HTTP/1.1 202 Accepted"
+2026-12-29 11:27:06,214 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 409 Conflict"
+2026-12-29 11:27:06,223 INFO HTTP Request: POST http://127.0.0.1/events "HTTP/1.1 409 Conflict"
+2026-12-29 11:27:06,229 INFO HTTP Request: POST http://127.0.0.1/events "HTTP/1.1 409 Conflict"
+2026-12-29 11:27:06,338 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,340 WARNING Command id=1 expired overdue_sec=0.00
+2026-12-29 11:27:06,379 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,442 WARNING Command result not confirmed (URLError)
+2026-12-29 11:27:06,457 INFO HTTP Request: GET http://127.0.0.1/children/1/purges/1 "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,495 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 409 Conflict"
+2026-12-29 11:27:06,515 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,534 INFO Command id=2 action=purge_events issue_to_ack_ms=173.4 delivery_ms=0.0 exec_ms=173.4
+2026-12-29 11:27:06,536 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,536 WARNING Command result not confirmed (URLError)
+2026-12-29 11:27:06,557 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,578 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 201 Created"
+2026-12-29 11:27:06,608 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 409 Conflict"
+2026-12-29 11:27:06,617 INFO HTTP Request: POST http://127.0.0.1/devices/requests "HTTP/1.1 201 Created"
+2026-12-29 11:27:06,624 INFO HTTP Request: GET http://127.0.0.1/children/1/purges/1 "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,660 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,681 INFO Command id=3 action=purge_events issue_to_ack_ms=50.5 delivery_ms=0.0 exec_ms=50.5
+2026-12-29 11:27:06,682 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,682 INFO Heartbeat command id=3 result=ack delivered
+2026-12-29 11:27:06,697 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,705 INFO HTTP Request: GET http://127.0.0.1/children/1/purges/1 "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,714 INFO HTTP Request: DELETE http://127.0.0.1/children/1/data "HTTP/1.1 202 Accepted"
+2026-12-29 11:27:06,747 INFO HTTP Request: DELETE http://127.0.0.1/children/1/data "HTTP/1.1 202 Accepted"
+2026-12-29 11:27:06,759 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+2026-12-29 11:27:06,765 INFO HTTP Request: GET http://127.0.0.1/children/1/purges/2 "HTTP/1.1 200 OK"
+ok
+
+----------------------------------------------------------------------
+Ran 49 tests in 13.659s
+
+OK
+

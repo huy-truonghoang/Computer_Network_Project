@@ -10,7 +10,8 @@ venv/
 .coverage
 htmlcov/
 build/
-dist/
+dist/*
+!dist/Final_version_update.zip
 
 # Local configuration and secrets
 .env
@@ -35,6 +36,8 @@ dist/
 *.sqlite3
 *.log
 logs/
+!evidence/logs/
+!evidence/logs/*.log
 ProgramData/
 
 # Editors and operating systems

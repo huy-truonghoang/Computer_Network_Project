@@ -1,0 +1,211 @@
+﻿domain,category,default_action_6_11,nt6_exempt,technical_type,origin,source_url,source_status,live_dns_status
+hcmus.edu.vn,giao_duc,allow,True,,preserved_FINAL,https://mooc.vnuhcm.edu.vn/clients,hostname present in retrieved source; retained category,not_measured
+vnuhcm.edu.vn,giao_duc,allow,True,,preserved_FINAL,https://mooc.vnuhcm.edu.vn/clients,hostname present in retrieved source; retained category,not_measured
+hcmut.edu.vn,giao_duc,allow,True,,preserved_FINAL,https://mooc.vnuhcm.edu.vn/clients,hostname present in retrieved source; retained category,not_measured
+uit.edu.vn,giao_duc,allow,True,,preserved_FINAL,https://mooc.vnuhcm.edu.vn/clients,hostname present in retrieved source; retained category,not_measured
+hust.edu.vn,giao_duc,allow,True,,preserved_FINAL,https://srmo.hcmuaf.edu.vn/en/tin-tuc/dia-chi-website-cac-truong-vien-so-khoa-hoc-58744,hostname present in retrieved source; retained category,not_measured
+vnu.edu.vn,giao_duc,allow,True,,preserved_FINAL,https://vnu.edu.vn/gioi-thieu,hostname present in retrieved source; retained category,not_measured
+ctu.edu.vn,giao_duc,allow,True,,preserved_FINAL,https://srmo.hcmuaf.edu.vn/en/tin-tuc/dia-chi-website-cac-truong-vien-so-khoa-hoc-58744,hostname present in retrieved source; retained category,not_measured
+hcmue.edu.vn,giao_duc,allow,True,,preserved_FINAL,https://vle.hcmue.edu.vn/pages/contact,official subdomain; baseline hostname retained,not_measured
+hanu.edu.vn,giao_duc,allow,True,,preserved_FINAL,https://hanu.edu.vn/vn/,hostname present in retrieved source; retained category,not_measured
+ueh.edu.vn,giao_duc,allow,True,,preserved_FINAL,https://srmo.hcmuaf.edu.vn/en/tin-tuc/dia-chi-website-cac-truong-vien-so-khoa-hoc-58744,hostname present in retrieved source; retained category,not_measured
+mit.edu,giao_duc,allow,True,,preserved_FINAL,https://www.sitemetrics.com/categories/education/,hostname present in retrieved source; retained category,not_measured
+stanford.edu,giao_duc,allow,True,,preserved_FINAL,https://www.sitemetrics.com/categories/education/,hostname present in retrieved source; retained category,not_measured
+harvard.edu,giao_duc,allow,True,,preserved_FINAL,https://www.sitemetrics.com/categories/education/,hostname present in retrieved source; retained category,not_measured
+ox.ac.uk,giao_duc,allow,True,,preserved_FINAL,https://www.sitemetrics.com/categories/education/,hostname present in retrieved source; retained category,not_measured
+cam.ac.uk,giao_duc,allow,True,,preserved_FINAL,https://www.cam.ac.uk/about-the-university/cambridge-at-a-glance,hostname present in retrieved source; retained category,not_measured
+khanacademy.org,giao_duc,allow,False,,preserved_FINAL,https://www.sitemetrics.com/categories/education/,hostname present in retrieved source; retained category,not_measured
+openstax.org,giao_duc,allow,False,,preserved_FINAL,https://www.sitemetrics.com/categories/education/?tld=org,hostname present in retrieved source; retained category,not_measured
+coursera.org,giao_duc,allow,False,,preserved_FINAL,https://www.sitemetrics.com/categories/education/,hostname present in retrieved source; retained category,not_measured
+edx.org,giao_duc,allow,False,,preserved_FINAL,https://www.sitemetrics.com/categories/education/?tld=org,hostname present in retrieved source; retained category,not_measured
+dictionary.cambridge.org,giao_duc,allow,False,,preserved_FINAL,https://dictionary.cambridge.org/,hostname present in retrieved source; retained category,not_measured
+hcmussh.edu.vn,giao_duc,allow,True,,new_source_matched,https://mooc.vnuhcm.edu.vn/clients,exact hostname in retrieved source,not_measured
+hcmiu.edu.vn,giao_duc,allow,True,,new_source_matched,https://mooc.vnuhcm.edu.vn/clients,exact hostname in retrieved source,not_measured
+uel.edu.vn,giao_duc,allow,True,,new_source_matched,https://mooc.vnuhcm.edu.vn/clients,exact hostname in retrieved source,not_measured
+uhsvnu.edu.vn,giao_duc,allow,True,,new_source_matched,https://mooc.vnuhcm.edu.vn/clients,exact hostname in retrieved source,not_measured
+agu.edu.vn,giao_duc,allow,True,,new_source_matched,https://mooc.vnuhcm.edu.vn/clients,exact hostname in retrieved source,not_measured
+hcmier.edu.vn,giao_duc,allow,True,,new_source_matched,https://mooc.vnuhcm.edu.vn/clients,exact hostname in retrieved source,not_measured
+ptnk.edu.vn,giao_duc,allow,True,,new_source_matched,https://mooc.vnuhcm.edu.vn/clients,exact hostname in retrieved source,not_measured
+duolingo.com,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+cornell.edu,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+instructure.com,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+quizlet.com,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+udemy.com,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+berkeley.edu,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+clever.com,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+ixl.com,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+collegeboard.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+wisc.edu,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+ubc.ca,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+umn.edu,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+asu.edu,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+wordwall.net,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+uci.edu,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+classlink.com,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+padlet.com,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+ucla.edu,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+utoronto.ca,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+columbia.edu,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+kahoot.it,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+psu.edu,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+colorado.edu,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+wayground.com,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+ted.com,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+illinois.edu,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+umich.edu,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+code.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/,exact hostname in retrieved source,not_measured
+unesco.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/?tld=org,exact hostname in retrieved source,not_measured
+geeksforgeeks.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/?tld=org,exact hostname in retrieved source,not_measured
+britishcouncil.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/?tld=org,exact hostname in retrieved source,not_measured
+geogebra.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/?tld=org,exact hostname in retrieved source,not_measured
+zearn.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/?tld=org,exact hostname in retrieved source,not_measured
+learningapps.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/?tld=org,exact hostname in retrieved source,not_measured
+cambridgeenglish.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/?tld=org,exact hostname in retrieved source,not_measured
+poets.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/?tld=org,exact hostname in retrieved source,not_measured
+greatschools.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/?tld=org,exact hostname in retrieved source,not_measured
+lausd.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/?tld=org,exact hostname in retrieved source,not_measured
+microbit.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/?tld=org,exact hostname in retrieved source,not_measured
+quill.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/?tld=org,exact hostname in retrieved source,not_measured
+edutopia.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/?tld=org,exact hostname in retrieved source,not_measured
+ielts.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/?tld=org,exact hostname in retrieved source,not_measured
+brilliant.org,giao_duc,allow,False,,new_source_matched,https://www.sitemetrics.com/categories/education/?tld=org,exact hostname in retrieved source,not_measured
+raz-kids.com,giao_duc,allow,False,,new_source_matched,https://mommypoppins.com/anywhere-kids/100-websites-for-kids,exact hostname in retrieved source,not_measured
+readingrockets.org,giao_duc,allow,False,,new_source_matched,https://mommypoppins.com/anywhere-kids/100-websites-for-kids,exact hostname in retrieved source,not_measured
+timeforkids.com,giao_duc,allow,False,,new_source_matched,https://mommypoppins.com/anywhere-kids/100-websites-for-kids,exact hostname in retrieved source,not_measured
+getepic.com,giao_duc,allow,False,,new_source_matched,https://mommypoppins.com/anywhere-kids/100-websites-for-kids,exact hostname in retrieved source,not_measured
+factmonster.com,giao_duc,allow,False,,new_source_matched,https://mommypoppins.com/anywhere-kids/100-websites-for-kids,exact hostname in retrieved source,not_measured
+pbskids.org,giai_tri,quota_limited,False,,preserved_FINAL,https://mommypoppins.com/anywhere-kids/100-websites-for-kids,hostname present in retrieved source; retained category,not_measured
+kids.nationalgeographic.com,giai_tri,quota_limited,False,,preserved_FINAL,https://mommypoppins.com/anywhere-kids/100-websites-for-kids,hostname present in retrieved source; retained category,not_measured
+storyberries.com,giai_tri,quota_limited,False,,preserved_FINAL,https://www.storyberries.com/terms-and-conditions-of-use/,hostname present in retrieved source; retained category,not_measured
+storynory.com,giai_tri,quota_limited,False,,preserved_FINAL,https://mommypoppins.com/anywhere-kids/100-websites-for-kids,hostname present in retrieved source; retained category,not_measured
+funbrain.com,giai_tri,quota_limited,False,,preserved_FINAL,https://mommypoppins.com/anywhere-kids/100-websites-for-kids,hostname present in retrieved source; retained category,not_measured
+highlightskids.com,giai_tri,quota_limited,False,,preserved_FINAL,https://mommypoppins.com/anywhere-kids/100-websites-for-kids,hostname present in retrieved source; retained category,not_measured
+sesamestreet.org,giai_tri,quota_limited,False,,preserved_FINAL,https://www.commonsensemedia.org/lists/educational-websites,hostname present in retrieved source; retained category,not_measured
+scholastic.com,giai_tri,quota_limited,False,,preserved_FINAL,https://mommypoppins.com/anywhere-kids/100-websites-for-kids,hostname present in retrieved source; retained category,not_measured
+sciencekids.co.nz,giai_tri,quota_limited,False,,preserved_FINAL,https://www.sciencekids.co.nz/,hostname present in retrieved source; retained category,not_measured
+natgeokids.com,giai_tri,quota_limited,False,,preserved_FINAL,https://www.natgeokids.com/uk/privacy-policy/,hostname present in retrieved source; retained category,not_measured
+youtube.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+netflix.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+vimeo.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+twitch.tv,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+imdb.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+bilibili.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+dailymotion.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+primevideo.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+disneyplus.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+paramountplus.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+crunchyroll.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+hulu.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+hbomax.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+plex.tv,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+disney.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+pluto.tv,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+peacocktv.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+hotstar.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+itv.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/entertainment/,exact hostname in retrieved source,not_measured
+fptplay.vn,giai_tri,quota_limited,False,,new_source_matched,https://filmatlas.halawi.org/directory/streaming/,exact hostname in retrieved source,not_measured
+iqiyi.com,giai_tri,quota_limited,False,,new_source_matched,https://filmatlas.halawi.org/directory/streaming/,exact hostname in retrieved source,not_measured
+youku.com,giai_tri,quota_limited,False,,new_source_matched,https://filmatlas.halawi.org/directory/streaming/,exact hostname in retrieved source,not_measured
+v.qq.com,giai_tri,quota_limited,False,,new_source_matched,https://filmatlas.halawi.org/directory/streaming/,exact hostname in retrieved source,not_measured
+spotify.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/music/,exact hostname in retrieved source,not_measured
+soundcloud.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/music/,exact hostname in retrieved source,not_measured
+audible.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/music/,exact hostname in retrieved source,not_measured
+pandora.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/music/,exact hostname in retrieved source,not_measured
+deezer.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/music/,exact hostname in retrieved source,not_measured
+shazam.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/music/,exact hostname in retrieved source,not_measured
+tidal.com,giai_tri,quota_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/music/,exact hostname in retrieved source,not_measured
+facebook.com,mang_xa_hoi,block,False,,preserved_FINAL,https://www.sitemetrics.com/categories/social/,hostname present in retrieved source; retained category,not_measured
+instagram.com,mang_xa_hoi,block,False,,preserved_FINAL,https://www.sitemetrics.com/categories/social/,hostname present in retrieved source; retained category,not_measured
+threads.net,mang_xa_hoi,block,False,,preserved_FINAL,https://dir.wc.ca/social/,hostname present in retrieved source; retained category,not_measured
+x.com,mang_xa_hoi,block,False,,preserved_FINAL,https://www.sitemetrics.com/categories/social/,hostname present in retrieved source; retained category,not_measured
+tiktok.com,mang_xa_hoi,block,False,,preserved_FINAL,https://www.sitemetrics.com/categories/social/,hostname present in retrieved source; retained category,not_measured
+pinterest.com,mang_xa_hoi,block,False,,preserved_FINAL,https://www.sitemetrics.com/categories/social/,hostname present in retrieved source; retained category,not_measured
+linkedin.com,mang_xa_hoi,block,False,,preserved_FINAL,https://www.sitemetrics.com/categories/social/,hostname present in retrieved source; retained category,not_measured
+snapchat.com,mang_xa_hoi,block,False,,preserved_FINAL,https://www.sitemetrics.com/categories/social/,hostname present in retrieved source; retained category,not_measured
+reddit.com,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+discord.com,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+tumblr.com,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+bsky.app,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+weibo.com,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+vk.com,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+ok.ru,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+quora.com,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+flickr.com,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+medium.com,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+blogger.com,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+imgur.com,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+douyin.com,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+xiaohongshu.com,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+nextdoor.com,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+zhihu.com,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+pikabu.ru,mang_xa_hoi,block,False,,new_source_matched,https://www.sitemetrics.com/categories/social/,exact hostname in retrieved source,not_measured
+mastodon.social,mang_xa_hoi,block,False,,new_source_matched,https://dir.wc.ca/social/,exact hostname in retrieved source,not_measured
+minds.com,mang_xa_hoi,block,False,,new_source_matched,https://dir.wc.ca/social/,exact hostname in retrieved source,not_measured
+gettr.com,mang_xa_hoi,block,False,,new_source_matched,https://dir.wc.ca/social/,exact hostname in retrieved source,not_measured
+locals.com,mang_xa_hoi,block,False,,new_source_matched,https://dir.wc.ca/social/,exact hostname in retrieved source,not_measured
+mewe.com,mang_xa_hoi,block,False,,new_source_matched,https://dir.wc.ca/forums/,exact hostname in retrieved source,not_measured
+chess.com,tro_choi,schedule_limited,False,,preserved_FINAL,https://www.sitemetrics.com/categories/games/,hostname present in retrieved source; retained category,not_measured
+lichess.org,tro_choi,schedule_limited,False,,preserved_FINAL,https://www.sitemetrics.com/categories/games/,hostname present in retrieved source; retained category,not_measured
+chesskid.com,tro_choi,schedule_limited,False,,preserved_FINAL,https://www.chesskid.com/?updateLanguage=1,hostname present in retrieved source; retained category,not_measured
+coolmathgames.com,tro_choi,schedule_limited,False,,preserved_FINAL,https://mommypoppins.com/anywhere-kids/100-websites-for-kids,hostname present in retrieved source; retained category,not_measured
+mathplayground.com,tro_choi,schedule_limited,False,,preserved_FINAL,https://www.mathplayground.com/what-is-math-playground.html,hostname present in retrieved source; retained category,not_measured
+abcya.com,tro_choi,schedule_limited,False,,preserved_FINAL,https://mommypoppins.com/anywhere-kids/100-websites-for-kids,hostname present in retrieved source; retained category,not_measured
+scratch.mit.edu,tro_choi,schedule_limited,False,,preserved_FINAL,https://mommypoppins.com/anywhere-kids/100-websites-for-kids,hostname present in retrieved source; retained category,not_measured
+epicgames.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+roblox.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+steampowered.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+nintendo.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+ea.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+itch.io,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+playstation.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+poki.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+xbox.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+crazygames.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+supercell.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+riotgames.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+battle.net,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+rockstargames.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+minecraft.net,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+pokemon.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+blizzard.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+ubisoft.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+gog.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+fortnite.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+hoyoverse.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+activision.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+nexon.com,tro_choi,schedule_limited,False,,new_source_matched,https://www.sitemetrics.com/categories/games/,exact hostname in retrieved source,not_measured
+khongphuhop-sim-01.example.org,khong_phu_hop,block,False,,intentional_safe_simulation,https://www.iana.org/help/example-domains,Reserved example.org; intentionally synthetic; lecturer requires 10 safe simulations,not_applicable
+khongphuhop-sim-02.example.org,khong_phu_hop,block,False,,intentional_safe_simulation,https://www.iana.org/help/example-domains,Reserved example.org; intentionally synthetic; lecturer requires 10 safe simulations,not_applicable
+khongphuhop-sim-03.example.org,khong_phu_hop,block,False,,intentional_safe_simulation,https://www.iana.org/help/example-domains,Reserved example.org; intentionally synthetic; lecturer requires 10 safe simulations,not_applicable
+khongphuhop-sim-04.example.org,khong_phu_hop,block,False,,intentional_safe_simulation,https://www.iana.org/help/example-domains,Reserved example.org; intentionally synthetic; lecturer requires 10 safe simulations,not_applicable
+khongphuhop-sim-05.example.org,khong_phu_hop,block,False,,intentional_safe_simulation,https://www.iana.org/help/example-domains,Reserved example.org; intentionally synthetic; lecturer requires 10 safe simulations,not_applicable
+khongphuhop-sim-06.example.org,khong_phu_hop,block,False,,intentional_safe_simulation,https://www.iana.org/help/example-domains,Reserved example.org; intentionally synthetic; lecturer requires 10 safe simulations,not_applicable
+khongphuhop-sim-07.example.org,khong_phu_hop,block,False,,intentional_safe_simulation,https://www.iana.org/help/example-domains,Reserved example.org; intentionally synthetic; lecturer requires 10 safe simulations,not_applicable
+khongphuhop-sim-08.example.org,khong_phu_hop,block,False,,intentional_safe_simulation,https://www.iana.org/help/example-domains,Reserved example.org; intentionally synthetic; lecturer requires 10 safe simulations,not_applicable
+khongphuhop-sim-09.example.org,khong_phu_hop,block,False,,intentional_safe_simulation,https://www.iana.org/help/example-domains,Reserved example.org; intentionally synthetic; lecturer requires 10 safe simulations,not_applicable
+khongphuhop-sim-10.example.org,khong_phu_hop,block,False,,intentional_safe_simulation,https://www.iana.org/help/example-domains,Reserved example.org; intentionally synthetic; lecturer requires 10 safe simulations,not_applicable
+dns.google,chua_phan_loai,block_doh,False,doh_endpoint,preserved_FINAL,https://webvpn.org/encryption/dns-over-https-servers/,hostname present in retrieved source; retained category,not_measured
+cloudflare-dns.com,chua_phan_loai,block_doh,False,doh_endpoint,preserved_FINAL,https://webvpn.org/encryption/dns-over-https-servers/,hostname present in retrieved source; retained category,not_measured
+dns.quad9.net,chua_phan_loai,block_doh,False,doh_endpoint,preserved_FINAL,https://webvpn.org/encryption/dns-over-https-servers/,hostname present in retrieved source; retained category,not_measured
+doh.opendns.com,chua_phan_loai,block_doh,False,doh_endpoint,preserved_FINAL,https://vmheaven.io/blog/guides/public-dns-servers,hostname present in retrieved source; retained category,not_measured
+dns.adguard-dns.com,chua_phan_loai,block_doh,False,doh_endpoint,preserved_FINAL,https://webvpn.org/encryption/dns-over-https-servers/,hostname present in retrieved source; retained category,not_measured
+amazon.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+ebay.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+aliexpress.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+etsy.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+alibaba.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+walmart.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+temu.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+target.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+homedepot.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+rakuten.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+bestbuy.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+nike.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+ikea.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+shein.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+taobao.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+flipkart.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+costco.com,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+shop.app,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.sitemetrics.com/categories/shopping/,exact hostname in retrieved source,not_measured
+shopee.vn,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.similarweb.com/top-websites/vietnam/e-commerce-and-shopping/marketplace/,exact hostname in retrieved source,not_measured
+lazada.vn,chua_phan_loai,warn_or_block,False,,new_source_matched,https://www.similarweb.com/top-websites/vietnam/e-commerce-and-shopping/marketplace/,exact hostname in retrieved source,not_measured

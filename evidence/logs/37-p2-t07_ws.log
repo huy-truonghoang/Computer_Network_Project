@@ -1,0 +1,167 @@
+=== t07_ws_client ===
+EXIT=0 TIME=13.01s
+--- STDOUT ---
+
+--- STDERR ---
+test_heartbeat_retry_and_expiration_with_persistent_result (tests.integration.test_t07_ws_client.T07CommandDeliveryIntegrationTests.test_heartbeat_retry_and_expiration_with_persistent_result) ... 2026-12-29 14:48:23,257 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 14:48:23,346 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 14:48:23,365 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 14:48:23,377 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 14:48:23,408 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 14:48:23,456 INFO HTTP Request: POST http://127.0.0.1/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:23,503 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 14:48:23,521 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 14:48:23,575 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 14:48:23,575 INFO Heartbeat accepted; applied=v1 server=v1
+2026-12-29 14:48:23,595 INFO Command id=1 action=add_time issue_to_ack_ms=158.2 delivery_ms=27.9 exec_ms=130.3
+2026-12-29 14:48:23,596 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+2026-12-29 14:48:23,596 INFO Heartbeat command id=1 result=ack delivered
+2026-12-29 14:48:23,629 INFO HTTP Request: POST http://127.0.0.1/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:23,643 INFO HTTP Request: POST http://127.0.0.1/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:23,660 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+ok
+test_reconnect_resends_same_signature_and_replays_ack_after_restart (tests.integration.test_t07_ws_client.T07CommandDeliveryIntegrationTests.test_reconnect_resends_same_signature_and_replays_ack_after_restart) ... 2026-12-29 14:48:24,100 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 14:48:24,184 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 14:48:24,209 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 14:48:24,226 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 14:48:24,270 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 14:48:24,320 INFO HTTP Request: POST http://127.0.0.1/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:24,379 INFO Received WebSocket command id=1
+2026-12-29 14:48:24,380 INFO Command id=1 result=ack sent process_ms=0.0
+2026-12-29 14:48:24,398 INFO Command id=1 action=add_time issue_to_ack_ms=103.3 delivery_ms=29.9 exec_ms=73.3
+2026-12-29 14:48:24,404 INFO Received WebSocket command id=1
+2026-12-29 14:48:24,406 INFO Command id=1 result=ack sent process_ms=0.0
+2026-12-29 14:48:24,448 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+ok
+test_signed_websocket_client_recovers_after_losing_ack (tests.integration.test_t07_ws_client.T07CommandDeliveryIntegrationTests.test_signed_websocket_client_recovers_after_losing_ack) ... 2026-12-29 14:48:24,955 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 14:48:25,020 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 14:48:25,034 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 14:48:25,046 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 14:48:25,065 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 14:48:25,094 INFO HTTP Request: POST http://127.0.0.1/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:25,127 INFO WebSocket connected for device_id=1
+2026-12-29 14:48:25,127 INFO Received WebSocket command id=1
+2026-12-29 14:48:25,143 WARNING WebSocket connection error (EOFError)
+2026-12-29 14:48:25,217 INFO WebSocket connected for device_id=1
+2026-12-29 14:48:25,218 INFO Received WebSocket command id=1
+2026-12-29 14:48:25,220 INFO Command id=1 result=ack sent process_ms=0.0
+2026-12-29 14:48:25,226 INFO Command id=1 action=add_time issue_to_ack_ms=138.0 delivery_ms=20.6 exec_ms=117.3
+2026-12-29 14:48:25,230 INFO Command id=1 ack_ok roundtrip_ms=0.0
+2026-12-29 14:48:25,230 INFO Server confirmed command ACK id=1
+ok
+test_tampering_wrong_device_and_expiration_with_real_t08_nack (tests.integration.test_t07_ws_client.T07CommandDeliveryIntegrationTests.test_tampering_wrong_device_and_expiration_with_real_t08_nack) ... 2026-12-29 14:48:25,662 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 14:48:25,751 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 14:48:25,773 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 14:48:25,788 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 14:48:25,812 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 14:48:25,884 INFO HTTP Request: POST http://127.0.0.1/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:25,929 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 14:48:25,955 WARNING Command id=1 nack reason=invalid_signature retryable=True
+2026-12-29 14:48:25,956 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+2026-12-29 14:48:25,962 WARNING Command id=1 nack reason=invalid_signature retryable=True
+2026-12-29 14:48:25,963 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+2026-12-29 14:48:25,976 WARNING Command id=1 nack reason=wrong_device retryable=True
+2026-12-29 14:48:25,977 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+2026-12-29 14:48:26,018 INFO Command id=1 action=add_time issue_to_ack_ms=177.3 delivery_ms=50.6 exec_ms=126.7
+2026-12-29 14:48:26,019 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+2026-12-29 14:48:26,038 INFO HTTP Request: POST http://127.0.0.1/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:26,083 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 14:48:26,093 WARNING Command id=2 expired overdue_sec=0.00
+2026-12-29 14:48:26,113 WARNING Command id=2 nack reason=expired retryable=False
+2026-12-29 14:48:26,114 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+ok
+test_websocket_temporary_nack_retries_and_permanent_nack_stops (tests.integration.test_t07_ws_client.T07CommandDeliveryIntegrationTests.test_websocket_temporary_nack_retries_and_permanent_nack_stops) ... 2026-12-29 14:48:26,757 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 14:48:26,822 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 14:48:26,851 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 14:48:26,871 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 14:48:26,904 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 14:48:26,952 INFO HTTP Request: POST http://127.0.0.1/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:26,990 INFO Received WebSocket command id=1
+2026-12-29 14:48:27,000 INFO Command id=1 result=temporary_failure sent process_ms=15.0
+2026-12-29 14:48:27,006 WARNING Command id=1 nack reason=temporary_failure retryable=True
+2026-12-29 14:48:27,013 INFO Received WebSocket command id=1
+2026-12-29 14:48:27,036 INFO Command id=1 result=rejected sent process_ms=16.0
+2026-12-29 14:48:27,041 WARNING Command id=1 nack reason=rejected retryable=False
+2026-12-29 14:48:27,072 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+ok
+test_end_to_end_t08_commands_refresh_ping_and_reconnect (tests.integration.test_t07_ws_client.T07T08WebSocketIntegrationTests.test_end_to_end_t08_commands_refresh_ping_and_reconnect) ... 2026-12-29 14:48:28,157 INFO HTTP Request: POST http://127.0.0.1:49735/parents "HTTP/1.1 201 Created"
+2026-12-29 14:48:28,226 INFO HTTP Request: POST http://127.0.0.1:49735/auth/login "HTTP/1.1 200 OK"
+2026-12-29 14:48:28,255 INFO HTTP Request: POST http://127.0.0.1:49735/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 14:48:28,268 INFO HTTP Request: POST http://127.0.0.1:49735/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 14:48:28,337 INFO HTTP Request: POST http://127.0.0.1:49735/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:28,414 INFO WebSocket connected for device_id=1
+2026-12-29 14:48:28,417 INFO Received WebSocket command id=1
+2026-12-29 14:48:28,430 INFO Command id=1 result=ack sent process_ms=15.0
+2026-12-29 14:48:28,439 INFO Command id=1 ack_ok roundtrip_ms=16.0
+2026-12-29 14:48:28,440 INFO Server confirmed command ACK id=1
+2026-12-29 14:48:28,491 INFO Received WebSocket command id=2
+2026-12-29 14:48:28,493 INFO HTTP Request: POST http://127.0.0.1:49735/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:28,500 INFO Command id=2 result=ack sent process_ms=15.0
+2026-12-29 14:48:28,506 INFO Command id=2 ack_ok roundtrip_ms=0.0
+2026-12-29 14:48:28,506 INFO Server confirmed command ACK id=2
+2026-12-29 14:48:28,539 INFO Received WebSocket command id=3
+2026-12-29 14:48:28,540 INFO HTTP Request: POST http://127.0.0.1:49735/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:28,548 INFO Command id=3 result=ack sent process_ms=15.0
+2026-12-29 14:48:28,565 INFO Command id=3 ack_ok roundtrip_ms=16.0
+2026-12-29 14:48:28,565 INFO Server confirmed command ACK id=3
+2026-12-29 14:48:28,634 INFO HTTP Request: POST http://127.0.0.1:49735/devices/requests "HTTP/1.1 201 Created"
+2026-12-29 14:48:28,667 INFO Received WebSocket command id=4
+2026-12-29 14:48:28,669 INFO HTTP Request: POST http://127.0.0.1:49735/requests/1/review "HTTP/1.1 200 OK"
+2026-12-29 14:48:28,677 INFO Command id=4 result=ack sent process_ms=15.0
+2026-12-29 14:48:28,683 INFO Command id=4 ack_ok roundtrip_ms=0.0
+2026-12-29 14:48:28,683 INFO Server confirmed command ACK id=4
+2026-12-29 14:48:29,657 WARNING WebSocket connection error (ConnectionClosedOK)
+2026-12-29 14:48:29,696 INFO HTTP Request: POST http://127.0.0.1:49735/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:29,729 INFO WebSocket connected for device_id=1
+2026-12-29 14:48:29,730 INFO Received WebSocket command id=5
+2026-12-29 14:48:29,738 INFO Command id=5 result=ack sent process_ms=16.0
+2026-12-29 14:48:29,743 INFO Command id=5 ack_ok roundtrip_ms=0.0
+2026-12-29 14:48:29,743 INFO Server confirmed command ACK id=5
+ok
+test_purge_delivered_via_websocket_ack_opens_heartbeat_gate (tests.integration.test_t07_ws_client.T07T08WebSocketIntegrationTests.test_purge_delivered_via_websocket_ack_opens_heartbeat_gate) ... 2026-12-29 14:48:30,749 INFO HTTP Request: POST http://127.0.0.1:49745/parents "HTTP/1.1 201 Created"
+2026-12-29 14:48:30,812 INFO HTTP Request: POST http://127.0.0.1:49745/auth/login "HTTP/1.1 200 OK"
+2026-12-29 14:48:30,834 INFO HTTP Request: POST http://127.0.0.1:49745/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 14:48:30,843 INFO HTTP Request: POST http://127.0.0.1:49745/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 14:48:30,958 INFO HTTP Request: DELETE http://127.0.0.1:49745/children/1/data "HTTP/1.1 202 Accepted"
+2026-12-29 14:48:30,986 INFO WebSocket connected for device_id=1
+2026-12-29 14:48:30,988 INFO Received WebSocket command id=1
+2026-12-29 14:48:30,998 INFO Command id=1 result=ack sent process_ms=15.0
+2026-12-29 14:48:31,006 INFO Command id=1 ack_ok roundtrip_ms=0.0
+2026-12-29 14:48:31,006 INFO Server confirmed command ACK id=1
+2026-12-29 14:48:31,051 INFO HTTP Request: GET http://127.0.0.1:49745/children/1/purges/1 "HTTP/1.1 200 OK"
+ok
+test_revoked_device_enters_auth_failed_and_backs_off_cleanly (tests.integration.test_t07_ws_client.T07T08WebSocketIntegrationTests.test_revoked_device_enters_auth_failed_and_backs_off_cleanly) ... 2026-12-29 14:48:31,718 INFO HTTP Request: POST http://127.0.0.1:49752/parents "HTTP/1.1 201 Created"
+2026-12-29 14:48:31,779 INFO HTTP Request: POST http://127.0.0.1:49752/auth/login "HTTP/1.1 200 OK"
+2026-12-29 14:48:31,789 INFO HTTP Request: POST http://127.0.0.1:49752/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 14:48:31,795 INFO HTTP Request: POST http://127.0.0.1:49752/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 14:48:31,855 INFO HTTP Request: POST http://127.0.0.1:49752/devices/1/revoke "HTTP/1.1 200 OK"
+2026-12-29 14:48:31,874 WARNING WebSocket token refresh rejected (HTTP 401)
+2026-12-29 14:48:31,874 WARNING WebSocket authentication rejected (InvalidStatus)
+ok
+test_ws_server_clock_acks_first_attempt_when_local_clock_lags_20s (tests.integration.test_t07_ws_client.T07T08WebSocketIntegrationTests.test_ws_server_clock_acks_first_attempt_when_local_clock_lags_20s) ... 2026-12-29 14:48:32,518 INFO HTTP Request: POST http://127.0.0.1:49759/parents "HTTP/1.1 201 Created"
+2026-12-29 14:48:32,685 INFO HTTP Request: POST http://127.0.0.1:49759/auth/login "HTTP/1.1 200 OK"
+2026-12-29 14:48:32,702 INFO HTTP Request: POST http://127.0.0.1:49759/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 14:48:32,710 INFO HTTP Request: POST http://127.0.0.1:49759/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 14:48:32,807 INFO WebSocket connected for device_id=1
+2026-12-29 14:48:33,012 INFO Received WebSocket command id=1
+2026-12-29 14:48:33,013 INFO HTTP Request: POST http://127.0.0.1:49759/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:33,031 INFO Command id=1 result=ack sent process_ms=16.0
+2026-12-29 14:48:33,038 INFO Command id=1 ack_ok roundtrip_ms=0.0
+2026-12-29 14:48:33,038 INFO Server confirmed command ACK id=1
+2026-12-29 14:48:33,080 INFO Received WebSocket command id=2
+2026-12-29 14:48:33,081 INFO HTTP Request: POST http://127.0.0.1:49759/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:33,088 INFO Command id=2 result=ack sent process_ms=0.0
+2026-12-29 14:48:33,092 INFO Command id=2 ack_ok roundtrip_ms=15.0
+2026-12-29 14:48:33,092 INFO Server confirmed command ACK id=2
+2026-12-29 14:48:33,129 INFO Received WebSocket command id=3
+2026-12-29 14:48:33,130 INFO HTTP Request: POST http://127.0.0.1:49759/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:33,138 INFO Command id=3 result=ack sent process_ms=16.0
+2026-12-29 14:48:33,142 INFO Command id=3 ack_ok roundtrip_ms=0.0
+2026-12-29 14:48:33,143 INFO Server confirmed command ACK id=3
+ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 10.875s
+
+OK
+

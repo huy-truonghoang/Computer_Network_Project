@@ -1,0 +1,36 @@
+=== DATASET 210 APPROVED VALIDATION ===
+ZIP SHA256: 5f325fa83e458a1f84d16036618154ce94e25c2f2aa7b880bce148089cef5ca7
+Baseline domains_classification.json: 1beae92dbfc86f619c03260ba928311c35dfc6e3a5494f7c3c4f81d558b4b763
+Baseline test_domains_w2.json:        2d611eed43450735a0654638756786e6b9de44ff0d567a2a74bf9aa60788e735
+Approved domains_classification.json: a6f05c354c676421198fd04fe67acfeb7a86c11e858bb570de353ea542a88f6b
+Approved test_domains_w2.json:        1c4651e635a918e277cd0ba59c9c7c617f88894c79644dcda5653edd4a638534
+Approved OGK_Dataset_210_Sources.csv: 8ee5b38b16be9406f327d4b742b0f9d676530548879a2c3aa8d32f2ae8699d5d
+Total items: 210 (unique=210)
+Public with source: 200 | Intentional safe simulated: 10
+Simulated domains: ['khongphuhop-sim-01.example.org', 'khongphuhop-sim-02.example.org', 'khongphuhop-sim-03.example.org', 'khongphuhop-sim-04.example.org', 'khongphuhop-sim-05.example.org', 'khongphuhop-sim-06.example.org', 'khongphuhop-sim-07.example.org', 'khongphuhop-sim-08.example.org', 'khongphuhop-sim-09.example.org', 'khongphuhop-sim-10.example.org']
+Category counts: {'giao_duc': 75, 'giai_tri': 40, 'mang_xa_hoi': 30, 'tro_choi': 30, 'khong_phu_hop': 10, 'chua_phan_loai': 25}
+Action counts: {'allow': 75, 'quota_limited': 40, 'block': 40, 'schedule_limited': 30, 'block_doh': 5, 'warn_or_block': 20}
+DoH endpoints preserved (5/5): ['cloudflare-dns.com', 'dns.adguard-dns.com', 'dns.google', 'dns.quad9.net', 'doh.opendns.com']
+NT6 exempt: old=15 -> new=22 (old subset preserved=True)
+NT6 domains: ['agu.edu.vn', 'cam.ac.uk', 'ctu.edu.vn', 'hanu.edu.vn', 'harvard.edu', 'hcmier.edu.vn', 'hcmiu.edu.vn', 'hcmue.edu.vn', 'hcmus.edu.vn', 'hcmussh.edu.vn', 'hcmut.edu.vn', 'hust.edu.vn', 'mit.edu', 'ox.ac.uk', 'ptnk.edu.vn', 'stanford.edu', 'ueh.edu.vn', 'uel.edu.vn', 'uhsvnu.edu.vn', 'uit.edu.vn', 'vnu.edu.vn', 'vnuhcm.edu.vn']
+W2 cases=60, edu_fp=20, block_benchmark=50, extra_lab_blacklist=27
+Extra lab blacklist overlap with production dataset: 0
+Extra lab blacklist overlap with 20 edu domains: 0
+--- Demo / Key Domains Impact ---
+  youtube.com: None -> quota_limited (category=giai_tri)
+  google.com: None -> None (category=None)
+  hcmus.edu.vn: allow -> allow (category=giao_duc)
+  tongdai111.vn: None -> None (category=None)
+  canhsatpccc.gov.vn: None -> None (category=None)
+  115.soytequangninh.gov.vn: None -> None (category=None)
+  facebook.com: block -> block (category=mang_xa_hoi)
+  tiktok.com: block -> block (category=mang_xa_hoi)
+  instagram.com: block -> block (category=mang_xa_hoi)
+  khanacademy.org: allow -> allow (category=giao_duc)
+  chess.com: schedule_limited -> schedule_limited (category=tro_choi)
+  wikipedia.org: None -> None (category=None)
+  shopee.vn: None -> warn_or_block (category=chua_phan_loai)
+  lazada.vn: None -> warn_or_block (category=chua_phan_loai)
+  reddit.com: None -> block (category=mang_xa_hoi)
+  discord.com: None -> block (category=mang_xa_hoi)
+ALL_VALIDATION_CHECKS_PASSED=True

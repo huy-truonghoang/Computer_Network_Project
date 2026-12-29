@@ -1,0 +1,24 @@
+﻿=== VERIFY D:\OGK-Transfer\FINAL VERSION\SHA256SUMS.txt ===
+Timestamp: 2026-12-29T11:22:40.9130996+07:00
+OGK-FINAL-source.zip : match=True expected=b7c5b2060a07bcd179fee9f85ec84498d1565c175e6513d05a5afe88cb02e5fb actual=b7c5b2060a07bcd179fee9f85ec84498d1565c175e6513d05a5afe88cb02e5fb
+OpenGuardKids-FINAL-win-x64.zip : match=True expected=a785ffe021e2622bf3f54a3f9c2644a0ec54bd828b67493ae4fe6aca8c7a7118 actual=a785ffe021e2622bf3f54a3f9c2644a0ec54bd828b67493ae4fe6aca8c7a7118
+README.md : match=True expected=49747d2f5075f000f08f98b54985badccfb84f38c03a56feaaecba25194f6e48 actual=49747d2f5075f000f08f98b54985badccfb84f38c03a56feaaecba25194f6e48
+FINAL_REPORT.md : match=True expected=c38d08fa6f6a569db9353fafd05b9de2cfeb556c4cb81b62d01a56846b84e05b actual=c38d08fa6f6a569db9353fafd05b9de2cfeb556c4cb81b62d01a56846b84e05b
+docs/INSTALLATION.md : match=True expected=d5e4b499a6e08cf1a73734ebe52f9099f81e4ce722e6a8bc9aa099c2dc7d5847 actual=d5e4b499a6e08cf1a73734ebe52f9099f81e4ce722e6a8bc9aa099c2dc7d5847
+docs/SERVER_SETUP.md : match=True expected=1fa7bad264b520e191762db5297bb3e9f95bc62b57baeb83f23d9908fec2488f actual=1fa7bad264b520e191762db5297bb3e9f95bc62b57baeb83f23d9908fec2488f
+docs/KNOWN_LIMITATIONS.md : match=True expected=d0b206526a0ff55c760c53045a532d87c5da6e274439c022c92cb7bc87c4a8ce actual=d0b206526a0ff55c760c53045a532d87c5da6e274439c022c92cb7bc87c4a8ce
+ALL_FINAL_VERSION_HASHES_MATCH=True
+
+=== QA BUNDLE SHA256 ===
+OGK_Deadline_QA.zip : 2d7fe99103aa3ea6444ae69115249f99165473268479036e791bbee69be1a95a
+
+=== VERIFY WORK DIR VS QA MANIFEST BEFORE HASHES ===
+scripts/t13_lab.py : before_match=True expected=84f712aa6c070868b23d2efc6e3c93b16fa27a26a05e5ba599dedce12d2a2d66 actual=84f712aa6c070868b23d2efc6e3c93b16fa27a26a05e5ba599dedce12d2a2d66
+tests/server/test_merge_2712_ui.js : before_match=True expected=0a96a9e1b2b93774e954c1d7d040362e5fa07627a89decf0322eaf062168783f actual=0a96a9e1b2b93774e954c1d7d040362e5fa07627a89decf0322eaf062168783f
+tests/agent/test_submission_safety.py : before_match=True expected=null actual=
+
+=== PARITY CHECK: work vs OGK-FINAL-source.zip ===
+prefix='OGK-FINAL-source/' checked=202 diffs=0 missing_in_work=0
+
+=== ROBOCOPY WORK -> QA WORK ===
+robocopy exit code: 1 (<=7 is success)

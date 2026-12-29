@@ -1,0 +1,359 @@
+=== int_t04_t05 ===
+TIMEOUT after 90.03s
+--- STDOUT ---
+
+--- STDERR ---
+test_app_policy_api_signature_cache_and_worker_ipc (tests.integration.test_t04_t05.T04T05IntegrationTests.test_app_policy_api_signature_cache_and_worker_ipc) ... 2026-12-29 11:30:29,953 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:30,043 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:30,060 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:30,072 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:30,101 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:30,181 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 401 Unauthorized"
+2026-12-29 11:30:30,209 INFO HTTP Request: POST http://127.0.0.1/devices/refresh "HTTP/1.1 200 OK"
+2026-12-29 11:30:30,242 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:30,261 INFO Policy saved version=2 targets=1
+2026-12-29 11:30:30,263 INFO HTTP Request: PUT http://127.0.0.1/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:30,284 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:30,284 INFO Heartbeat accepted; applied=v0 server=v2
+2026-12-29 11:30:30,291 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:30,291 INFO Verified Policy v2 queued
+2026-12-29 11:30:30,305 INFO Policy counter applied version=2
+2026-12-29 11:30:30,440 INFO HTTP Request: PUT http://127.0.0.1/children/1/policy "HTTP/1.1 422 Unprocessable Entity"
+2026-12-29 11:30:30,445 INFO HTTP Request: PUT http://127.0.0.1/children/1/policy "HTTP/1.1 422 Unprocessable Entity"
+2026-12-29 11:30:30,458 INFO Policy saved version=3 targets=1
+2026-12-29 11:30:30,461 INFO HTTP Request: PUT http://127.0.0.1/children/1/policy "HTTP/1.1 200 OK"
+ok
+test_batch_conflict_rolls_back_new_event_and_receipt (tests.integration.test_t04_t05.T04T05IntegrationTests.test_batch_conflict_rolls_back_new_event_and_receipt) ... 2026-12-29 11:30:30,903 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:30,986 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:31,004 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:31,018 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:31,037 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:31,110 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 401 Unauthorized"
+2026-12-29 11:30:31,119 INFO HTTP Request: POST http://127.0.0.1/devices/refresh "HTTP/1.1 200 OK"
+2026-12-29 11:30:31,150 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 201 Created"
+2026-12-29 11:30:31,176 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 409 Conflict"
+2026-12-29 11:30:31,203 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 201 Created"
+ok
+test_batch_rejects_wrong_device_child_and_epoch_without_inserting (tests.integration.test_t04_t05.T04T05IntegrationTests.test_batch_rejects_wrong_device_child_and_epoch_without_inserting) ... 2026-12-29 11:30:31,808 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:31,884 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:31,899 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:31,917 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:31,941 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:32,008 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 401 Unauthorized"
+2026-12-29 11:30:32,036 INFO HTTP Request: POST http://127.0.0.1/devices/refresh "HTTP/1.1 200 OK"
+2026-12-29 11:30:32,045 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 403 Forbidden"
+2026-12-29 11:30:32,051 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 403 Forbidden"
+2026-12-29 11:30:32,054 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 422 Unprocessable Entity"
+ok
+test_enroll_refresh_initial_update_restart_and_offline (tests.integration.test_t04_t05.T04T05IntegrationTests.test_enroll_refresh_initial_update_restart_and_offline) ... 2026-12-29 11:30:32,431 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:32,504 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:32,525 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:32,542 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:32,561 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:32,616 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 401 Unauthorized"
+2026-12-29 11:30:32,639 INFO HTTP Request: POST http://127.0.0.1/devices/refresh "HTTP/1.1 200 OK"
+2026-12-29 11:30:32,670 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:32,670 INFO Heartbeat accepted; applied=v0 server=v1
+2026-12-29 11:30:32,679 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:32,680 INFO Verified Policy v1 queued
+2026-12-29 11:30:32,694 INFO Policy counter applied version=1
+2026-12-29 11:30:32,724 INFO Policy saved version=2 targets=1
+2026-12-29 11:30:32,726 INFO HTTP Request: PUT http://127.0.0.1/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:32,739 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:32,739 INFO Heartbeat accepted; applied=v1 server=v2
+2026-12-29 11:30:32,744 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:32,745 INFO Verified Policy v2 queued
+FAIL
+test_family_budget_and_reward_roundtrip (tests.integration.test_t04_t05.T04T05IntegrationTests.test_family_budget_and_reward_roundtrip) ... 2026-12-29 11:30:33,178 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:33,265 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:33,281 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:33,298 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:33,333 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:33,427 INFO HTTP Request: GET http://127.0.0.1/family "HTTP/1.1 200 OK"
+2026-12-29 11:30:33,538 INFO HTTP Request: GET http://127.0.0.1/family/devices "HTTP/1.1 200 OK"
+2026-12-29 11:30:33,568 INFO HTTP Request: GET http://127.0.0.1/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:33,575 INFO HTTP Request: PUT http://127.0.0.1/children/1/policy "HTTP/1.1 422 Unprocessable Entity"
+2026-12-29 11:30:33,599 INFO Policy saved version=2 targets=1
+2026-12-29 11:30:33,602 INFO HTTP Request: PUT http://127.0.0.1/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:33,608 INFO HTTP Request: PUT http://127.0.0.1/children/1/policy "HTTP/1.1 409 Conflict"
+2026-12-29 11:30:33,619 INFO Policy saved version=3 targets=1
+2026-12-29 11:30:33,621 INFO HTTP Request: PUT http://127.0.0.1/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:33,634 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 401 Unauthorized"
+2026-12-29 11:30:33,650 INFO HTTP Request: POST http://127.0.0.1/devices/refresh "HTTP/1.1 200 OK"
+2026-12-29 11:30:33,683 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:33,683 INFO Heartbeat accepted; applied=v0 server=v3
+2026-12-29 11:30:33,690 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:33,690 INFO Verified Policy v3 queued
+2026-12-29 11:30:33,710 INFO Policy counter applied version=3
+2026-12-29 11:30:33,740 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:33,740 INFO Heartbeat accepted; applied=v3 server=v3
+2026-12-29 11:30:33,746 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:33,765 INFO HTTP Request: GET http://127.0.0.1/children/1/devices/1/rewards "HTTP/1.1 200 OK"
+2026-12-29 11:30:33,795 INFO Policy saved version=4 targets=1
+2026-12-29 11:30:33,798 INFO HTTP Request: PUT http://127.0.0.1/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:34,014 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:34,015 INFO Heartbeat accepted; applied=v3 server=v4
+2026-12-29 11:30:34,021 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:34,022 INFO Verified Policy v4 queued
+2026-12-29 11:30:34,044 INFO Policy counter applied version=4
+2026-12-29 11:30:34,059 INFO App enforcement rule=budget:game:1 pid=12848 outcome=terminated
+2026-12-29 11:30:34,071 INFO HTTP Request: POST http://127.0.0.1/children/1/devices/1/rewards "HTTP/1.1 403 Forbidden"
+2026-12-29 11:30:34,076 INFO HTTP Request: POST http://127.0.0.1/children/1/devices/999/rewards "HTTP/1.1 404 Not Found"
+2026-12-29 11:30:34,102 INFO HTTP Request: POST http://127.0.0.1/children/1/devices/1/rewards "HTTP/1.1 201 Created"
+2026-12-29 11:30:34,111 INFO HTTP Request: POST http://127.0.0.1/children/1/devices/1/rewards/9dfe10c4a77247288a18fe7a7ef4197e/approve "HTTP/1.1 409 Conflict"
+2026-12-29 11:30:34,120 INFO HTTP Request: GET http://127.0.0.1/devices/rewards "HTTP/1.1 200 OK"
+2026-12-29 11:30:34,133 INFO HTTP Request: POST http://127.0.0.1/devices/rewards/9dfe10c4a77247288a18fe7a7ef4197e/complete "HTTP/1.1 200 OK"
+2026-12-29 11:30:34,138 INFO HTTP Request: POST http://127.0.0.1/devices/rewards/9dfe10c4a77247288a18fe7a7ef4197e/complete "HTTP/1.1 200 OK"
+2026-12-29 11:30:34,145 INFO HTTP Request: GET http://127.0.0.1/devices/rewards "HTTP/1.1 200 OK"
+2026-12-29 11:30:34,156 INFO HTTP Request: GET http://127.0.0.1/devices/rewards "HTTP/1.1 200 OK"
+2026-12-29 11:30:34,172 INFO HTTP Request: POST http://127.0.0.1/children/1/devices/1/rewards/9dfe10c4a77247288a18fe7a7ef4197e/approve "HTTP/1.1 200 OK"
+2026-12-29 11:30:34,176 INFO HTTP Request: POST http://127.0.0.1/children/1/devices/1/rewards/9dfe10c4a77247288a18fe7a7ef4197e/approve "HTTP/1.1 200 OK"
+2026-12-29 11:30:34,182 INFO HTTP Request: GET http://127.0.0.1/devices/rewards "HTTP/1.1 200 OK"
+2026-12-29 11:30:34,214 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:34,214 INFO Heartbeat accepted; applied=v4 server=v4
+2026-12-29 11:30:34,221 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:34,265 INFO Command id=1 action=add_time issue_to_ack_ms=98.5 delivery_ms=19.1 exec_ms=79.5
+2026-12-29 11:30:34,267 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+2026-12-29 11:30:34,267 INFO Heartbeat command id=1 result=ack delivered
+2026-12-29 11:30:34,275 INFO HTTP Request: GET http://127.0.0.1/children/1/devices/1/rewards "HTTP/1.1 200 OK"
+ok
+test_family_https_session_and_revocation (tests.integration.test_t04_t05.T04T05IntegrationTests.test_family_https_session_and_revocation) ... 2026-12-29 11:30:35,186 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:35,267 INFO HTTP Request: POST https://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:35,286 INFO HTTP Request: POST https://127.0.0.1/auth/logout "HTTP/1.1 200 OK"
+2026-12-29 11:30:35,288 INFO HTTP Request: GET https://127.0.0.1/family/devices "HTTP/1.1 401 Unauthorized"
+2026-12-29 11:30:35,382 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:35,465 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:35,478 INFO HTTP Request: POST http://127.0.0.1/parents/2/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:35,489 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:35,514 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:35,579 INFO HTTP Request: GET http://127.0.0.1/family/devices "HTTP/1.1 200 OK"
+FAIL
+test_offline_then_batch_lost_ack_restart_and_local_retention (tests.integration.test_t04_t05.T04T05IntegrationTests.test_offline_then_batch_lost_ack_restart_and_local_retention) ... 2026-12-29 11:30:35,974 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:36,049 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:36,064 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:36,084 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:36,107 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:36,198 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 401 Unauthorized"
+2026-12-29 11:30:36,212 INFO HTTP Request: POST http://127.0.0.1/devices/refresh "HTTP/1.1 200 OK"
+2026-12-29 11:30:36,233 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 201 Created"
+2026-12-29 11:30:36,322 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 201 Created"
+2026-12-29 11:30:36,366 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 201 Created"
+ok
+test_policy_key_required_and_legacy_app_signature (tests.integration.test_t04_t05.T04T05IntegrationTests.test_policy_key_required_and_legacy_app_signature) ... 2026-12-29 11:30:36,919 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:36,985 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:36,998 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:37,008 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:37,032 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:37,094 INFO HTTP Request: GET http://127.0.0.1/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:37,112 INFO Policy saved version=2 targets=1
+2026-12-29 11:30:37,114 INFO HTTP Request: PUT http://127.0.0.1/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:37,118 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 401 Unauthorized"
+2026-12-29 11:30:37,134 INFO HTTP Request: POST http://127.0.0.1/devices/refresh "HTTP/1.1 200 OK"
+2026-12-29 11:30:37,142 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:37,146 INFO HTTP Request: PUT http://127.0.0.1/children/1/policy "HTTP/1.1 422 Unprocessable Entity"
+ok
+test_reject_tampered_policy_wrong_child_stale_policy_and_cache (tests.integration.test_t04_t05.T04T05IntegrationTests.test_reject_tampered_policy_wrong_child_stale_policy_and_cache) ... 2026-12-29 11:30:37,601 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:37,684 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:37,703 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:37,711 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:37,735 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:37,784 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 401 Unauthorized"
+2026-12-29 11:30:37,795 INFO HTTP Request: POST http://127.0.0.1/devices/refresh "HTTP/1.1 200 OK"
+2026-12-29 11:30:37,816 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:37,816 INFO Heartbeat accepted; applied=v0 server=v1
+2026-12-29 11:30:37,827 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:37,827 INFO Verified Policy v1 queued
+2026-12-29 11:30:37,843 INFO Policy counter applied version=1
+2026-12-29 11:30:37,873 INFO Policy saved version=2 targets=1
+2026-12-29 11:30:37,876 INFO HTTP Request: PUT http://127.0.0.1/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:37,891 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:37,891 INFO Heartbeat accepted; applied=v1 server=v2
+2026-12-29 11:30:37,896 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:37,915 WARNING Cached Policy rejected: Policy signature verification failed
+ok
+test_remote_purge_migrates_existing_commands_and_receipts (tests.integration.test_t04_t05.T04T05IntegrationTests.test_remote_purge_migrates_existing_commands_and_receipts) ... 2026-12-29 11:30:38,481 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:38,546 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:38,559 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:38,580 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:38,597 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:38,671 INFO HTTP Request: POST http://127.0.0.1/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 11:30:38,686 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 401 Unauthorized"
+2026-12-29 11:30:38,703 INFO HTTP Request: POST http://127.0.0.1/devices/refresh "HTTP/1.1 200 OK"
+2026-12-29 11:30:38,724 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 201 Created"
+2026-12-29 11:30:38,754 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 201 Created"
+2026-12-29 11:30:38,817 INFO HTTP Request: DELETE http://127.0.0.1/children/1/data "HTTP/1.1 202 Accepted"
+2026-12-29 11:30:38,859 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:38,878 INFO Command id=2 action=purge_events issue_to_ack_ms=53.5 delivery_ms=0.0 exec_ms=53.5
+2026-12-29 11:30:38,879 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+2026-12-29 11:30:38,879 INFO Heartbeat command id=2 result=ack delivered
+2026-12-29 11:30:38,900 INFO Command id=1 action=unlock issue_to_ack_ms=247.3 delivery_ms=172.2 exec_ms=75.0
+2026-12-29 11:30:38,902 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+2026-12-29 11:30:38,902 INFO Heartbeat command id=1 result=ack delivered
+2026-12-29 11:30:38,925 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+ok
+test_remote_purge_offline_restart_expiry_lost_ack_and_multiple_devices (tests.integration.test_t04_t05.T04T05IntegrationTests.test_remote_purge_offline_restart_expiry_lost_ack_and_multiple_devices) ... 2026-12-29 11:30:39,346 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:39,416 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:39,439 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:39,457 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:39,476 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:39,560 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 401 Unauthorized"
+2026-12-29 11:30:39,576 INFO HTTP Request: POST http://127.0.0.1/devices/refresh "HTTP/1.1 200 OK"
+2026-12-29 11:30:39,593 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 201 Created"
+2026-12-29 11:30:39,625 INFO HTTP Request: POST http://127.0.0.1/devices/requests "HTTP/1.1 201 Created"
+2026-12-29 11:30:39,634 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:39,643 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:39,710 INFO HTTP Request: GET http://127.0.0.1/devices/reports?period=day&timezone=UTC%2B7 "HTTP/1.1 200 OK"
+2026-12-29 11:30:39,723 INFO HTTP Request: GET http://127.0.0.1/devices/requests?limit=20 "HTTP/1.1 200 OK"
+2026-12-29 11:30:39,728 INFO HTTP Request: GET http://127.0.0.1/children/1/purges/ui "HTTP/1.1 200 OK"
+2026-12-29 11:30:39,733 INFO HTTP Request: DELETE http://127.0.0.1/children/1/data "HTTP/1.1 403 Forbidden"
+2026-12-29 11:30:39,749 INFO HTTP Request: DELETE http://127.0.0.1/children/1/data "HTTP/1.1 202 Accepted"
+2026-12-29 11:30:39,758 INFO HTTP Request: GET http://127.0.0.1/devices/reports?period=day&timezone=UTC%2B7 "HTTP/1.1 200 OK"
+2026-12-29 11:30:39,763 INFO HTTP Request: GET http://127.0.0.1/devices/requests?limit=20 "HTTP/1.1 200 OK"
+2026-12-29 11:30:39,771 INFO HTTP Request: DELETE http://127.0.0.1/children/1/data "HTTP/1.1 202 Accepted"
+2026-12-29 11:30:39,820 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 409 Conflict"
+2026-12-29 11:30:39,827 INFO HTTP Request: POST http://127.0.0.1/events "HTTP/1.1 409 Conflict"
+2026-12-29 11:30:39,832 INFO HTTP Request: POST http://127.0.0.1/events "HTTP/1.1 409 Conflict"
+2026-12-29 11:30:39,859 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:39,861 WARNING Command id=1 expired overdue_sec=0.00
+2026-12-29 11:30:40,261 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:40,272 WARNING Command result not confirmed (URLError)
+2026-12-29 11:30:40,287 INFO HTTP Request: GET http://127.0.0.1/children/1/purges/1 "HTTP/1.1 200 OK"
+2026-12-29 11:30:40,329 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 409 Conflict"
+2026-12-29 11:30:40,355 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:40,376 INFO Command id=2 action=purge_events issue_to_ack_ms=153.1 delivery_ms=0.0 exec_ms=153.1
+2026-12-29 11:30:40,378 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+2026-12-29 11:30:40,378 WARNING Command result not confirmed (URLError)
+2026-12-29 11:30:40,408 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:40,421 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 201 Created"
+2026-12-29 11:30:40,442 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 409 Conflict"
+2026-12-29 11:30:40,448 INFO HTTP Request: POST http://127.0.0.1/devices/requests "HTTP/1.1 201 Created"
+2026-12-29 11:30:40,454 INFO HTTP Request: GET http://127.0.0.1/children/1/purges/1 "HTTP/1.1 200 OK"
+2026-12-29 11:30:40,470 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:40,492 INFO Command id=3 action=purge_events issue_to_ack_ms=31.0 delivery_ms=0.0 exec_ms=31.0
+2026-12-29 11:30:40,492 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+2026-12-29 11:30:40,492 INFO Heartbeat command id=3 result=ack delivered
+2026-12-29 11:30:40,510 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:40,520 INFO HTTP Request: GET http://127.0.0.1/children/1/purges/1 "HTTP/1.1 200 OK"
+2026-12-29 11:30:40,529 INFO HTTP Request: DELETE http://127.0.0.1/children/1/data "HTTP/1.1 202 Accepted"
+2026-12-29 11:30:40,556 INFO HTTP Request: DELETE http://127.0.0.1/children/1/data "HTTP/1.1 202 Accepted"
+2026-12-29 11:30:40,564 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+2026-12-29 11:30:40,570 INFO HTTP Request: GET http://127.0.0.1/children/1/purges/2 "HTTP/1.1 200 OK"
+ok
+test_remote_purge_rolls_back_local_delete_and_rejects_bad_or_stale_commands (tests.integration.test_t04_t05.T04T05IntegrationTests.test_remote_purge_rolls_back_local_delete_and_rejects_bad_or_stale_commands) ... 2026-12-29 11:30:41,126 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:41,219 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:41,243 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:41,259 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:41,279 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:41,411 WARNING Command handler failed (IntegrityError)
+ok
+test_remote_purge_serializes_an_inflight_batch_in_both_orders (tests.integration.test_t04_t05.T04T05IntegrationTests.test_remote_purge_serializes_an_inflight_batch_in_both_orders) ... 2026-12-29 11:30:41,982 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:42,053 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:42,086 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:42,095 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:42,133 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:42,215 INFO HTTP Request: POST http://127.0.0.1/devices/refresh "HTTP/1.1 200 OK"
+2026-12-29 11:30:42,281 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 201 Created"
+2026-12-29 11:30:42,299 INFO HTTP Request: DELETE http://127.0.0.1/children/1/data "HTTP/1.1 202 Accepted"
+2026-12-29 11:30:42,380 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:42,474 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:42,501 INFO HTTP Request: POST http://127.0.0.1/parents/2/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:42,513 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:42,546 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:42,621 INFO HTTP Request: POST http://127.0.0.1/devices/refresh "HTTP/1.1 200 OK"
+2026-12-29 11:30:42,664 INFO HTTP Request: DELETE http://127.0.0.1/children/2/data "HTTP/1.1 202 Accepted"
+2026-12-29 11:30:42,678 INFO HTTP Request: POST http://127.0.0.1/events/batch "HTTP/1.1 409 Conflict"
+ok
+test_t07_agent_lifecycle_with_dns_apps_signed_ws_and_tray (tests.integration.test_t04_t05.T04T05IntegrationTests.test_t07_agent_lifecycle_with_dns_apps_signed_ws_and_tray)
+Real Agent/T08/SQLite/lab process; ASGI WS and in-memory IPC replace blocked transports. ... 2026-12-29 11:30:43,636 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:43,723 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:43,739 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:43,749 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:43,779 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:43,830 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 401 Unauthorized"
+2026-12-29 11:30:43,843 INFO HTTP Request: POST http://127.0.0.1/devices/refresh "HTTP/1.1 200 OK"
+2026-12-29 11:30:43,860 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:43,887 INFO Policy saved version=2 targets=1
+2026-12-29 11:30:43,890 INFO HTTP Request: PUT http://127.0.0.1/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:44,005 INFO Agent console started; Pipe ready to connect
+2026-12-29 11:30:44,016 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,043 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:44,043 INFO Heartbeat accepted; applied=v0 server=v2
+2026-12-29 11:30:44,049 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,049 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:44,051 INFO Verified Policy v2 queued
+2026-12-29 11:30:44,081 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,112 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,143 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,175 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,206 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,237 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,268 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,299 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,331 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,362 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,393 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,424 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,455 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,486 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,517 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,549 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,580 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,612 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,643 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,674 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,706 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,737 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,768 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,800 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,831 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,862 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,894 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,925 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,956 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:44,987 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:45,018 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 11:30:45,024 INFO Policy counter applied version=2
+2026-12-29 11:30:45,049 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:45,050 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:45,082 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:45,113 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:45,144 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:45,176 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:45,207 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:45,239 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:45,270 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:45,302 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:45,334 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:45,364 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:45,396 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:45,427 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:45,458 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:45,489 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:45,520 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:46,027 INFO HTTP Request: POST http://127.0.0.1/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:30:46,038 INFO App enforcement rule=app-live pid=27604 outcome=terminated
+2026-12-29 11:30:46,038 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:46,072 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:46,097 INFO Received WebSocket command id=1
+2026-12-29 11:30:46,098 INFO HTTP Request: POST http://127.0.0.1/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 11:30:46,099 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:30:46,130 INFO Tray session=None ready=True locked=False requested=True reason=emergency_lock
+2026-12-29 11:30:49,079 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:50,632 WARNING Emergency lock awaiting WTS confirmation session=None
+2026-12-29 11:30:50,633 INFO Command id=1 result=temporary_failure sent process_ms=4531.0
+2026-12-29 11:30:50,638 WARNING Command id=1 nack reason=temporary_failure retryable=True
+2026-12-29 11:30:50,643 INFO Command id=1 nack_ok roundtrip_ms=16.0
+2026-12-29 11:30:50,643 INFO Server confirmed command NACK id=1
+2026-12-29 11:30:51,141 WARNING Emergency lock awaiting WTS confirmation session=None
+2026-12-29 11:30:51,147 WARNING Command id=1 nack reason=temporary_failure retryable=True
+2026-12-29 11:30:51,148 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+2026-12-29 11:30:51,148 INFO Heartbeat command id=1 result=temporary_failure delivered
+2026-12-29 11:30:53,664 INFO Received WebSocket command id=1
+2026-12-29 11:30:53,668 WARNING Emergency lock awaiting WTS confirmation session=None
+2026-12-29 11:30:53,668 INFO Command id=1 result=temporary_failure sent process_ms=0.0
+2026-12-29 11:30:53,670 WARNING Command id=1 nack reason=temporary_failure retryable=True
+2026-12-29 11:30:53,673 INFO Command id=1 nack_ok roundtrip_ms=15.0
+2026-12-29 11:30:53,673 INFO Server confirmed command NACK id=1
+FAIL
+2026-12-29 11:31:23,795 INFO WS idle timeout evicting stale socket device_id=1
+

@@ -1,0 +1,609 @@
+=== agent_all ===
+EXIT=1 TIME=155.68s
+--- STDOUT ---
+T13 rollback -10800s 598.0 598.0 ['WARNING:root:policy_clock_rollback detected; quota remains restricted']
+T13 simulated hour expected=3180 actual=3179.794
+continuous_seconds=65.05 transitions=15
+T13 HTTPS/WSS mismatch rejected before headers; correct pin accepted
+
+--- STDERR ---
+test_budget_foreground_native_identity_session_and_group_enforcement (test_app_control.AppControlTests.test_budget_foreground_native_identity_session_and_group_enforcement) ... 2026-12-29 11:24:21,985 INFO App enforcement rule=budget:game:0 pid=25976 outcome=terminated
+ok
+test_cache_hit_invalidation_and_bounded_size (test_app_control.AppControlTests.test_cache_hit_invalidation_and_bounded_size) ... ok
+test_cache_rejects_file_changed_during_hash (test_app_control.AppControlTests.test_cache_rejects_file_changed_during_hash) ... ok
+test_contract_and_hash_priority_over_descriptive_name (test_app_control.AppControlTests.test_contract_and_hash_priority_over_descriptive_name) ... ok
+test_event_precedes_action_and_deduplicates_failed_block_after_restart (test_app_control.AppControlTests.test_event_precedes_action_and_deduplicates_failed_block_after_restart) ... 2026-12-29 11:24:22,186 WARNING App enforcement failed rule=lab-rule pid=26796 outcome=access_denied name=ogk-lab.exe
+2026-12-29 11:24:22,191 WARNING App enforcement failed rule=lab-rule pid=26796 outcome=access_denied name=ogk-lab.exe
+2026-12-29 11:24:22,269 WARNING App enforcement failed rule=lab-rule pid=26796 outcome=access_denied name=ogk-lab.exe
+2026-12-29 11:24:22,274 WARNING App enforcement failed rule=lab-rule pid=26796 outcome=access_denied name=ogk-lab.exe
+ok
+test_lifecycle_uses_same_scan_without_rules_and_restart_baselines (test_app_control.AppControlTests.test_lifecycle_uses_same_scan_without_rules_and_restart_baselines) ... ok
+test_native_critical_guard_prevents_termination (test_app_control.AppControlTests.test_native_critical_guard_prevents_termination) ... ok
+test_native_rejects_stale_process_identity (test_app_control.AppControlTests.test_native_rejects_stale_process_identity) ... ok
+test_pid_reuse_and_inaccessible_process_do_not_create_false_stop (test_app_control.AppControlTests.test_pid_reuse_and_inaccessible_process_do_not_create_false_stop) ... ok
+test_real_hash_block_survives_executable_rename_and_reaches_ipc (test_app_control.AppControlTests.test_real_hash_block_survives_executable_rename_and_reaches_ipc) ... 2026-12-29 11:24:23,262 INFO App enforcement rule=lab-rule pid=25812 outcome=terminated
+ok
+test_real_name_block_and_unmatched_process_is_allowed (test_app_control.AppControlTests.test_real_name_block_and_unmatched_process_is_allowed) ... 2026-12-29 11:24:23,455 INFO App enforcement rule=lab-rule pid=10968 outcome=terminated
+ok
+test_safe_skips_denied_access_and_rule_removal (test_app_control.AppControlTests.test_safe_skips_denied_access_and_rule_removal) ... ok
+test_system_directory_other_user_and_removed_rule_are_protected (test_app_control.AppControlTests.test_system_directory_other_user_and_removed_rule_are_protected) ... ok
+test_terminate_denied_is_reported_without_crashing (test_app_control.AppControlTests.test_terminate_denied_is_reported_without_crashing) ... 2026-12-29 11:24:23,741 WARNING App enforcement failed rule=lab-rule pid=24116 outcome=access_denied name=ogk-lab.exe
+ok
+test_bug01_dns_runtime_unblock_clears_notice_and_cooldown (test_demo_hotfix_tray_and_dns.DemoHotfixAgentTests.test_bug01_dns_runtime_unblock_clears_notice_and_cooldown) ... ok
+test_bug02_tk_same_title_tasks_isolated_5_files_and_reject_6th (test_demo_hotfix_tray_and_dns.DemoHotfixAgentTests.test_bug02_tk_same_title_tasks_isolated_5_files_and_reject_6th) ... ok
+test_add_time_persists_across_restart_even_before_first_counter_save (test_emergency_commands.EmergencyCommandsConsoleTests.test_add_time_persists_across_restart_even_before_first_counter_save) ... ok
+test_add_time_preserves_used_seconds_unblocks_after_grace_and_respects_locks (test_emergency_commands.EmergencyCommandsConsoleTests.test_add_time_preserves_used_seconds_unblocks_after_grace_and_respects_locks) ... 2026-12-29 11:24:25,619 INFO Workstation lock reason=emergency_lock; physical=False
+ok
+test_duplicate_add_time_across_threads_and_restart_persistence (test_emergency_commands.EmergencyCommandsConsoleTests.test_duplicate_add_time_across_threads_and_restart_persistence) ... 2026-12-29 11:24:25,804 INFO Workstation lock reason=emergency_lock; physical=False
+ok
+test_hmac_rejection_and_invalid_add_time_payload_do_not_mutate_state (test_emergency_commands.EmergencyCommandsConsoleTests.test_hmac_rejection_and_invalid_add_time_payload_do_not_mutate_state) ... 2026-12-29 11:24:25,887 WARNING Command id=3 expired overdue_sec=240.00
+ok
+test_lock_unlock_and_policy_conflicts_including_stale_lock_replay (test_emergency_commands.EmergencyCommandsConsoleTests.test_lock_unlock_and_policy_conflicts_including_stale_lock_replay) ... 2026-12-29 11:24:25,989 INFO Workstation lock reason=emergency_lock; physical=False
+2026-12-29 11:24:26,061 INFO Workstation lock reason=emergency_lock; physical=False
+2026-12-29 11:24:26,117 INFO Workstation lock reason=emergency_lock; physical=False
+ok
+test_os_lock_failure_defers_ack_and_recovers_on_tick_and_restart (test_emergency_commands.EmergencyCommandsConsoleTests.test_os_lock_failure_defers_ack_and_recovers_on_tick_and_restart) ... 2026-12-29 11:24:26,191 ERROR Could not request emergency workstation lock: desktop unavailable
+2026-12-29 11:24:26,559 INFO Workstation lock reason=emergency_lock; physical=True
+ok
+test_reward_atomic_retry_restart_conflict_and_ordinary_time (test_emergency_commands.EmergencyCommandsConsoleTests.test_reward_atomic_retry_restart_conflict_and_ordinary_time) ... 2026-12-29 11:24:26,680 WARNING Command handler failed (RuntimeError)
+ok
+test_reward_concurrent_different_ids (test_emergency_commands.EmergencyCommandsConsoleTests.test_reward_concurrent_different_ids) ... ok
+test_today_bonus_survives_old_counter_row_and_stale_usage_save (test_emergency_commands.EmergencyCommandsConsoleTests.test_today_bonus_survives_old_counter_row_and_stale_usage_save) ... ok
+test_tray_mode_never_calls_os_lock_and_sets_ipc_lock_requested (test_emergency_commands.EmergencyCommandsConsoleTests.test_tray_mode_never_calls_os_lock_and_sets_ipc_lock_requested) ... 2026-12-29 11:24:27,003 WARNING Emergency lock awaiting WTS confirmation session=None
+2026-12-29 11:24:27,015 INFO Emergency lock confirmed by WTS session=7
+ok
+test_evaluate_time_status_precedence (test_emergency_commands.EmergencyRulesUnitTests.test_evaluate_time_status_precedence) ... ok
+test_time_counter_bonus_preserves_used_policy_update_and_day_rollover (test_emergency_commands.EmergencyRulesUnitTests.test_time_counter_bonus_preserves_used_policy_update_and_day_rollover) ... ok
+test_discovery_sync_is_independent_of_heartbeat (test_final_app_fix.FinalAppFixTests.test_discovery_sync_is_independent_of_heartbeat) ... ok
+test_failed_hashes_are_bounded_and_retry_does_not_starve_later_apps (test_final_app_fix.FinalAppFixTests.test_failed_hashes_are_bounded_and_retry_does_not_starve_later_apps) ... ok
+test_fresh_observations_republish_after_purge_without_replaying_old_inventory (test_final_app_fix.FinalAppFixTests.test_fresh_observations_republish_after_purge_without_replaying_old_inventory) ... ok
+test_hash_cache_revalidates_content_and_allow_clears_tray_event (test_final_app_fix.FinalAppFixTests.test_hash_cache_revalidates_content_and_allow_clears_tray_event) ... 2026-12-29 11:24:27,342 INFO App enforcement rule=mines pid=51001 outcome=terminated
+2026-12-29 11:24:27,345 INFO App enforcement rule=mines pid=51002 outcome=terminated
+2026-12-29 11:24:27,356 INFO App enforcement rule=paint pid=51003 outcome=terminated
+ok
+test_real_windows_clones_block_both_then_allow_both_and_clear_ipc (test_final_app_fix.FinalAppFixTests.test_real_windows_clones_block_both_then_allow_both_and_clear_ipc) ... ERROR
+test_startup_hashes_mines_and_alias_in_first_scan_and_keeps_canonical_order (test_final_app_fix.FinalAppFixTests.test_startup_hashes_mines_and_alias_in_first_scan_and_keeps_canonical_order) ... ok
+test_sync_drains_more_than_100_apps_without_dropping_tail (test_final_app_fix.FinalAppFixTests.test_sync_drains_more_than_100_apps_without_dropping_tail) ... ok
+test_change_today_quota_resets_bonus_preserves_used_and_survives_reboot (test_fr01_quota_bonus.FR01QuotaBonusTests.test_change_today_quota_resets_bonus_preserves_used_and_survives_reboot) ... 2026-12-29 11:24:27,711 INFO FR-01 daily bonus reset to 0 for 2026-12-29 due to quota change
+2026-12-29 11:24:27,745 INFO FR-01 daily bonus reset to 0 for 2026-12-21 due to quota change
+ok
+test_same_quota_or_other_day_quota_keeps_bonus (test_fr01_quota_bonus.FR01QuotaBonusTests.test_same_quota_or_other_day_quota_keeps_bonus) ... 2026-12-29 11:24:27,814 INFO FR-01 daily bonus reset to 0 for 2026-12-29 due to quota change
+ok
+test_functional_2612 (unittest.loader._FailedTest.test_functional_2612) ... ERROR
+test_budget_banner (test_hotfix_2712.Hotfix.test_budget_banner) ... ok
+test_countdown_rearm_and_pause (test_hotfix_2712.Hotfix.test_countdown_rearm_and_pause) ... ok
+test_network_cycle (test_hotfix_2712.Hotfix.test_network_cycle) ... ok
+test_retry_only_before_snapshot (test_hotfix_2712.Hotfix.test_retry_only_before_snapshot) ... 2026-12-29 11:24:27,861 WARNING DNS preflight failed before snapshot, retry 1
+ok
+test_slow_sample_is_discarded_and_not_queued (test_hotfix_2712.Hotfix.test_slow_sample_is_discarded_and_not_queued) ... 2026-12-29 11:24:27,882 WARNING Foreground sample missed deadline; reporting activity without app
+ok
+test_child_audit_quota_override_and_friendly_status (test_merge_2712_ui.Merge2712TrayTests.test_child_audit_quota_override_and_friendly_status) ... ok
+test_pending_authoritative_flag_and_rewards_widget_coexist (test_merge_2712_ui.Merge2712TrayTests.test_pending_authoritative_flag_and_rewards_widget_coexist) ... ok
+test_numeric_handles_cleanup_and_ownership_transfer (test_pipe_client.PipeClientTests.test_numeric_handles_cleanup_and_ownership_transfer) ... ok
+test_real_missing_pipe_raises_file_not_found (test_pipe_client.PipeClientTests.test_real_missing_pipe_raises_file_not_found) ... ok
+test_wait_only_on_busy_and_propagate_access_denied (test_pipe_client.PipeClientTests.test_wait_only_on_busy_and_propagate_access_denied) ... FAIL
+test_win32_errors_keep_existing_caller_contract (test_pipe_client.PipeClientTests.test_win32_errors_keep_existing_caller_contract) ... ok
+test_abrupt_process_exit_preserves_committed_event_without_shutdown (test_policy_cache.EventQueueTests.test_abrupt_process_exit_preserves_committed_event_without_shutdown) ... ok
+test_app_rate_limit_persists_but_allows_stop_after_limit (test_policy_cache.EventQueueTests.test_app_rate_limit_persists_but_allows_stop_after_limit) ... ok
+test_bad_ack_preserves_entire_batch_and_wrong_scope_rolls_back (test_policy_cache.EventQueueTests.test_bad_ack_preserves_entire_batch_and_wrong_scope_rolls_back) ... ok
+test_concurrent_writers_and_reader_keep_all_committed_records (test_policy_cache.EventQueueTests.test_concurrent_writers_and_reader_keep_all_committed_records) ... ok
+test_database_failure_is_reported_instead_of_silent_event_loss (test_policy_cache.EventQueueTests.test_database_failure_is_reported_instead_of_silent_event_loss) ... ok
+test_dns_global_cap_and_atomic_marker_on_storage_failure (test_policy_cache.EventQueueTests.test_dns_global_cap_and_atomic_marker_on_storage_failure) ... ok
+test_dns_sampling_survives_restart_and_clock_rollback (test_policy_cache.EventQueueTests.test_dns_sampling_survives_restart_and_clock_rollback) ... ok
+test_duplicate_identifier_and_conflicting_payload (test_policy_cache.EventQueueTests.test_duplicate_identifier_and_conflicting_payload) ... ok
+test_invalid_contract_rejected_before_storage (test_policy_cache.EventQueueTests.test_invalid_contract_rejected_before_storage) ... ok
+test_m3_database_upgrade_preserves_pending_uuid_and_retains_acked_row (test_policy_cache.EventQueueTests.test_m3_database_upgrade_preserves_pending_uuid_and_retains_acked_row) ... ok
+test_restart_identity_isolation_fifo_and_non_consuming_read (test_policy_cache.EventQueueTests.test_restart_identity_isolation_fifo_and_non_consuming_read) ... ok
+test_sync_retries_offline_and_bad_ack_with_same_batch_then_recovers (test_policy_cache.EventQueueTests.test_sync_retries_offline_and_bad_ack_with_same_batch_then_recovers) ... 2026-12-29 11:24:31,418 WARNING Event batch remains pending (URLError)
+2026-12-29 11:24:31,427 WARNING Event batch remains pending (HTTP 429)
+2026-12-29 11:24:31,434 WARNING Event batch remains pending (ValueError)
+ok
+test_transaction_rollback_and_atomic_state_commit (test_policy_cache.EventQueueTests.test_transaction_rollback_and_atomic_state_commit) ... ok
+test_at_most_500_per_transaction_and_restart_continues (test_policy_cache.EventRetentionTests.test_at_most_500_per_transaction_and_restart_continues) ... ok
+test_cutoff_scope_and_idempotency_survive_restart (test_policy_cache.EventRetentionTests.test_cutoff_scope_and_idempotency_survive_restart) ... ok
+test_failed_delete_rolls_back_payloads_and_receipts (test_policy_cache.EventRetentionTests.test_failed_delete_rolls_back_payloads_and_receipts) ... ok
+test_purge_interleaves_with_enqueue_and_batch_ack (test_policy_cache.EventRetentionTests.test_purge_interleaves_with_enqueue_and_batch_ack) ... ok
+test_scheduler_runs_immediately_then_daily_even_after_sqlite_error (test_policy_cache.EventRetentionTests.test_scheduler_runs_immediately_then_daily_even_after_sqlite_error) ... 2026-12-29 11:24:34,216 WARNING Event retention transaction failed; retrying at the next maintenance run
+2026-12-29 11:24:34,217 INFO Purged 1 expired activity events
+ok
+test_counter_warning_lock_restart_and_atomic_failure (test_policy_cache.EventSourceIntegrationTests.test_counter_warning_lock_restart_and_atomic_failure) ... 2026-12-29 11:24:34,278 INFO Policy counter applied version=1
+2026-12-29 11:24:34,336 WARNING Quota warning: 5 minute(s) remaining
+2026-12-29 11:24:34,382 INFO Policy counter applied version=1
+ok
+test_dns_wire_pipeline_privacy_sampling_and_storage_failure (test_policy_cache.EventSourceIntegrationTests.test_dns_wire_pipeline_privacy_sampling_and_storage_failure) ... 2026-12-29 11:24:34,520 INFO Policy counter applied version=1
+2026-12-29 11:24:34,552 ERROR DNS event storage unavailable
+ok
+test_events_validate_against_current_server_event_create (test_policy_cache.EventSourceIntegrationTests.test_events_validate_against_current_server_event_create) ... 2026-12-29 11:24:34,605 INFO Policy counter applied version=1
+2026-12-29 11:24:34,927 WARNING Quota warning: 5 minute(s) remaining
+ok
+test_real_udp_block_to_sqlite_and_rate_limit_after_listener_restart (test_policy_cache.EventSourceIntegrationTests.test_real_udp_block_to_sqlite_and_rate_limit_after_listener_restart) ... 2026-12-29 11:24:35,059 INFO Policy counter applied version=1
+ok
+test_signed_commands_duplicate_restart_rejection_and_atomic_failure (test_policy_cache.EventSourceIntegrationTests.test_signed_commands_duplicate_restart_rejection_and_atomic_failure) ... 2026-12-29 11:24:35,583 INFO Policy counter applied version=1
+2026-12-29 11:24:35,609 WARNING Command handler failed (OperationalError)
+ok
+test_budget_limits_day_and_policy_validation (test_policy_cache.PolicyCacheTests.test_budget_limits_day_and_policy_validation) ... ok
+test_budget_offline_tray_tick_restart_and_atomic_failure (test_policy_cache.PolicyCacheTests.test_budget_offline_tray_tick_restart_and_atomic_failure) ... ERROR
+test_budget_signed_adapter_covers_limits_and_legacy (test_policy_cache.PolicyCacheTests.test_budget_signed_adapter_covers_limits_and_legacy) ... ok
+test_budget_switch_live_limit_and_global_quota (test_policy_cache.PolicyCacheTests.test_budget_switch_live_limit_and_global_quota) ... ERROR
+test_failed_policy_write_does_not_publish_new_version (test_policy_cache.PolicyCacheTests.test_failed_policy_write_does_not_publish_new_version) ... ERROR
+test_invalid_or_wrong_child_cache_does_not_fall_back_to_demo (test_policy_cache.PolicyCacheTests.test_invalid_or_wrong_child_cache_does_not_fall_back_to_demo) ... ok
+test_old_database_migrates_without_losing_usage (test_policy_cache.PolicyCacheTests.test_old_database_migrates_without_losing_usage) ... ok
+test_pending_policy_is_persisted_when_counter_applies_it (test_policy_cache.PolicyCacheTests.test_pending_policy_is_persisted_when_counter_applies_it) ... ERROR
+test_restart_restores_policy_and_usage_together (test_policy_cache.PolicyCacheTests.test_restart_restores_policy_and_usage_together) ... ok
+test_confirmation_restart_and_exact_boundary (test_policy_expiry.PolicyExpiryTests.test_confirmation_restart_and_exact_boundary) ... 2027-01-15 15:00:00,000 INFO Heartbeat accepted; applied=v0 server=v1
+2027-01-15 15:00:00,000 INFO Verified Policy v1 queued
+2027-01-15 15:00:01,000 INFO Policy counter applied version=1
+2027-01-22 15:00:01,000 INFO Policy counter applied version=1
+2027-01-22 15:00:01,000 INFO Workstation lock reason=policy_expired; physical=False
+ok
+test_enrolled_without_confirmation_and_legacy_cache_are_restricted (test_policy_expiry.PolicyExpiryTests.test_enrolled_without_confirmation_and_legacy_cache_are_restricted) ... 2027-01-15 15:00:01,000 INFO Policy counter applied version=1
+2027-01-15 15:00:01,000 INFO Workstation lock reason=policy_unconfirmed; physical=False
+ok
+test_expiry_preserves_only_essential_and_server_dns_exceptions (test_policy_expiry.PolicyExpiryTests.test_expiry_preserves_only_essential_and_server_dns_exceptions) ... ok
+test_ipc_requests_lock_in_tray_mode_while_policy_unconfirmed (test_policy_expiry.PolicyExpiryTests.test_ipc_requests_lock_in_tray_mode_while_policy_unconfirmed) ... ok
+test_monotonic_time_counts_with_frozen_wall_clock (test_policy_expiry.PolicyExpiryTests.test_monotonic_time_counts_with_frozen_wall_clock) ... ok
+test_restart_detects_clock_set_back_while_stopped (test_policy_expiry.PolicyExpiryTests.test_restart_detects_clock_set_back_while_stopped) ... 2027-01-15 15:00:00,000 INFO Heartbeat accepted; applied=v0 server=v1
+2027-01-15 15:00:00,000 INFO Verified Policy v1 queued
+2027-01-15 15:00:01,000 INFO Policy counter applied version=1
+2027-01-15 15:00:42,000 WARNING policy_clock_rollback at startup; quota remains restricted
+ok
+test_rollback_persists_and_only_verified_reconnect_renews (test_policy_expiry.PolicyExpiryTests.test_rollback_persists_and_only_verified_reconnect_renews) ... 2027-01-15 15:00:00,000 INFO Heartbeat accepted; applied=v0 server=v1
+2027-01-15 15:00:00,000 INFO Verified Policy v1 queued
+2027-01-15 15:00:01,000 INFO Policy counter applied version=1
+2027-01-15 15:00:33,000 WARNING policy_clock_rollback at startup; quota remains restricted
+2027-01-15 15:00:33,000 INFO Heartbeat accepted; applied=v1 server=v1
+2027-01-15 15:00:33,000 INFO Heartbeat accepted; applied=v1 server=v1
+2027-01-15 15:00:33,000 INFO Heartbeat accepted; applied=v1 server=v1
+ok
+test_t10_offline_ten_minutes_preserves_quota_policy_and_events_after_restart (test_policy_expiry.PolicyExpiryTests.test_t10_offline_ten_minutes_preserves_quota_policy_and_events_after_restart) ... 2027-01-15 15:00:00,000 INFO Heartbeat accepted; applied=v0 server=v1
+2027-01-15 15:00:00,000 INFO Verified Policy v1 queued
+2027-01-15 15:00:01,000 INFO Policy counter applied version=1
+2027-01-15 15:10:00,000 WARNING Quota warning: 10 minute(s) remaining
+ok
+test_bug05_excludes_only_internal_ogk_pythonw (test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_bug05_excludes_only_internal_ogk_pythonw) ... ok
+test_bug06_07_forward_tray_data_errors_and_audit_only (test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_bug06_07_forward_tray_data_errors_and_audit_only) ... 2026-12-29 11:24:50,367 WARNING Tray data command get_report failed (HTTP 500)
+2026-12-29 11:24:50,367 WARNING Tray data command get_report server unreachable (OSError)
+ok
+test_feat01_detected_app_queue_and_no_paths (test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_feat01_detected_app_queue_and_no_paths) ... ok
+test_feat01_hash_rename_update_and_similar_name_safety (test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_feat01_hash_rename_update_and_similar_name_safety) ... ok
+test_ux01_budget_warning_shows_app_and_group_with_fallback (test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_ux01_budget_warning_shows_app_and_group_with_fallback) ... ok
+test_ux02_single_instance_windows_and_ux03_reward_toast_once (test_rc1_apps_and_tray.Rc1AppsAndTrayTests.test_ux02_single_instance_windows_and_ux03_reward_toast_once) ... ok
+test_concurrent_udp_queries_do_not_block_behind_slow_upstream (test_rc1_dns_and_safesearch.Rc1DnsAndSafeSearchTests.test_concurrent_udp_queries_do_not_block_behind_slow_upstream) ... ok
+test_dataset_categories_count_and_benchmark_accuracy (test_rc1_dns_and_safesearch.Rc1DnsAndSafeSearchTests.test_dataset_categories_count_and_benchmark_accuracy) ... ok
+test_dns_dedup_fast_path_and_restart_persistence (test_rc1_dns_and_safesearch.Rc1DnsAndSafeSearchTests.test_dns_dedup_fast_path_and_restart_persistence) ... ok
+test_dns_rules_safesearch_contract_and_cache_flush_on_managed_change (test_rc1_dns_and_safesearch.Rc1DnsAndSafeSearchTests.test_dns_rules_safesearch_contract_and_cache_flush_on_managed_change) ... ok
+test_fast_nxdomain_soa_and_doh_canary (test_rc1_dns_and_safesearch.Rc1DnsAndSafeSearchTests.test_fast_nxdomain_soa_and_doh_canary) ... ok
+test_safesearch_all_engines_on_off_and_https_nodata (test_rc1_dns_and_safesearch.Rc1DnsAndSafeSearchTests.test_safesearch_all_engines_on_off_and_https_nodata) ... ok
+test_banner_routes (test_rc2_tray_dns.RC2.test_banner_routes) ... ok
+test_dns (test_rc2_tray_dns.RC2.test_dns) ... ok
+test_large_audit (test_rc2_tray_dns.RC2.test_large_audit) ... ok
+test_route (test_rc2_tray_dns.RC2.test_route) ... ok
+test_bug01_outside_dataset_dns_psl_and_internal_exclusion (test_rc3_dns_tray_apps.RC3DnsTrayAppsTests.test_bug01_outside_dataset_dns_psl_and_internal_exclusion) ... ok
+test_bug02_stale_app_and_dns_block_notices_clear_on_policy_update (test_rc3_dns_tray_apps.RC3DnsTrayAppsTests.test_bug02_stale_app_and_dns_block_notices_clear_on_policy_update) ... ok
+test_ux01_tray_budget_alert_order_and_text (test_rc3_dns_tray_apps.RC3DnsTrayAppsTests.test_ux01_tray_budget_alert_order_and_text) ... ok
+test_ux02_friendly_names_and_process_separation (test_rc3_dns_tray_apps.RC3DnsTrayAppsTests.test_ux02_friendly_names_and_process_separation) ... ok
+test_bug03_poller_closes_stale_pipe_handle_on_timeout (test_rc4_watchdog_and_rename.RC4WatchdogAndRenameTests.test_bug03_poller_closes_stale_pipe_handle_on_timeout) ... 2026-12-29 11:24:52,112 WARNING Tray cycle deadline phase=sample/pipe elapsed_ms=156 enqueue_ms=0 wait_ms=156
+ok
+test_bug03_sqlite_wal_enabled_on_stores (test_rc4_watchdog_and_rename.RC4WatchdogAndRenameTests.test_bug03_sqlite_wal_enabled_on_stores) ... ok
+test_bug03_terminate_does_not_hold_app_controller_lock (test_rc4_watchdog_and_rename.RC4WatchdogAndRenameTests.test_bug03_terminate_does_not_hold_app_controller_lock) ... 2026-12-29 11:24:52,230 INFO App enforcement rule=r1 pid=42424 outcome=terminated
+ok
+test_ux02_defender_protected_and_filecoauth_background (test_rc4_watchdog_and_rename.RC4WatchdogAndRenameTests.test_ux02_defender_protected_and_filecoauth_background) ... ok
+test_ux03_controller_tracks_canonical_rename_identity (test_rc4_watchdog_and_rename.RC4WatchdogAndRenameTests.test_ux03_controller_tracks_canonical_rename_identity) ... 2026-12-29 11:24:52,311 INFO App enforcement rule=r-sha pid=51515 outcome=terminated
+ok
+test_agent_secure_mode_counts_and_stops_with_idle_client (test_secure_pipe_native.SecurePipeNativeTests.test_agent_secure_mode_counts_and_stops_with_idle_client) ... skipped 'Set OGK_RUN_NATIVE_TESTS=1 for native Windows pipes'
+test_rejects_wrong_user_or_wrong_session_after_read (test_secure_pipe_native.SecurePipeNativeTests.test_rejects_wrong_user_or_wrong_session_after_read) ... skipped 'Set OGK_RUN_NATIVE_TESTS=1 for native Windows pipes'
+test_repeated_roundtrip_and_wakeup (test_secure_pipe_native.SecurePipeNativeTests.test_repeated_roundtrip_and_wakeup) ... skipped 'Set OGK_RUN_NATIVE_TESTS=1 for native Windows pipes'
+test_active_dns_and_existing_destination_are_refused (test_service_storage.ServiceStorageTests.test_active_dns_and_existing_destination_are_refused) ... ok
+test_default_and_explicit_dev_paths (test_service_storage.ServiceStorageTests.test_default_and_explicit_dev_paths) ... ok
+test_dpapi_roundtrip_and_tamper (test_service_storage.ServiceStorageTests.test_dpapi_roundtrip_and_tamper) ... ok
+test_failed_migration_never_publishes_destination (test_service_storage.ServiceStorageTests.test_failed_migration_never_publishes_destination) ... ok
+test_managed_acl_requires_only_system_and_admin (test_service_storage.ServiceStorageTests.test_managed_acl_requires_only_system_and_admin) ... ok
+test_migration_preserves_dpapi_quota_expiry_t07_and_wal (test_service_storage.ServiceStorageTests.test_migration_preserves_dpapi_quota_expiry_t07_and_wal) ... ok
+test_native_acl_creation_when_elevated (test_service_storage.ServiceStorageTests.test_native_acl_creation_when_elevated) ... skipped 'Native ProgramData ACL provisioning requires an elevated administrator'
+test_prepared_tree_publishes_config_and_data_together (test_service_storage.ServiceStorageTests.test_prepared_tree_publishes_config_and_data_together) ... ok
+test_missing_icon_requests_immediate_stop (test_submission_safety.SubmissionSafetyTests.test_missing_icon_requests_immediate_stop) ... ok
+test_nt6_no_lookalike_exception (test_submission_safety.SubmissionSafetyTests.test_nt6_no_lookalike_exception) ... ok
+test_nt6_overrides_blacklist (test_submission_safety.SubmissionSafetyTests.test_nt6_overrides_blacklist) ... ok
+test_nt6_policy_restriction (test_submission_safety.SubmissionSafetyTests.test_nt6_policy_restriction) ... ok
+test_tray_exited_and_stale_stop (test_submission_safety.SubmissionSafetyTests.test_tray_exited_and_stale_stop) ... 2026-12-29 11:24:52,608 WARNING Tray recovery started peer=exited; accounting suspended, policies retained
+2026-12-29 11:24:52,609 WARNING Tray recovery started peer=running; accounting suspended, policies retained
+2026-12-29 11:24:52,609 WARNING Tray recovery started peer=unknown; accounting suspended, policies retained
+ok
+test_tray_recovery_resets_deadline (test_submission_safety.SubmissionSafetyTests.test_tray_recovery_resets_deadline) ... 2026-12-29 11:24:52,609 WARNING Tray recovery started peer=unknown; accounting suspended, policies retained
+2026-12-29 11:24:52,609 INFO Tray recovered after 2.00s; stale interval excluded
+2026-12-29 11:24:52,609 WARNING Tray recovery started peer=unknown; accounting suspended, policies retained
+ok
+test_heartbeat_status_and_units (test_t04_rules_and_config.HeartbeatTests.test_heartbeat_status_and_units) ... ok
+test_reinitialization_restores_usage_from_sqlite (test_t04_rules_and_config.HeartbeatTests.test_reinitialization_restores_usage_from_sqlite) ... ok
+test_sixty_second_cadence_including_network_failure (test_t04_rules_and_config.HeartbeatTests.test_sixty_second_cadence_including_network_failure) ... ok
+test_stop_after_post_does_not_start_policy_get (test_t04_rules_and_config.HeartbeatTests.test_stop_after_post_does_not_start_policy_get) ... 2026-12-29 11:24:52,697 INFO Heartbeat accepted; applied=v1 server=v2
+ok
+test_recovery_configuration_and_readback (test_t04_rules_and_config.ServiceConfigTests.test_recovery_configuration_and_readback) ... ok
+test_service_start_and_stop_callbacks_without_scm (test_t04_rules_and_config.ServiceConfigTests.test_service_start_and_stop_callbacks_without_scm) ... 2026-12-29 11:24:52,808 INFO Service starting; secure Pipe; target session=None
+2026-12-29 11:24:52,809 WARNING Device is unpaired; starting with demo Policy
+ok
+test_valid_config_and_rejected_invalid_fields (test_t04_rules_and_config.ServiceConfigTests.test_valid_config_and_rejected_invalid_fields) ... ok
+test_hour_trace_with_idle_lock_and_irregular_ticks (test_t04_rules_and_config.TimeRulesTests.test_hour_trace_with_idle_lock_and_irregular_ticks) ... ok
+test_new_day_and_quota_update_preserve_correct_usage (test_t04_rules_and_config.TimeRulesTests.test_new_day_and_quota_update_preserve_correct_usage) ... ok
+test_schedule_idle_and_lock_pause_usage (test_t04_rules_and_config.TimeRulesTests.test_schedule_idle_and_lock_pause_usage) ... ok
+test_three_minute_quota_and_grace_deadline (test_t04_rules_and_config.TimeRulesTests.test_three_minute_quota_and_grace_deadline) ... ok
+test_warning_thresholds_and_no_repeat (test_t04_rules_and_config.TimeRulesTests.test_warning_thresholds_and_no_repeat) ... ok
+test_dead_watchdog_prevents_windows_dns_apply (test_t07_runtime.T07RuntimeTests.test_dead_watchdog_prevents_windows_dns_apply) ... 2026-12-29 11:24:52,893 INFO Windows DNS lease restored; original backup retained
+ok
+test_dns_settings_are_opt_in_and_validate_management (test_t07_runtime.T07RuntimeTests.test_dns_settings_are_opt_in_and_validate_management) ... ok
+test_domain_boundary_nt6_and_priority (test_t07_runtime.T07RuntimeTests.test_domain_boundary_nt6_and_priority) ... ok
+test_ephemeral_udp_port_unavailable_for_tcp (test_t07_runtime.T07RuntimeTests.test_ephemeral_udp_port_unavailable_for_tcp) ... ok
+test_failed_rollback_retains_backup_marker_and_closes_dns_listeners (test_t07_runtime.T07RuntimeTests.test_failed_rollback_retains_backup_marker_and_closes_dns_listeners) ... ok
+test_listener_group_closes_and_releases_lab_port (test_t07_runtime.T07RuntimeTests.test_listener_group_closes_and_releases_lab_port) ... ok
+test_live_rules_and_metadata_keep_whitelist_and_nt6_precedence (test_t07_runtime.T07RuntimeTests.test_live_rules_and_metadata_keep_whitelist_and_nt6_precedence) ... ok
+test_partial_bind_failure_closes_previously_bound_sockets (test_t07_runtime.T07RuntimeTests.test_partial_bind_failure_closes_previously_bound_sockets) ... ok
+test_powershell_restore_preserves_dhcp_and_refuses_unowned_changes (test_t07_runtime.T07RuntimeTests.test_powershell_restore_preserves_dhcp_and_refuses_unowned_changes) ... skipped 'powershell.exe execution policy blocks .ps1 files; no bypass enabled'
+test_safesearch_cname_and_fail_closed_response (test_t07_runtime.T07RuntimeTests.test_safesearch_cname_and_fail_closed_response) ... ok
+test_tray_renders_metadata_remaining_and_emergency_reason (test_t07_runtime.T07RuntimeTests.test_tray_renders_metadata_remaining_and_emergency_reason) ... FAIL
+test_windows_lease_apply_restore_and_watchdog_eof_are_mocked (test_t07_runtime.T07RuntimeTests.test_windows_lease_apply_restore_and_watchdog_eof_are_mocked) ... 2026-12-29 11:24:55,203 INFO Windows DNS lease restored; original backup retained
+2026-12-29 11:24:55,212 INFO Windows DNS lease restored; original backup retained
+ok
+test_wire_block_malformed_and_upstream_failure (test_t07_runtime.T07RuntimeTests.test_wire_block_malformed_and_upstream_failure) ... ok
+test_worker_start_failure_still_stops_started_worker_and_listener (test_t07_runtime.T07RuntimeTests.test_worker_start_failure_still_stops_started_worker_and_listener) ... 2026-12-29 11:24:55,322 INFO Agent console started; Pipe ready to connect
+ok
+test_counter_counts_only_when_report_is_ready_and_fresh (test_tray_readiness.AgentReadinessTests.test_counter_counts_only_when_report_is_ready_and_fresh) ... ok
+test_ipc_requests_lock_only_for_current_ready_report (test_tray_readiness.AgentReadinessTests.test_ipc_requests_lock_only_for_current_ready_report) ... ok
+test_receiver_validates_ready_flag_and_stamps_locally (test_tray_readiness.AgentReadinessTests.test_receiver_validates_ready_flag_and_stamps_locally) ... ok
+test_requires_ready_icon_and_fresh_report_including_boundary (test_tray_readiness.ReportRuleTests.test_requires_ready_icon_and_fresh_report_including_boundary) ... ok
+test_budget_opt_in_foreground_and_locked_payload (test_tray_readiness.TrayReadinessTests.test_budget_opt_in_foreground_and_locked_payload) ... ok
+test_detached_startup_failure_still_cleans_up (test_tray_readiness.TrayReadinessTests.test_detached_startup_failure_still_cleans_up) ... ok
+test_icon_failure_stops_poller_and_closes_ui_on_refresh (test_tray_readiness.TrayReadinessTests.test_icon_failure_stops_poller_and_closes_ui_on_refresh) ... ok
+test_missing_icon_suppresses_activity_even_after_startup (test_tray_readiness.TrayReadinessTests.test_missing_icon_suppresses_activity_even_after_startup) ... 2026-12-29 11:24:55,710 INFO Tray IPC transition error=tray_not_ready elapsed=0.00s
+ok
+test_no_ipc_or_activity_read_before_ready (test_tray_readiness.TrayReadinessTests.test_no_ipc_or_activity_read_before_ready) ... ok
+test_notification_failure_keeps_visible_icon_ready (test_tray_readiness.TrayReadinessTests.test_notification_failure_keeps_visible_icon_ready) ... ok
+test_poller_waits_for_icon_and_stops_while_waiting (test_tray_readiness.TrayReadinessTests.test_poller_waits_for_icon_and_stops_while_waiting) ... 2026-12-29 11:24:55,794 INFO Tray IPC transition error=None elapsed=0.00s
+FAIL
+test_quit_during_request_does_not_execute_late_lock (test_tray_readiness.TrayReadinessTests.test_quit_during_request_does_not_execute_late_lock) ... 2026-12-29 11:24:55,804 INFO Tray IPC transition error=None elapsed=0.00s
+ok
+test_ready_report_contains_confirmation (test_tray_readiness.TrayReadinessTests.test_ready_report_contains_confirmation) ... ok
+test_setup_signals_only_after_showing_icon (test_tray_readiness.TrayReadinessTests.test_setup_signals_only_after_showing_icon) ... ok
+test_shell_probe_matches_installed_pystray_notification_id (test_tray_readiness.TrayReadinessTests.test_shell_probe_matches_installed_pystray_notification_id) ... ok
+test_bug05_friendly_timer_and_no_debug_tokens (test_tray_ui_polish.TrayUiPolishTests.test_bug05_friendly_timer_and_no_debug_tokens) ... ok
+test_bug05_offline_message (test_tray_ui_polish.TrayUiPolishTests.test_bug05_offline_message) ... ok
+test_bug07_registers_windows_notification_identity (test_tray_ui_polish.TrayUiPolishTests.test_bug07_registers_windows_notification_identity) ... ok
+test_bug08_grace_red_alert_without_mutating_quota (test_tray_ui_polish.TrayUiPolishTests.test_bug08_grace_red_alert_without_mutating_quota) ... ok
+test_bug09_grace_ask_time_button_high_contrast (test_tray_ui_polish.TrayUiPolishTests.test_bug09_grace_ask_time_button_high_contrast) ... ok
+test_bug12_tray_pending_time_request_blocks_duplicate_and_allows_unblock (test_tray_ui_polish.TrayUiPolishTests.test_bug12_tray_pending_time_request_blocks_duplicate_and_allows_unblock) ... ok
+test_lock_dispatch_non_blocking_and_skips_when_already_locked (test_tray_watchdog.Recovery.test_lock_dispatch_non_blocking_and_skips_when_already_locked) ... 2026-12-29 11:24:56,137 INFO Tray IPC transition error=None elapsed=0.00s
+ok
+test_midnight_locked_and_stale (test_tray_watchdog.Recovery.test_midnight_locked_and_stale) ... 2026-12-29 11:24:58,415 WARNING Tray recovery started peer=unknown; accounting suspended, policies retained
+2026-12-29 11:24:58,415 WARNING Tray watchdog decision=recover age=7.00s peer=unknown pid=None session=None locked=True
+2026-12-29 11:24:58,417 WARNING Tray watchdog decision=recover age=8.00s peer=unknown pid=None session=None locked=True
+2026-12-29 11:24:58,442 INFO FR-01 daily bonus reset to 0 for 2026-12-23 due to quota change
+2026-12-29 11:24:58,451 WARNING Tray watchdog decision=recover age=9.00s peer=unknown pid=None session=None locked=True
+2026-12-29 11:24:58,455 INFO Tray recovered after 3.00s; stale interval excluded
+ok
+test_real_pipe_delays_and_absence (test_tray_watchdog.Recovery.test_real_pipe_delays_and_absence) ... 2026-12-29 11:24:58,588 INFO Agent console started; Pipe ready to connect
+2026-12-29 11:24:58,849 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:24:58,850 INFO Tray IPC transition error=None elapsed=0.00s
+2026-12-29 11:24:59,851 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:00,853 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:04,855 WARNING Tray cycle deadline phase=WTS elapsed_ms=3000 enqueue_ms=0 wait_ms=3000
+2026-12-29 11:25:04,855 INFO Tray IPC transition error=timeout elapsed=3.00s
+2026-12-29 11:25:04,956 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:04,956 INFO Tray IPC transition error=None elapsed=0.00s
+2026-12-29 11:25:05,957 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:06,959 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:07,960 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:08,961 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:09,963 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:10,044 WARNING Tray sampling timeout elapsed_ms=8203
+2026-12-29 11:25:10,964 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:11,966 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:18,681 WARNING Tray recovery started peer=unknown; accounting suspended, policies retained
+2026-12-29 11:25:18,681 WARNING Tray watchdog decision=recover age=6.70s peer=unknown pid=None session=None locked=True
+2026-12-29 11:25:19,684 WARNING Tray watchdog decision=recover age=7.72s peer=unknown pid=None session=None locked=True
+2026-12-29 11:25:19,692 INFO FR-01 daily bonus reset to 0 for 2026-12-29 due to quota change
+2026-12-29 11:25:20,700 WARNING Tray watchdog decision=recover age=8.74s peer=unknown pid=None session=None locked=True
+2026-12-29 11:25:20,778 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:21,704 INFO Tray recovered after 3.03s; stale interval excluded
+2026-12-29 11:25:21,780 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:22,781 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:23,783 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:24,785 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:25,786 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:26,788 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:27,790 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:28,793 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:29,794 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:30,780 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:31,781 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:32,783 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:33,786 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:34,787 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:35,789 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:36,791 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:37,794 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:38,781 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:39,783 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:40,786 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:41,788 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:42,789 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:43,792 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:44,794 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:45,781 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:46,781 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:47,784 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:48,786 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:49,788 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:50,790 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:51,793 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:52,795 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:53,782 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:54,783 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:55,786 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:56,787 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:57,789 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:25:58,791 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:25:59,793 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:26:00,793 INFO Tray session=None ready=True locked=True requested=False reason=None
+2026-12-29 11:26:01,781 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:26:02,783 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:26:09,545 WARNING Tray recovery started peer=unknown; accounting suspended, policies retained
+2026-12-29 11:26:09,545 WARNING Tray watchdog decision=recover age=6.77s peer=unknown pid=None session=None locked=False
+2026-12-29 11:26:10,549 WARNING Tray watchdog decision=recover age=7.77s peer=unknown pid=None session=None locked=False
+2026-12-29 11:26:11,551 WARNING Tray watchdog decision=recover age=8.77s peer=unknown pid=None session=None locked=False
+2026-12-29 11:26:12,554 WARNING Tray watchdog decision=recover age=9.77s peer=unknown pid=None session=None locked=False
+2026-12-29 11:26:13,558 WARNING Tray watchdog decision=recover age=10.77s peer=unknown pid=None session=None locked=False
+2026-12-29 11:26:14,560 WARNING Tray watchdog decision=recover age=11.78s peer=unknown pid=None session=None locked=False
+2026-12-29 11:26:15,562 WARNING Tray watchdog decision=recover age=12.78s peer=unknown pid=None session=None locked=False
+2026-12-29 11:26:16,565 WARNING Tray watchdog decision=stop age=13.78s peer=unknown pid=None session=None locked=False
+ok
+test_stalled_ipc_client_does_not_block_tray_activity (test_tray_watchdog.Recovery.test_stalled_ipc_client_does_not_block_tray_activity) ... 2026-12-29 11:26:16,689 INFO Agent console started; Pipe ready to connect
+2026-12-29 11:26:16,921 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:26:16,922 INFO Tray IPC transition error=None elapsed=0.00s
+2026-12-29 11:26:17,924 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 11:26:17,933 WARNING IPC client idle before request; closing
+2026-12-29 11:26:17,934 WARNING IPC client idle before request; closing
+2026-12-29 11:26:18,926 INFO Tray session=None ready=True locked=False requested=False reason=None
+ok
+test_watchdog_has_a_hard_stop (test_tray_watchdog.Recovery.test_watchdog_has_a_hard_stop) ... 2026-12-29 11:26:18,934 WARNING Tray recovery started peer=running; accounting suspended, policies retained
+2026-12-29 11:26:18,934 INFO Tray recovered after 10.00s; stale interval excluded
+2026-12-29 11:26:18,934 WARNING Tray recovery started peer=exited; accounting suspended, policies retained
+2026-12-29 11:26:18,934 INFO Tray recovered after 10.00s; stale interval excluded
+2026-12-29 11:26:18,934 WARNING Tray recovery started peer=unknown; accounting suspended, policies retained
+2026-12-29 11:26:18,934 INFO Tray recovered after 10.00s; stale interval excluded
+ok
+test_ws_down_heartbeat_fallback_and_connected_60s (test_tray_watchdog.Recovery.test_ws_down_heartbeat_fallback_and_connected_60s) ... ok
+test_bug01_companion_domains_ttl_cap_and_ddr_canary (test_urgent_demo_fix.UrgentDemoFixTests.test_bug01_companion_domains_ttl_cap_and_ddr_canary) ... ok
+test_bug02_systemroot_inbox_paint_allowed_but_kernel32_protected (test_urgent_demo_fix.UrgentDemoFixTests.test_bug02_systemroot_inbox_paint_allowed_but_kernel32_protected) ... ok
+test_bug02_unreadable_digest_does_not_abort_name_rule_and_no_fake_banner (test_urgent_demo_fix.UrgentDemoFixTests.test_bug02_unreadable_digest_does_not_abort_name_rule_and_no_fake_banner) ... 2026-12-29 11:26:19,066 INFO App enforcement rule=r-paint pid=55555 outcome=terminated
+2026-12-29 11:26:19,129 WARNING App enforcement failed rule=r-paint pid=55555 outcome=access_denied name=mspaint.exe
+ok
+test_disconnected_resets_display_then_recovers (test_vm_recovery.VmRegression.test_disconnected_resets_display_then_recovers) ... ok
+test_dns_health_probe_survives_policy_restriction_without_bypassing_domains (test_vm_recovery.VmRegression.test_dns_health_probe_survives_policy_restriction_without_bypassing_domains) ... ok
+test_frozen_poller_expires (test_vm_recovery.VmRegression.test_frozen_poller_expires) ... ok
+test_guid_and_failure_log (test_vm_recovery.VmRegression.test_guid_and_failure_log) ... ok
+test_legacy_adapter_stable_and_ambiguous (test_vm_recovery.VmRegression.test_legacy_adapter_stable_and_ambiguous) ... ok
+test_new_activity_only (test_vm_recovery.VmRegression.test_new_activity_only) ... ok
+test_25_second_shell_query_and_toast_do_not_hold_activity (test_watchdog_p0_2712.WatchdogP0.test_25_second_shell_query_and_toast_do_not_hold_activity) ... 2026-12-29 11:26:19,233 INFO Tray toast begin kind=quota
+2026-12-29 11:26:19,233 INFO Tray IPC transition error=tray_not_ready elapsed=0.00s
+2026-12-29 11:26:19,934 INFO Tray IPC transition error=None elapsed=0.00s
+2026-12-29 11:26:45,957 WARNING Tray shell probe late elapsed_ms=26719 result=True (discarded)
+ok
+2026-12-29 11:26:45,957 INFO Tray toast end kind=quota elapsed_ms=26719
+test_ipc_proof_expiry_and_winerror_232 (test_watchdog_p0_2712.WatchdogP0.test_ipc_proof_expiry_and_winerror_232) ... 2026-12-29 11:26:45,958 INFO Tray pipe closing phase=send winerror=232
+2026-12-29 11:26:45,959 INFO Tray pipe closing phase=connect winerror=232
+ok
+test_ipc_timeout_replacement_and_late_response (test_watchdog_p0_2712.WatchdogP0.test_ipc_timeout_replacement_and_late_response) ... 2026-12-29 11:26:46,110 WARNING Tray cycle deadline phase=sample/pipe elapsed_ms=156 enqueue_ms=0 wait_ms=156
+ok
+test_late_positive_cannot_resurrect_icon (test_watchdog_p0_2712.WatchdogP0.test_late_positive_cannot_resurrect_icon) ... 2026-12-29 11:26:46,163 WARNING Shell icon missing; attempting re-registration
+2026-12-29 11:26:46,163 INFO Tray shell repair elapsed_ms=0
+2026-12-29 11:26:46,313 WARNING Tray shell probe late elapsed_ms=203 result=True (discarded)
+ok
+test_no_fresh_proof_fail_closed_and_recovery (test_watchdog_p0_2712.WatchdogP0.test_no_fresh_proof_fail_closed_and_recovery) ... 2026-12-29 11:26:46,769 WARNING Tray recovery started peer=running; accounting suspended, policies retained
+2026-12-29 11:26:46,769 WARNING Tray shell probe late elapsed_ms=250 result=True (discarded)
+2026-12-29 11:26:46,769 WARNING Tray shell probe late elapsed_ms=203 result=True (discarded)
+2026-12-29 11:26:46,820 INFO Tray recovered after 8.00s; stale interval excluded
+ok
+test_rejected_startup_report_not_used_for_lock (test_watchdog_p0_2712.WatchdogP0.test_rejected_startup_report_not_used_for_lock) ... 2026-12-29 11:26:46,822 INFO Tray IPC transition error=activity_error elapsed=0.00s
+2026-12-29 11:26:47,173 INFO Tray IPC transition error=None elapsed=0.00s
+ok
+test_service_shell_proof_caps_readiness_without_changing_sample_order (test_watchdog_p0_2712.WatchdogP0.test_service_shell_proof_caps_readiness_without_changing_sample_order) ... ok
+test_default_does_not_call_windows_lock (test_workstation_safety.WorkstationSafetyTests.test_default_does_not_call_windows_lock) ... 2026-12-29 11:26:47,176 INFO SIMULATION: workstation lock requested; desktop unchanged
+ok
+test_explicit_enable_and_disable (test_workstation_safety.WorkstationSafetyTests.test_explicit_enable_and_disable) ... 2026-12-29 11:26:47,177 INFO SIMULATION: workstation lock requested; desktop unchanged
+ok
+test_real_api_failure_is_reported_only_when_enabled (test_workstation_safety.WorkstationSafetyTests.test_real_api_failure_is_reported_only_when_enabled) ... ok
+test_string_cannot_accidentally_enable_locking (test_workstation_safety.WorkstationSafetyTests.test_string_cannot_accidentally_enable_locking) ... ok
+test_no_downgrade_or_missing_pin (test_ws_client.AgentTLSTests.test_no_downgrade_or_missing_pin) ... ok
+test_real_https_wss_pin_before_headers (test_ws_client.AgentTLSTests.test_real_https_wss_pin_before_headers) ... 2026-12-29 11:26:47,589 INFO connection open
+ok
+test_duplicate_across_threads_restart_and_late_ack (test_ws_client.CommandVerificationAndStoreTests.test_duplicate_across_threads_restart_and_late_ack) ... ok
+test_process_termination_before_commit_leaves_no_effect (test_ws_client.CommandVerificationAndStoreTests.test_process_termination_before_commit_leaves_no_effect) ... ok
+test_rollback_partial_effect_temporary_failure_and_illegal_commit (test_ws_client.CommandVerificationAndStoreTests.test_rollback_partial_effect_temporary_failure_and_illegal_commit) ... 2026-12-29 11:26:48,525 WARNING Command handler failed (DatabaseError)
+ok
+test_server_clock_tolerates_host_vm_skew_while_enforcing_window (test_ws_client.CommandVerificationAndStoreTests.test_server_clock_tolerates_host_vm_skew_while_enforcing_window) ... 2026-12-29 11:26:48,569 WARNING Command id=11 not_yet_valid skew_sec=7.50
+2026-12-29 11:26:48,570 WARNING Command id=12 expired overdue_sec=2.50
+ok
+test_signature_payload_device_expiration_and_canonicalization (test_ws_client.CommandVerificationAndStoreTests.test_signature_payload_device_expiration_and_canonicalization) ... 2026-12-29 11:26:48,600 WARNING Command id=3 expired overdue_sec=0.00
+2026-12-29 11:26:48,608 WARNING Command id=4 not_yet_valid skew_sec=10.00
+ok
+test_auth_rejection_does_not_loop_refresh_when_fresh_token_also_rejected (test_ws_client.WebSocketClientStateTests.test_auth_rejection_does_not_loop_refresh_when_fresh_token_also_rejected) ... 2026-12-29 11:26:48,617 WARNING WebSocket authentication rejected (ConnectionClosedError)
+ok
+test_auth_rejection_refreshes_once_and_recovers_after_transient_refresh_error (test_ws_client.WebSocketClientStateTests.test_auth_rejection_refreshes_once_and_recovers_after_transient_refresh_error) ... 2026-12-29 11:26:48,668 WARNING WebSocket token refresh failed (URLError)
+2026-12-29 11:26:48,668 WARNING WebSocket authentication rejected (InvalidStatus)
+2026-12-29 11:26:48,718 INFO WebSocket connected for device_id=7
+ok
+test_command_ack_only_when_handler_accepts (test_ws_client.WebSocketClientStateTests.test_command_ack_only_when_handler_accepts) ... 2026-12-29 11:26:48,719 INFO WebSocket connected for device_id=7
+2026-12-29 11:26:48,719 INFO Received WebSocket command id=1
+2026-12-29 11:26:48,719 WARNING Ignored invalid WebSocket message: WebSocket message must be a UTF-8 text frame
+2026-12-29 11:26:48,719 WARNING Ignored invalid WebSocket message: WebSocket message is not valid JSON
+2026-12-29 11:26:48,719 INFO Received WebSocket command id=2
+2026-12-29 11:26:48,719 INFO Received WebSocket command id=3
+2026-12-29 11:26:48,719 WARNING Command handler failed for command_id=3 (RuntimeError)
+2026-12-29 11:26:48,719 INFO Server confirmed command ACK id=1
+ok
+test_ping_pong_and_pong_timeout_triggers_reconnect (test_ws_client.WebSocketClientStateTests.test_ping_pong_and_pong_timeout_triggers_reconnect) ... 2026-12-29 11:26:48,719 INFO WebSocket connected for device_id=7
+2026-12-29 11:26:48,719 WARNING WebSocket connection error (TimeoutError)
+2026-12-29 11:26:48,771 INFO WebSocket connected for device_id=7
+ok
+test_rejects_ssl_context_for_plain_ws (test_ws_client.WebSocketClientStateTests.test_rejects_ssl_context_for_plain_ws) ... ok
+test_revoked_refresh_backs_off_without_crashing (test_ws_client.WebSocketClientStateTests.test_revoked_refresh_backs_off_without_crashing) ... 2026-12-29 11:26:48,789 WARNING WebSocket token refresh rejected (HTTP 401)
+2026-12-29 11:26:48,789 WARNING WebSocket authentication rejected (InvalidStatus)
+ok
+test_server_time_header_pong_and_resync_ping_on_not_yet_valid (test_ws_client.WebSocketClientStateTests.test_server_time_header_pong_and_resync_ping_on_not_yet_valid) ... 2026-12-29 11:26:48,840 INFO WebSocket connected for device_id=7
+2026-12-29 11:26:48,840 INFO Received WebSocket command id=9
+2026-12-29 11:26:48,840 INFO Command id=9 result=not_yet_valid sent process_ms=0.0
+ok
+test_backoff_and_auth_rejection_detection (test_ws_client.WebSocketHelpersTests.test_backoff_and_auth_rejection_detection) ... ok
+test_device_client_websocket_url_and_concurrent_refresh (test_ws_client.WebSocketHelpersTests.test_device_client_websocket_url_and_concurrent_refresh) ... ok
+test_headers_and_message_validation (test_ws_client.WebSocketHelpersTests.test_headers_and_message_validation) ... ok
+
+======================================================================
+ERROR: test_real_windows_clones_block_both_then_allow_both_and_clear_ipc (test_final_app_fix.FinalAppFixTests.test_real_windows_clones_block_both_then_allow_both_and_clear_ipc)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\tests\agent\test_final_app_fix.py", line 27, in test_real_windows_clones_block_both_then_allow_both_and_clear_ipc
+    from tests.agent.test_app_control import sleeping_lab
+ModuleNotFoundError: No module named 'tests.agent'
+
+======================================================================
+ERROR: test_functional_2612 (unittest.loader._FailedTest.test_functional_2612)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_functional_2612
+Traceback (most recent call last):
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\loader.py", line 396, in _find_test_path
+    module = self._get_module_from_name(name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\loader.py", line 339, in _get_module_from_name
+    __import__(name)
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\tests\agent\test_functional_2612.py", line 21, in <module>
+    from tests.agent.test_fr01_quota_bonus import _make_policy, _tick_once
+ModuleNotFoundError: No module named 'tests.agent'
+
+
+======================================================================
+ERROR: test_budget_offline_tray_tick_restart_and_atomic_failure (test_policy_cache.PolicyCacheTests.test_budget_offline_tray_tick_restart_and_atomic_failure)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\tests\agent\test_policy_cache.py", line 636, in test_budget_offline_tray_tick_restart_and_atomic_failure
+    self.run_one_tick()
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\tests\agent\test_policy_cache.py", line 761, in run_one_tick
+    console.run_counter()
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\agent\ogk_agent\service\console.py", line 590, in run_counter
+    t_fg_done = time.monotonic()
+                ^^^^^^^^^^^^^^^^
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1200, in _execute_mock_call
+    result = next(effect)
+             ^^^^^^^^^^^^
+StopIteration
+
+======================================================================
+ERROR: test_budget_switch_live_limit_and_global_quota (test_policy_cache.PolicyCacheTests.test_budget_switch_live_limit_and_global_quota)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\tests\agent\test_policy_cache.py", line 680, in test_budget_switch_live_limit_and_global_quota
+    self.run_one_tick()
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\tests\agent\test_policy_cache.py", line 761, in run_one_tick
+    console.run_counter()
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\agent\ogk_agent\service\console.py", line 590, in run_counter
+    t_fg_done = time.monotonic()
+                ^^^^^^^^^^^^^^^^
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1200, in _execute_mock_call
+    result = next(effect)
+             ^^^^^^^^^^^^
+StopIteration
+
+======================================================================
+ERROR: test_failed_policy_write_does_not_publish_new_version (test_policy_cache.PolicyCacheTests.test_failed_policy_write_does_not_publish_new_version)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\tests\agent\test_policy_cache.py", line 780, in test_failed_policy_write_does_not_publish_new_version
+    self.run_one_tick()
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\tests\agent\test_policy_cache.py", line 761, in run_one_tick
+    console.run_counter()
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\agent\ogk_agent\service\console.py", line 590, in run_counter
+    t_fg_done = time.monotonic()
+                ^^^^^^^^^^^^^^^^
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1200, in _execute_mock_call
+    result = next(effect)
+             ^^^^^^^^^^^^
+StopIteration
+
+======================================================================
+ERROR: test_pending_policy_is_persisted_when_counter_applies_it (test_policy_cache.PolicyCacheTests.test_pending_policy_is_persisted_when_counter_applies_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\tests\agent\test_policy_cache.py", line 766, in test_pending_policy_is_persisted_when_counter_applies_it
+    self.run_one_tick()
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\tests\agent\test_policy_cache.py", line 761, in run_one_tick
+    console.run_counter()
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\agent\ogk_agent\service\console.py", line 590, in run_counter
+    t_fg_done = time.monotonic()
+                ^^^^^^^^^^^^^^^^
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 1200, in _execute_mock_call
+    result = next(effect)
+             ^^^^^^^^^^^^
+StopIteration
+
+======================================================================
+FAIL: test_wait_only_on_busy_and_propagate_access_denied (test_pipe_client.PipeClientTests.test_wait_only_on_busy_and_propagate_access_denied)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\tests\agent\test_pipe_client.py", line 32, in test_wait_only_on_busy_and_propagate_access_denied
+    wait.assert_called_once_with("test-only", 3000)
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 961, in assert_called_once_with
+    return self.assert_called_with(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 949, in assert_called_with
+    raise AssertionError(_error_message()) from cause
+AssertionError: expected call not found.
+Expected: WaitNamedPipe('test-only', 3000)
+  Actual: WaitNamedPipe('test-only', 750)
+
+======================================================================
+FAIL: test_tray_renders_metadata_remaining_and_emergency_reason (test_t07_runtime.T07RuntimeTests.test_tray_renders_metadata_remaining_and_emergency_reason)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\tests\agent\test_t07_runtime.py", line 248, in test_tray_renders_metadata_remaining_and_emergency_reason
+    self.assertIn("lab-rule", detail)
+AssertionError: 'lab-rule' not found in 'Bố/Mẹ đã tạm khóa máy.'
+
+======================================================================
+FAIL: test_poller_waits_for_icon_and_stops_while_waiting (test_tray_readiness.TrayReadinessTests.test_poller_waits_for_icon_and_stops_while_waiting)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\tests\agent\test_tray_readiness.py", line 179, in test_poller_waits_for_icon_and_stops_while_waiting
+    self.env["send_command"].assert_called_with("get_status", icon_ready=True, deadline=ANY, trace=ANY)
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py", line 949, in assert_called_with
+    raise AssertionError(_error_message()) from cause
+AssertionError: expected call not found.
+Expected: mock('get_status', icon_ready=True, deadline=<ANY>, trace=<ANY>)
+  Actual: mock('get_status', icon_ready=True, deadline=11214.968, trace=<function AgentPoller._attempt.<locals>.stage at 0x000001E26CAA1120>, conn_holder=[None])
+
+----------------------------------------------------------------------
+Ran 221 tests in 147.231s
+
+FAILED (failures=3, errors=6, skipped=5)
+

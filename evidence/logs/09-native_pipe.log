@@ -1,0 +1,22 @@
+=== native_pipe ===
+EXIT=0 TIME=3.79s
+--- STDOUT ---
+
+Native Policy -> Counter -> IPC blocked request: 2.000s (no desktop lock)
+
+--- STDERR ---
+test_agent_secure_mode_counts_and_stops_with_idle_client (test_secure_pipe_native.SecurePipeNativeTests.test_agent_secure_mode_counts_and_stops_with_idle_client) ... 2026-12-29 11:24:10,660 INFO Agent console started; Pipe ready to connect
+2026-12-29 11:24:10,687 INFO Authenticated Tray session=1 previous=None
+2026-12-29 11:24:10,687 INFO Tray session=1 ready=True locked=False requested=False reason=None
+2026-12-29 11:24:11,790 INFO Tray session=1 ready=True locked=False requested=False reason=None
+2026-12-29 11:24:12,684 INFO FR-01 daily bonus reset to 0 for 2026-12-29 due to quota change
+2026-12-29 11:24:13,792 INFO Tray session=1 ready=True locked=False requested=True reason=outside_schedule
+ok
+test_rejects_wrong_user_or_wrong_session_after_read (test_secure_pipe_native.SecurePipeNativeTests.test_rejects_wrong_user_or_wrong_session_after_read) ... ok
+test_repeated_roundtrip_and_wakeup (test_secure_pipe_native.SecurePipeNativeTests.test_repeated_roundtrip_and_wakeup) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 3.477s
+
+OK
+

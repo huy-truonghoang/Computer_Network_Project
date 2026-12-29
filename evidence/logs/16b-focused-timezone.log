@@ -1,0 +1,18 @@
+=== focused_timezone ===
+EXIT=0 TIME=6.20s
+--- STDOUT ---
+
+--- STDERR ---
+test_concurrent_extra_time_requests_allow_only_one_pending (tests.server.test_bug12_pending_requests.Bug12PendingTimeRequestTests.test_concurrent_extra_time_requests_allow_only_one_pending) ... ok
+test_preexisting_multiple_pending_rows_are_not_deleted (tests.server.test_bug12_pending_requests.Bug12PendingTimeRequestTests.test_preexisting_multiple_pending_rows_are_not_deleted) ... ok
+test_single_pending_extra_time_per_device_and_reopen_after_approve_or_reject (tests.server.test_bug12_pending_requests.Bug12PendingTimeRequestTests.test_single_pending_extra_time_per_device_and_reopen_after_approve_or_reject) ... ok
+test_report_midnight_boundary_and_configured_timezone (tests.server.test_final_timezone.FinalTimezoneTests.test_report_midnight_boundary_and_configured_timezone) ... ok
+test_request_create_read_review_both_views_and_legacy_sqlite (tests.server.test_final_timezone.FinalTimezoneTests.test_request_create_read_review_both_views_and_legacy_sqlite) ... ok
+test_reward_and_device_sync_times_are_utc (tests.server.test_final_timezone.FinalTimezoneTests.test_reward_and_device_sync_times_are_utc) ... ok
+test_naive_utc_and_offset_same_instant_no_double_conversion (tests.server.test_final_timezone.TimeDisplayTests.test_naive_utc_and_offset_same_instant_no_double_conversion) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 4.718s
+
+OK
+

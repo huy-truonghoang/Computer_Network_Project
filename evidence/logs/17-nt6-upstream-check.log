@@ -1,0 +1,71 @@
+﻿=== LIVE UPSTREAM DNS REACHABILITY CHECK (HOST READ-ONLY) ===
+Timestamp: 2026-12-29T11:23:52.4570437+07:00
+
+--- Domain: hcmus.edu.vn (default resolver) ---
+Name         Type IPAddress   NameHost
+----         ---- ---------   --------
+hcmus.edu.vn    A 123.21.32.1
+--- Domain: hcmus.edu.vn (@8.8.8.8) ---
+Name         Type IPAddress   NameHost
+----         ---- ---------   --------
+hcmus.edu.vn    A 123.21.32.1
+
+--- Domain: tongdai111.vn (default resolver) ---
+Name          Type IPAddress      NameHost
+----          ---- ---------      --------
+tongdai111.vn    A 103.194.188.32
+--- Domain: tongdai111.vn (@8.8.8.8) ---
+Name          Type IPAddress      NameHost
+----          ---- ---------      --------
+tongdai111.vn    A 103.194.188.32
+
+--- Domain: www.tongdai111.vn (default resolver) ---
+RESOLVE_ERROR: www.tongdai111.vn : DNS name does not exist
+--- Domain: www.tongdai111.vn (@8.8.8.8) ---
+RESOLVE_ERROR: www.tongdai111.vn : DNS name does not exist
+
+--- Domain: canhsatpccc.gov.vn (default resolver) ---
+Name               Type IPAddress  NameHost
+----               ---- ---------  --------
+canhsatpccc.gov.vn    A 42.117.8.8
+--- Domain: canhsatpccc.gov.vn (@8.8.8.8) ---
+Name               Type IPAddress  NameHost
+----               ---- ---------  --------
+canhsatpccc.gov.vn    A 42.117.8.8
+
+--- Domain: 115.soytequangninh.gov.vn (default resolver) ---
+Name                      Type IPAddress       NameHost
+----                      ---- ---------       --------
+115.soytequangninh.gov.vn    A 113.160.122.226
+--- Domain: 115.soytequangninh.gov.vn (@8.8.8.8) ---
+Name                      Type IPAddress       NameHost
+----                      ---- ---------       --------
+115.soytequangninh.gov.vn    A 113.160.122.226
+
+--- Domain: youtube.com (default resolver) ---
+Name        Type IPAddress     NameHost
+----        ---- ---------     --------
+youtube.com    A 142.251.155.4         
+youtube.com    A 142.251.153.4         
+youtube.com    A 142.251.157.4         
+youtube.com    A 142.251.151.4         
+youtube.com    A 142.251.150.4         
+youtube.com    A 142.251.154.4         
+youtube.com    A 142.251.152.4         
+youtube.com    A 142.251.156.4
+--- Domain: youtube.com (@8.8.8.8) ---
+Name        Type IPAddress     NameHost
+----        ---- ---------     --------
+youtube.com    A 142.251.152.4         
+youtube.com    A 142.251.150.4         
+youtube.com    A 142.251.157.4         
+youtube.com    A 142.251.153.4         
+youtube.com    A 142.251.155.4         
+youtube.com    A 142.251.151.4         
+youtube.com    A 142.251.154.4         
+youtube.com    A 142.251.156.4
+
+--- Domain: nottongdai111.vn (default resolver) ---
+RESOLVE_ERROR: nottongdai111.vn : DNS name does not exist
+--- Domain: nottongdai111.vn (@8.8.8.8) ---
+RESOLVE_ERROR: nottongdai111.vn : DNS name does not exist

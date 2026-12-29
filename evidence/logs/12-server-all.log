@@ -1,0 +1,119 @@
+=== server_all ===
+EXIT=1 TIME=29.86s
+--- STDOUT ---
+
+--- STDERR ---
+test_concurrent_extra_time_requests_allow_only_one_pending (tests.server.test_bug12_pending_requests.Bug12PendingTimeRequestTests.test_concurrent_extra_time_requests_allow_only_one_pending) ... ok
+test_preexisting_multiple_pending_rows_are_not_deleted (tests.server.test_bug12_pending_requests.Bug12PendingTimeRequestTests.test_preexisting_multiple_pending_rows_are_not_deleted) ... ok
+test_single_pending_extra_time_per_device_and_reopen_after_approve_or_reject (tests.server.test_bug12_pending_requests.Bug12PendingTimeRequestTests.test_single_pending_extra_time_per_device_and_reopen_after_approve_or_reject) ... ok
+test_bug01_unblock_blacklist_dataset_doh_reject_and_idempotency (tests.server.test_demo_hotfix_unblock_and_evidence.DemoHotfixServerTests.test_bug01_unblock_blacklist_dataset_doh_reject_and_idempotency) ... ok
+test_bug02_legacy_single_pk_migration_preserves_existing_row (tests.server.test_demo_hotfix_unblock_and_evidence.DemoHotfixServerTests.test_bug02_legacy_single_pk_migration_preserves_existing_row) ... ok
+test_bug02_two_same_title_tasks_5_files_vs_1_file_and_6th_rejected (tests.server.test_demo_hotfix_unblock_and_evidence.DemoHotfixServerTests.test_bug02_two_same_title_tasks_5_files_vs_1_file_and_6th_rejected) ... ok
+test_auth_ip_rate_limit_blocks_across_accounts (tests.server.test_family_and_t20.FamilyAndT20Tests.test_auth_ip_rate_limit_blocks_across_accounts) ... ok
+test_bug01_02_03_realtime_telemetry_and_ws_liveness (tests.server.test_family_and_t20.FamilyAndT20Tests.test_bug01_02_03_realtime_telemetry_and_ws_liveness) ... ok
+test_bug04_immediate_reconnect_flush_and_command_timing_breakdown (tests.server.test_family_and_t20.FamilyAndT20Tests.test_bug04_immediate_reconnect_flush_and_command_timing_breakdown) ... ok
+test_bug06_vietnamese_font_stack_offline_only (tests.server.test_family_and_t20.FamilyAndT20Tests.test_bug06_vietnamese_font_stack_offline_only) ... ok
+test_child_age_roundtrip_and_owner_scoped_command (tests.server.test_family_and_t20.FamilyAndT20Tests.test_child_age_roundtrip_and_owner_scoped_command) ... ok
+test_cookie_secure_env_override_on_http (tests.server.test_family_and_t20.FamilyAndT20Tests.test_cookie_secure_env_override_on_http) ... ok
+test_family_html_and_assets_headers (tests.server.test_family_and_t20.FamilyAndT20Tests.test_family_html_and_assets_headers) ... ok
+test_revoke_closes_active_websocket (tests.server.test_family_and_t20.FamilyAndT20Tests.test_revoke_closes_active_websocket) ... ok
+test_totp_setup_confirm_disable_and_replay_protection (tests.server.test_family_and_t20.FamilyAndT20Tests.test_totp_setup_confirm_disable_and_replay_protection) ... ok
+test_late_pending_and_repeated_hash_upload_do_not_recreate_duplicate (tests.server.test_final_app_fix.FinalAppFixTests.test_late_pending_and_repeated_hash_upload_do_not_recreate_duplicate) ... ok
+test_purge_erases_history_keeps_exact_policy_and_legacy_hash_manageable (tests.server.test_final_app_fix.FinalAppFixTests.test_purge_erases_history_keeps_exact_policy_and_legacy_hash_manageable) ... ok
+test_concurrent_extra_time_requests_allow_only_one_pending (tests.server.test_bug12_pending_requests.Bug12PendingTimeRequestTests.test_concurrent_extra_time_requests_allow_only_one_pending) ... ok
+test_preexisting_multiple_pending_rows_are_not_deleted (tests.server.test_bug12_pending_requests.Bug12PendingTimeRequestTests.test_preexisting_multiple_pending_rows_are_not_deleted) ... ok
+test_single_pending_extra_time_per_device_and_reopen_after_approve_or_reject (tests.server.test_bug12_pending_requests.Bug12PendingTimeRequestTests.test_single_pending_extra_time_per_device_and_reopen_after_approve_or_reject) ... ok
+test_report_midnight_boundary_and_configured_timezone (tests.server.test_final_timezone.FinalTimezoneTests.test_report_midnight_boundary_and_configured_timezone) ... ok
+test_request_create_read_review_both_views_and_legacy_sqlite (tests.server.test_final_timezone.FinalTimezoneTests.test_request_create_read_review_both_views_and_legacy_sqlite) ... ok
+test_reward_and_device_sync_times_are_utc (tests.server.test_final_timezone.FinalTimezoneTests.test_reward_and_device_sync_times_are_utc) ... ok
+test_naive_utc_and_offset_same_instant_no_double_conversion (tests.server.test_final_timezone.TimeDisplayTests.test_naive_utc_and_offset_same_instant_no_double_conversion) ... ok
+test_family_telemetry_uses_measurement_version (tests.server.test_merge_2712_telemetry.Merge2712TelemetryTests.test_family_telemetry_uses_measurement_version) ... ok
+test_concurrent_extra_time_requests_allow_only_one_pending (tests.server.test_bug12_pending_requests.Bug12PendingTimeRequestTests.test_concurrent_extra_time_requests_allow_only_one_pending) ... ok
+test_preexisting_multiple_pending_rows_are_not_deleted (tests.server.test_bug12_pending_requests.Bug12PendingTimeRequestTests.test_preexisting_multiple_pending_rows_are_not_deleted) ... ok
+test_single_pending_extra_time_per_device_and_reopen_after_approve_or_reject (tests.server.test_bug12_pending_requests.Bug12PendingTimeRequestTests.test_single_pending_extra_time_per_device_and_reopen_after_approve_or_reject) ... ok
+test_device_requests_has_pending_extra_time_beyond_page_limit (tests.server.test_quota_today_2612.QuotaTodayApiTests.test_device_requests_has_pending_extra_time_beyond_page_limit) ... ok
+test_foreground_outbox_retry_parent_child_reports (tests.server.test_quota_today_2612.QuotaTodayApiTests.test_foreground_outbox_retry_parent_child_reports) ... ok
+test_today_override_version_clear_ownership_and_legacy_preserve (tests.server.test_quota_today_2612.QuotaTodayApiTests.test_today_override_version_clear_ownership_and_legacy_preserve) ... ok
+setUpClass (tests.server.test_rc1_features.Rc1ServerFeaturesTests) ... ERROR
+test_group_approval_and_protection (tests.server.test_rc2.RC2.test_group_approval_and_protection) ... ok
+test_report_and_lock (tests.server.test_rc2.RC2.test_report_and_lock) ... 2026-12-29 11:30:24,207 INFO HTTP Request: GET https://testserver/devices/reports?period=day "HTTP/1.1 200 OK"
+2026-12-29 11:30:24,222 INFO HTTP Request: GET https://testserver/devices/requests?limit=20 "HTTP/1.1 200 OK"
+2026-12-29 11:30:24,229 INFO HTTP Request: GET https://testserver/devices/audits?limit=20 "HTTP/1.1 200 OK"
+2026-12-29 11:30:24,246 INFO HTTP Request: POST https://testserver/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:24,257 INFO HTTP Request: GET https://testserver/family/devices "HTTP/1.1 200 OK"
+2026-12-29 11:30:24,279 INFO HTTP Request: POST https://testserver/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:24,288 INFO HTTP Request: GET https://testserver/family/devices "HTTP/1.1 200 OK"
+2026-12-29 11:30:24,306 INFO HTTP Request: POST https://testserver/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:24,313 INFO HTTP Request: GET https://testserver/family/devices "HTTP/1.1 200 OK"
+ok
+test_detected_apps_friendly_names_and_background_split (tests.server.test_rc3_reports_and_apps.RC3ReportsAndAppsTests.test_detected_apps_friendly_names_and_background_split) ... 2026-12-29 11:30:24,731 INFO HTTP Request: POST https://testserver/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:24,807 INFO HTTP Request: POST https://testserver/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:24,829 INFO HTTP Request: POST https://testserver/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:24,840 INFO HTTP Request: POST https://testserver/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:24,876 INFO HTTP Request: POST https://testserver/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:24,907 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:30:24,925 INFO HTTP Request: GET https://testserver/children/1/detected-apps "HTTP/1.1 200 OK"
+ok
+test_outside_dataset_dns_reports_and_purge (tests.server.test_rc3_reports_and_apps.RC3ReportsAndAppsTests.test_outside_dataset_dns_reports_and_purge) ... 2026-12-29 11:30:25,538 INFO HTTP Request: POST https://testserver/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:25,604 INFO HTTP Request: POST https://testserver/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:25,617 INFO HTTP Request: POST https://testserver/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:25,635 INFO HTTP Request: POST https://testserver/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:25,669 INFO HTTP Request: POST https://testserver/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:25,691 INFO HTTP Request: GET https://testserver/children/1/reports?period=day&timezone=UTC%2B7 "HTTP/1.1 200 OK"
+2026-12-29 11:30:25,698 INFO HTTP Request: GET https://testserver/devices/reports?period=day&timezone=UTC%2B7 "HTTP/1.1 200 OK"
+2026-12-29 11:30:25,748 INFO HTTP Request: POST https://testserver/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 11:30:25,765 INFO HTTP Request: DELETE https://testserver/children/1/data "HTTP/1.1 202 Accepted"
+2026-12-29 11:30:25,772 INFO HTTP Request: GET https://testserver/children/1/reports?period=day&timezone=UTC%2B7 "HTTP/1.1 200 OK"
+2026-12-29 11:30:25,783 INFO HTTP Request: GET https://testserver/family/devices "HTTP/1.1 200 OK"
+ok
+test_ux02_defender_protected_and_filecoauth_background (tests.server.test_rc4_ux02_ux03.RC4UX02UX03Tests.test_ux02_defender_protected_and_filecoauth_background) ... 2026-12-29 11:30:26,200 INFO HTTP Request: POST https://testserver/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:26,281 INFO HTTP Request: POST https://testserver/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:26,301 INFO HTTP Request: POST https://testserver/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:26,312 INFO HTTP Request: POST https://testserver/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:26,330 INFO HTTP Request: POST https://testserver/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:26,343 INFO HTTP Request: GET https://testserver/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 11:30:26,348 INFO HTTP Request: PUT https://testserver/children/1/policy "HTTP/1.1 422 Unprocessable Entity"
+2026-12-29 11:30:26,374 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:30:26,386 INFO HTTP Request: GET https://testserver/children/1/detected-apps "HTTP/1.1 200 OK"
+ok
+test_ux03_sha256_merges_renamed_app_without_merging_unverified_names (tests.server.test_rc4_ux02_ux03.RC4UX02UX03Tests.test_ux03_sha256_merges_renamed_app_without_merging_unverified_names) ... 2026-12-29 11:30:27,005 INFO HTTP Request: POST https://testserver/parents "HTTP/1.1 201 Created"
+2026-12-29 11:30:27,106 INFO HTTP Request: POST https://testserver/auth/login "HTTP/1.1 200 OK"
+2026-12-29 11:30:27,137 INFO HTTP Request: POST https://testserver/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 11:30:27,156 INFO HTTP Request: POST https://testserver/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 11:30:27,188 INFO HTTP Request: POST https://testserver/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 11:30:27,221 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:30:27,229 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:30:27,236 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:30:27,257 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:30:27,274 INFO HTTP Request: POST https://testserver/devices/apps/detected "HTTP/1.1 200 OK"
+2026-12-29 11:30:27,287 INFO HTTP Request: GET https://testserver/children/1/detected-apps "HTTP/1.1 200 OK"
+2026-12-29 11:30:27,304 INFO HTTP Request: GET https://testserver/children/1/reports?period=day&timezone=UTC%2B7 "HTTP/1.1 200 OK"
+ok
+
+======================================================================
+ERROR: setUpClass (tests.server.test_rc1_features.Rc1ServerFeaturesTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\tests\server\test_rc1_features.py", line 38, in setUpClass
+    cls.main = importlib.import_module("main")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\DELL\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\server\ogk_server\main.py", line 315, in <module>
+    migrate_activity_purge(engine)
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\server\ogk_server\api\activity_purge.py", line 41, in migrate_activity_purge
+    cursor.execute("ALTER TABLE event_batch_receipts ADD COLUMN purge_epoch INTEGER NOT NULL DEFAULT 0")
+sqlite3.OperationalError: no such table: event_batch_receipts
+
+----------------------------------------------------------------------
+Ran 37 tests in 27.493s
+
+FAILED (errors=1)
+

@@ -1,0 +1,19 @@
+=== P2-FIX FINAL HANDOFF VERIFICATION (29/12/2026) ===
+OGK-FINAL-DATASET210-source.zip: 88552e842c5e043f8f4416e4383cdb8d70de282ea8253cb7ddaeb046381d4f5d (593037 bytes, 203 files)
+Final_version_update.zip:        e58f59a71ce4f9de2c5d896c5419e785cdc96876aefc3ec344fd73b27b549987 (21403667 bytes)
+Copied logs (excl 00-vm-snapshot.log): 42, secret_hits=[]
+CRC testzip: source_ok=True (None), installer_ok=True (None)
+Forbidden files in source zip: 0 []
+Diff vs original OGK-FINAL-source.zip (old=202, new=203):
+  added (1): ['tests/agent/test_submission_safety.py']
+  removed (0): []
+  modified (10): ['agent/ogk_agent/network/device_client.py', 'data/classification/domains_classification.json', 'data/test_domains/test_domains_w2.json', 'docs/evidence/T04-service-benchmark.md', 'docs/evidence/T13-log.md', 'docs/evidence/T13.md', 'scripts/t13_lab.py', 'tests/agent/test_rc1_dns_and_safesearch.py', 'tests/integration/test_t04_t05.py', 'tests/server/test_merge_2712_ui.js']
+  prod_changed (1): ['agent/ogk_agent/network/device_client.py']
+Source<->Installer shared parity: checked=59, mismatches=0 []
+device_client.py parity: src=40126bf5b44901439007691eb7c5ffa0fd059b7fd1de51bf3980ab3cf579d0b3 inst=40126bf5b44901439007691eb7c5ffa0fd059b7fd1de51bf3980ab3cf579d0b3 match=True
+domains_classification.json parity: dir=a6f05c354c676421198fd04fe67acfeb7a86c11e858bb570de353ea542a88f6b src=a6f05c354c676421198fd04fe67acfeb7a86c11e858bb570de353ea542a88f6b inst=a6f05c354c676421198fd04fe67acfeb7a86c11e858bb570de353ea542a88f6b match=True
+Installer internal SHA256SUMS: 3241/3241 OK, bad=[]
+Standalone setup_agent.py check: exit=0
+  stdout: OK: isolated runtime, Service imports, TLS, SQLite, DNS dataset, Tk Tray
+Cleanup _verify_extract: DONE
+device_client.py SHA-256: old=5ed5e324ddf8896f6eaa4116213d4a20d0023a5a4fa8e6f654d2f12048888b64 new=40126bf5b44901439007691eb7c5ffa0fd059b7fd1de51bf3980ab3cf579d0b3

@@ -1,0 +1,182 @@
+=== t07_emergency_commands ===
+EXIT=0 TIME=7.59s
+--- STDOUT ---
+lock_request_to_ipc_ms=31.0
+unlock_request_to_ipc_ms=63.0
+save_request_to_ipc_ms=891.0
+add_request_to_ipc_ms=46.0
+INFO:uvicorn.error:Command id=1 action=lock issue_to_ack_ms=32.7 delivery_ms=2.9 exec_ms=29.8
+INFO:uvicorn.error:Command id=2 action=unlock issue_to_ack_ms=49.7 delivery_ms=26.0 exec_ms=23.7
+INFO:uvicorn.error:F4.04 device=1 version=3 save_to_receipt_ms=2203.0 within_60s=True
+INFO:uvicorn.error:Command id=3 action=add_time issue_to_ack_ms=23.1 delivery_ms=3.5 exec_ms=19.6
+
+--- STDERR ---
+test_real_agent_ws_lock_unlock_add_time_under_5s_and_restart_safe (tests.integration.test_t07_emergency_commands.T07EmergencyCommandsLiveAgentTests.test_real_agent_ws_lock_unlock_add_time_under_5s_and_restart_safe) ... 2026-12-29 14:48:35,506 INFO HTTP Request: POST http://127.0.0.1:49766/parents "HTTP/1.1 201 Created"
+2026-12-29 14:48:35,571 INFO HTTP Request: POST http://127.0.0.1:49766/auth/login "HTTP/1.1 200 OK"
+2026-12-29 14:48:35,592 INFO HTTP Request: POST http://127.0.0.1:49766/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 14:48:35,599 INFO HTTP Request: POST http://127.0.0.1:49766/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 14:48:35,652 INFO HTTP Request: PUT http://127.0.0.1:49766/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 14:48:35,777 INFO Agent console started; Pipe ready to connect
+2026-12-29 14:48:35,786 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:35,795 INFO WebSocket connected for device_id=1
+2026-12-29 14:48:35,810 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:35,814 INFO Heartbeat accepted; applied=v0 server=v2
+2026-12-29 14:48:35,821 INFO Verified Policy v2 queued
+2026-12-29 14:48:35,831 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:35,852 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:35,873 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:35,895 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:35,917 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:35,938 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:35,959 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:35,980 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,001 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,022 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,044 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,066 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,087 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,108 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,130 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,151 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,172 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,193 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,214 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,237 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,258 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,279 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,303 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,324 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,346 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,368 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,389 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,410 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,431 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,453 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,476 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,496 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,517 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,539 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,560 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,581 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,603 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,624 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,646 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,667 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,688 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,709 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,730 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,751 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,773 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,794 INFO Tray session=None ready=True locked=False requested=True reason=policy_unconfirmed
+2026-12-29 14:48:36,807 INFO Policy counter applied version=2
+2026-12-29 14:48:36,815 INFO Tray session=None ready=True locked=False requested=False reason=None
+2026-12-29 14:48:36,831 INFO Received WebSocket command id=1
+2026-12-29 14:48:36,833 INFO HTTP Request: POST http://127.0.0.1:49766/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:36,834 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:36,850 INFO Emergency lock confirmed by WTS session=7
+2026-12-29 14:48:36,850 INFO Command id=1 result=ack sent process_ms=15.0
+2026-12-29 14:48:36,855 INFO Tray session=7 ready=True locked=False requested=True reason=emergency_lock
+2026-12-29 14:48:36,856 INFO Command id=1 ack_ok roundtrip_ms=0.0
+2026-12-29 14:48:36,856 INFO Server confirmed command ACK id=1
+2026-12-29 14:48:36,916 INFO Received WebSocket command id=2
+2026-12-29 14:48:36,917 INFO HTTP Request: POST http://127.0.0.1:49766/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:36,918 INFO Tray session=7 ready=True locked=False requested=True reason=emergency_lock
+2026-12-29 14:48:36,929 INFO Command id=2 result=ack sent process_ms=15.0
+2026-12-29 14:48:36,935 INFO Command id=2 ack_ok roundtrip_ms=16.0
+2026-12-29 14:48:36,935 INFO Server confirmed command ACK id=2
+2026-12-29 14:48:36,939 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:36,960 INFO HTTP Request: PUT http://127.0.0.1:49766/children/1/policy "HTTP/1.1 200 OK"
+2026-12-29 14:48:36,961 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:36,982 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,003 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,026 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,047 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,068 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,089 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,110 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,131 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,152 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,174 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,195 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,217 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,238 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,259 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,280 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,301 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,322 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,343 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,365 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,388 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,408 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,429 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,450 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,472 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,493 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,515 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,535 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,556 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,578 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,600 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,621 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,642 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,664 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,685 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,706 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,728 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,749 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,771 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,793 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,815 INFO Tray session=7 ready=True locked=False requested=False reason=None
+2026-12-29 14:48:37,827 INFO FR-01 daily bonus reset to 0 for 2026-12-29 due to quota change
+2026-12-29 14:48:37,827 INFO Policy counter applied version=3
+2026-12-29 14:48:37,837 INFO Tray session=7 ready=True locked=False requested=True reason=quota_exhausted
+2026-12-29 14:48:37,837 WARNING Quota warning: 1 minute(s) remaining
+2026-12-29 14:48:39,167 INFO Policy components ready version=3 applied=3
+2026-12-29 14:48:39,172 INFO Tray session=7 ready=True locked=False requested=True reason=quota_exhausted
+2026-12-29 14:48:39,215 INFO HTTP Request: POST http://127.0.0.1:49766/devices/requests "HTTP/1.1 201 Created"
+2026-12-29 14:48:39,228 INFO Received WebSocket command id=3
+2026-12-29 14:48:39,228 INFO HTTP Request: POST http://127.0.0.1:49766/requests/1/review "HTTP/1.1 200 OK"
+2026-12-29 14:48:39,229 INFO Tray session=7 ready=True locked=False requested=True reason=quota_exhausted
+2026-12-29 14:48:39,239 INFO Command id=3 result=ack sent process_ms=16.0
+2026-12-29 14:48:39,243 INFO Command id=3 ack_ok roundtrip_ms=0.0
+2026-12-29 14:48:39,243 INFO Server confirmed command ACK id=3
+2026-12-29 14:48:39,250 INFO Tray session=7 ready=True locked=False requested=False reason=None
+ok
+test_lost_ack_and_heartbeat_fallback_do_not_double_add_time (tests.integration.test_t07_emergency_commands.T07EmergencyHeartbeatFallbackTests.test_lost_ack_and_heartbeat_fallback_do_not_double_add_time) ... 2026-12-29 14:48:39,906 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 14:48:39,977 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 14:48:39,989 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 14:48:39,996 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 14:48:40,014 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 14:48:40,149 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 14:48:40,149 INFO Heartbeat accepted; applied=v0 server=v1
+2026-12-29 14:48:40,156 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 14:48:40,157 INFO Verified Policy v1 queued
+2026-12-29 14:48:40,170 INFO Policy counter applied version=1
+2026-12-29 14:48:40,213 INFO HTTP Request: POST http://127.0.0.1/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:40,257 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 14:48:40,257 INFO Heartbeat accepted; applied=v1 server=v1
+2026-12-29 14:48:40,260 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 14:48:40,303 INFO HTTP Request: POST http://127.0.0.1/devices/commands/result "HTTP/1.1 200 OK"
+2026-12-29 14:48:40,303 INFO Heartbeat command id=1 result=ack delivered
+ok
+test_signed_ws_lock_unlock_and_add_time_update_tray_status (tests.integration.test_t07_emergency_commands.T07EmergencyHeartbeatFallbackTests.test_signed_ws_lock_unlock_and_add_time_update_tray_status) ... 2026-12-29 14:48:40,663 INFO HTTP Request: POST http://127.0.0.1/parents "HTTP/1.1 201 Created"
+2026-12-29 14:48:40,731 INFO HTTP Request: POST http://127.0.0.1/auth/login "HTTP/1.1 200 OK"
+2026-12-29 14:48:40,741 INFO HTTP Request: POST http://127.0.0.1/parents/1/children "HTTP/1.1 201 Created"
+2026-12-29 14:48:40,749 INFO HTTP Request: POST http://127.0.0.1/enrollment-codes "HTTP/1.1 201 Created"
+2026-12-29 14:48:40,771 INFO HTTP Request: POST http://127.0.0.1/devices/enroll "HTTP/1.1 201 Created"
+2026-12-29 14:48:40,840 INFO HTTP Request: POST http://127.0.0.1/devices/heartbeat "HTTP/1.1 200 OK"
+2026-12-29 14:48:40,840 INFO Heartbeat accepted; applied=v0 server=v1
+2026-12-29 14:48:40,848 INFO HTTP Request: GET http://127.0.0.1/devices/policy "HTTP/1.1 200 OK"
+2026-12-29 14:48:40,849 INFO Verified Policy v1 queued
+2026-12-29 14:48:40,857 INFO Policy counter applied version=1
+2026-12-29 14:48:40,890 INFO HTTP Request: POST http://127.0.0.1/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:40,918 INFO Emergency lock confirmed by WTS session=7
+2026-12-29 14:48:40,933 INFO HTTP Request: POST http://127.0.0.1/devices/1/commands "HTTP/1.1 200 OK"
+2026-12-29 14:48:40,971 INFO HTTP Request: POST http://127.0.0.1/devices/1/commands "HTTP/1.1 200 OK"
+ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 6.192s
+
+OK
+

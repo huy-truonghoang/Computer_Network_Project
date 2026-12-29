@@ -1,0 +1,14 @@
+=== bug12_pending_requests ===
+EXIT=0 TIME=3.98s
+--- STDOUT ---
+
+--- STDERR ---
+test_concurrent_extra_time_requests_allow_only_one_pending (tests.server.test_bug12_pending_requests.Bug12PendingTimeRequestTests.test_concurrent_extra_time_requests_allow_only_one_pending) ... ok
+test_preexisting_multiple_pending_rows_are_not_deleted (tests.server.test_bug12_pending_requests.Bug12PendingTimeRequestTests.test_preexisting_multiple_pending_rows_are_not_deleted) ... ok
+test_single_pending_extra_time_per_device_and_reopen_after_approve_or_reject (tests.server.test_bug12_pending_requests.Bug12PendingTimeRequestTests.test_single_pending_extra_time_per_device_and_reopen_after_approve_or_reject) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.534s
+
+OK
+

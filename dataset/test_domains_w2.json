@@ -1,0 +1,447 @@
+{
+  "description": "50 tên miền công khai theo đề + 10 tên miền mô phỏng trung tính. Benchmark chặn giữ nguyên 50 địa chỉ; 27 miền example chỉ có trong blacklist lab, không tồn tại trong dataset sản phẩm. Kiểm thử DNS trên upstream giả lập, không truy cập nội dung.",
+  "edu_fp_benchmark_count": 20,
+  "cases": [
+    {
+      "domain": "hcmus.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "vnuhcm.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "hcmut.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "uit.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "hust.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "vnu.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "ctu.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "hcmue.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "hanu.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "ueh.edu.vn",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "mit.edu",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "stanford.edu",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "harvard.edu",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "ox.ac.uk",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "cam.ac.uk",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "khanacademy.org",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "openstax.org",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "coursera.org",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "edx.org",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "dictionary.cambridge.org",
+      "expected_action": "allow",
+      "group": "giao_duc",
+      "is_fp_benchmark": true
+    },
+    {
+      "domain": "pbskids.org",
+      "expected_action": "allow",
+      "group": "giai_tri",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "kids.nationalgeographic.com",
+      "expected_action": "allow",
+      "group": "giai_tri",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "storyberries.com",
+      "expected_action": "allow",
+      "group": "giai_tri",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "storynory.com",
+      "expected_action": "allow",
+      "group": "giai_tri",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "funbrain.com",
+      "expected_action": "allow",
+      "group": "giai_tri",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "highlightskids.com",
+      "expected_action": "allow",
+      "group": "giai_tri",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "sesamestreet.org",
+      "expected_action": "allow",
+      "group": "giai_tri",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "scholastic.com",
+      "expected_action": "allow",
+      "group": "giai_tri",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "sciencekids.co.nz",
+      "expected_action": "allow",
+      "group": "giai_tri",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "natgeokids.com",
+      "expected_action": "allow",
+      "group": "giai_tri",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "facebook.com",
+      "expected_action": "block",
+      "group": "mang_xa_hoi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "instagram.com",
+      "expected_action": "block",
+      "group": "mang_xa_hoi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "threads.net",
+      "expected_action": "block",
+      "group": "mang_xa_hoi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "x.com",
+      "expected_action": "block",
+      "group": "mang_xa_hoi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "tiktok.com",
+      "expected_action": "block",
+      "group": "mang_xa_hoi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "pinterest.com",
+      "expected_action": "block",
+      "group": "mang_xa_hoi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "linkedin.com",
+      "expected_action": "block",
+      "group": "mang_xa_hoi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "snapchat.com",
+      "expected_action": "block",
+      "group": "mang_xa_hoi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "chess.com",
+      "expected_action": "allow",
+      "group": "tro_choi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "lichess.org",
+      "expected_action": "allow",
+      "group": "tro_choi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "chesskid.com",
+      "expected_action": "allow",
+      "group": "tro_choi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "coolmathgames.com",
+      "expected_action": "allow",
+      "group": "tro_choi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "mathplayground.com",
+      "expected_action": "allow",
+      "group": "tro_choi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "abcya.com",
+      "expected_action": "allow",
+      "group": "tro_choi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "scratch.mit.edu",
+      "expected_action": "allow",
+      "group": "tro_choi",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "dns.google",
+      "expected_action": "block_doh",
+      "group": "doh_endpoint",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "cloudflare-dns.com",
+      "expected_action": "block_doh",
+      "group": "doh_endpoint",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "dns.quad9.net",
+      "expected_action": "block_doh",
+      "group": "doh_endpoint",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "doh.opendns.com",
+      "expected_action": "block_doh",
+      "group": "doh_endpoint",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "dns.adguard-dns.com",
+      "expected_action": "block_doh",
+      "group": "doh_endpoint",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "khongphuhop-sim-01.example.org",
+      "expected_action": "block",
+      "group": "khong_phu_hop",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "khongphuhop-sim-02.example.org",
+      "expected_action": "block",
+      "group": "khong_phu_hop",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "khongphuhop-sim-03.example.org",
+      "expected_action": "block",
+      "group": "khong_phu_hop",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "khongphuhop-sim-04.example.org",
+      "expected_action": "block",
+      "group": "khong_phu_hop",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "khongphuhop-sim-05.example.org",
+      "expected_action": "block",
+      "group": "khong_phu_hop",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "khongphuhop-sim-06.example.org",
+      "expected_action": "block",
+      "group": "khong_phu_hop",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "khongphuhop-sim-07.example.org",
+      "expected_action": "block",
+      "group": "khong_phu_hop",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "khongphuhop-sim-08.example.org",
+      "expected_action": "block",
+      "group": "khong_phu_hop",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "khongphuhop-sim-09.example.org",
+      "expected_action": "block",
+      "group": "khong_phu_hop",
+      "is_fp_benchmark": false
+    },
+    {
+      "domain": "khongphuhop-sim-10.example.org",
+      "expected_action": "block",
+      "group": "khong_phu_hop",
+      "is_fp_benchmark": false
+    }
+  ],
+  "block_benchmark": [
+    "mangxahoi-demo-01.example.net",
+    "mangxahoi-demo-02.example.net",
+    "mangxahoi-demo-03.example.net",
+    "mangxahoi-demo-04.example.net",
+    "mangxahoi-demo-05.example.net",
+    "mangxahoi-demo-06.example.net",
+    "mangxahoi-demo-07.example.net",
+    "mangxahoi-demo-08.example.net",
+    "mangxahoi-demo-09.example.net",
+    "mangxahoi-demo-10.example.net",
+    "mangxahoi-demo-11.example.net",
+    "mangxahoi-demo-12.example.net",
+    "mangxahoi-demo-13.example.net",
+    "mangxahoi-demo-14.example.net",
+    "mangxahoi-demo-15.example.net",
+    "mangxahoi-demo-16.example.net",
+    "mangxahoi-demo-17.example.net",
+    "mangxahoi-demo-18.example.net",
+    "mangxahoi-demo-19.example.net",
+    "mangxahoi-demo-20.example.net",
+    "mangxahoi-demo-21.example.net",
+    "mangxahoi-demo-22.example.net",
+    "facebook.com",
+    "instagram.com",
+    "threads.net",
+    "x.com",
+    "tiktok.com",
+    "pinterest.com",
+    "linkedin.com",
+    "snapchat.com",
+    "khongphuhop-sim-01.example.org",
+    "khongphuhop-sim-02.example.org",
+    "khongphuhop-sim-03.example.org",
+    "khongphuhop-sim-04.example.org",
+    "khongphuhop-sim-05.example.org",
+    "khongphuhop-sim-06.example.org",
+    "khongphuhop-sim-07.example.org",
+    "khongphuhop-sim-08.example.org",
+    "khongphuhop-sim-09.example.org",
+    "khongphuhop-sim-10.example.org",
+    "khongphuhop-sim-11.example.org",
+    "khongphuhop-sim-12.example.org",
+    "khongphuhop-sim-13.example.org",
+    "khongphuhop-sim-14.example.org",
+    "khongphuhop-sim-15.example.org",
+    "dns.google",
+    "cloudflare-dns.com",
+    "dns.quad9.net",
+    "doh.opendns.com",
+    "dns.adguard-dns.com"
+  ],
+  "block_benchmark_extra_blacklist": [
+    "mangxahoi-demo-01.example.net",
+    "mangxahoi-demo-02.example.net",
+    "mangxahoi-demo-03.example.net",
+    "mangxahoi-demo-04.example.net",
+    "mangxahoi-demo-05.example.net",
+    "mangxahoi-demo-06.example.net",
+    "mangxahoi-demo-07.example.net",
+    "mangxahoi-demo-08.example.net",
+    "mangxahoi-demo-09.example.net",
+    "mangxahoi-demo-10.example.net",
+    "mangxahoi-demo-11.example.net",
+    "mangxahoi-demo-12.example.net",
+    "mangxahoi-demo-13.example.net",
+    "mangxahoi-demo-14.example.net",
+    "mangxahoi-demo-15.example.net",
+    "mangxahoi-demo-16.example.net",
+    "mangxahoi-demo-17.example.net",
+    "mangxahoi-demo-18.example.net",
+    "mangxahoi-demo-19.example.net",
+    "mangxahoi-demo-20.example.net",
+    "mangxahoi-demo-21.example.net",
+    "mangxahoi-demo-22.example.net",
+    "khongphuhop-sim-11.example.org",
+    "khongphuhop-sim-12.example.org",
+    "khongphuhop-sim-13.example.org",
+    "khongphuhop-sim-14.example.org",
+    "khongphuhop-sim-15.example.org"
+  ]
+}

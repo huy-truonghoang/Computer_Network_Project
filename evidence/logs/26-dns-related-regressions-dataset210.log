@@ -1,0 +1,209 @@
+﻿
+
+=== tests.agent.test_t04_rules_and_config (EXIT=0 TIME=0.81s) ===
+python.exe : test_heartbeat_status_and_units 
+(tests.agent.test_t04_rules_and_config.HeartbeatTests.test_heartbeat_status_and_units) ... ok
+At line:47 char:10
++   $out = & $py -B -X utf8 -c ($shim + "s = unittest.defaultTestLoader ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_heartbeat_...d_units) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_reinitialization_restores_usage_from_sqlite 
+(tests.agent.test_t04_rules_and_config.HeartbeatTests.test_reinitialization_restores_usage_from_sqlite) ... ok
+test_sixty_second_cadence_including_network_failure 
+(tests.agent.test_t04_rules_and_config.HeartbeatTests.test_sixty_second_cadence_including_network_failure) ... ok
+test_stop_after_post_does_not_start_policy_get 
+(tests.agent.test_t04_rules_and_config.HeartbeatTests.test_stop_after_post_does_not_start_policy_get) ... 2026-12-29 
+12:19:46,625 INFO Heartbeat accepted; applied=v1 server=v2
+ok
+test_recovery_configuration_and_readback 
+(tests.agent.test_t04_rules_and_config.ServiceConfigTests.test_recovery_configuration_and_readback) ... ok
+test_service_start_and_stop_callbacks_without_scm 
+(tests.agent.test_t04_rules_and_config.ServiceConfigTests.test_service_start_and_stop_callbacks_without_scm) ... 
+2026-12-29 12:19:46,648 INFO Service starting; secure Pipe; target session=None
+2026-12-29 12:19:46,648 WARNING Device is unpaired; starting with demo Policy
+ok
+test_valid_config_and_rejected_invalid_fields 
+(tests.agent.test_t04_rules_and_config.ServiceConfigTests.test_valid_config_and_rejected_invalid_fields) ... ok
+test_hour_trace_with_idle_lock_and_irregular_ticks 
+(tests.agent.test_t04_rules_and_config.TimeRulesTests.test_hour_trace_with_idle_lock_and_irregular_ticks) ... ok
+test_new_day_and_quota_update_preserve_correct_usage 
+(tests.agent.test_t04_rules_and_config.TimeRulesTests.test_new_day_and_quota_update_preserve_correct_usage) ... ok
+test_schedule_idle_and_lock_pause_usage 
+(tests.agent.test_t04_rules_and_config.TimeRulesTests.test_schedule_idle_and_lock_pause_usage) ... ok
+test_three_minute_quota_and_grace_deadline 
+(tests.agent.test_t04_rules_and_config.TimeRulesTests.test_three_minute_quota_and_grace_deadline) ... ok
+test_warning_thresholds_and_no_repeat 
+(tests.agent.test_t04_rules_and_config.TimeRulesTests.test_warning_thresholds_and_no_repeat) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.263s
+
+OK
+T13 simulated hour expected=3180 actual=3179.794
+
+
+=== tests.agent.test_rc2_tray_dns (EXIT=0 TIME=0.82s) ===
+python.exe : test_banner_routes (tests.agent.test_rc2_tray_dns.RC2.test_banner_routes) ... ok
+At line:47 char:10
++   $out = & $py -B -X utf8 -c ($shim + "s = unittest.defaultTestLoader ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_banner_rou..._routes) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_dns (tests.agent.test_rc2_tray_dns.RC2.test_dns) ... ok
+test_large_audit (tests.agent.test_rc2_tray_dns.RC2.test_large_audit) ... ok
+test_route (tests.agent.test_rc2_tray_dns.RC2.test_route) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.007s
+
+OK
+
+
+=== tests.agent.test_rc3_dns_tray_apps (EXIT=0 TIME=2.26s) ===
+python.exe : test_bug01_outside_dataset_dns_psl_and_internal_exclusion 
+(tests.agent.test_rc3_dns_tray_apps.RC3DnsTrayAppsTests.test_bug01_outside_dataset_dns_psl_and_internal_exclusion) ... 
+ok
+At line:47 char:10
++   $out = & $py -B -X utf8 -c ($shim + "s = unittest.defaultTestLoader ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_bug01_outs...clusion) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_bug02_stale_app_and_dns_block_notices_clear_on_policy_update (tests.agent.test_rc3_dns_tray_apps.RC3DnsTrayAppsTes
+ts.test_bug02_stale_app_and_dns_block_notices_clear_on_policy_update) ... ok
+test_ux01_tray_budget_alert_order_and_text 
+(tests.agent.test_rc3_dns_tray_apps.RC3DnsTrayAppsTests.test_ux01_tray_budget_alert_order_and_text) ... ok
+test_ux02_friendly_names_and_process_separation 
+(tests.agent.test_rc3_dns_tray_apps.RC3DnsTrayAppsTests.test_ux02_friendly_names_and_process_separation) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.656s
+
+OK
+
+
+=== tests.agent.test_demo_hotfix_tray_and_dns (EXIT=0 TIME=1.21s) ===
+python.exe : test_bug01_dns_runtime_unblock_clears_notice_and_cooldown (tests.agent.test_demo_hotfix_tray_and_dns.DemoH
+otfixAgentTests.test_bug01_dns_runtime_unblock_clears_notice_and_cooldown) ... ok
+At line:47 char:10
++   $out = & $py -B -X utf8 -c ($shim + "s = unittest.defaultTestLoader ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_bug01_dns_...ooldown) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_bug02_tk_same_title_tasks_isolated_5_files_and_reject_6th (tests.agent.test_demo_hotfix_tray_and_dns.DemoHotfixAge
+ntTests.test_bug02_tk_same_title_tasks_isolated_5_files_and_reject_6th) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.653s
+
+OK
+
+
+=== tests.agent.test_urgent_demo_fix (EXIT=0 TIME=0.87s) ===
+python.exe : test_bug01_companion_domains_ttl_cap_and_ddr_canary 
+(tests.agent.test_urgent_demo_fix.UrgentDemoFixTests.test_bug01_companion_domains_ttl_cap_and_ddr_canary) ... ok
+At line:47 char:10
++   $out = & $py -B -X utf8 -c ($shim + "s = unittest.defaultTestLoader ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_bug01_comp..._canary) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_bug02_systemroot_inbox_paint_allowed_but_kernel32_protected 
+(tests.agent.test_urgent_demo_fix.UrgentDemoFixTests.test_bug02_systemroot_inbox_paint_allowed_but_kernel32_protected) 
+... ok
+test_bug02_unreadable_digest_does_not_abort_name_rule_and_no_fake_banner (tests.agent.test_urgent_demo_fix.UrgentDemoFi
+xTests.test_bug02_unreadable_digest_does_not_abort_name_rule_and_no_fake_banner) ... 2026-12-29 12:19:51,774 INFO App 
+enforcement rule=r-paint pid=55555 outcome=terminated
+2026-12-29 12:19:51,821 WARNING App enforcement failed rule=r-paint pid=55555 outcome=access_denied name=mspaint.exe
+ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.259s
+
+OK
+
+
+=== tests.agent.test_t07_runtime (EXIT=1 TIME=2.73s) ===
+python.exe : test_dead_watchdog_prevents_windows_dns_apply 
+(tests.agent.test_t07_runtime.T07RuntimeTests.test_dead_watchdog_prevents_windows_dns_apply) ... 2026-12-29 
+12:19:52,723 INFO Windows DNS lease restored; original backup retained
+At line:47 char:10
++   $out = & $py -B -X utf8 -c ($shim + "s = unittest.defaultTestLoader ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_dead_watch...backup retained:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ok
+test_dns_settings_are_opt_in_and_validate_management 
+(tests.agent.test_t07_runtime.T07RuntimeTests.test_dns_settings_are_opt_in_and_validate_management) ... ok
+test_domain_boundary_nt6_and_priority 
+(tests.agent.test_t07_runtime.T07RuntimeTests.test_domain_boundary_nt6_and_priority) ... ok
+test_ephemeral_udp_port_unavailable_for_tcp 
+(tests.agent.test_t07_runtime.T07RuntimeTests.test_ephemeral_udp_port_unavailable_for_tcp) ... ok
+test_failed_rollback_retains_backup_marker_and_closes_dns_listeners 
+(tests.agent.test_t07_runtime.T07RuntimeTests.test_failed_rollback_retains_backup_marker_and_closes_dns_listeners) ... 
+ok
+test_listener_group_closes_and_releases_lab_port 
+(tests.agent.test_t07_runtime.T07RuntimeTests.test_listener_group_closes_and_releases_lab_port) ... ok
+test_live_rules_and_metadata_keep_whitelist_and_nt6_precedence 
+(tests.agent.test_t07_runtime.T07RuntimeTests.test_live_rules_and_metadata_keep_whitelist_and_nt6_precedence) ... ok
+test_partial_bind_failure_closes_previously_bound_sockets 
+(tests.agent.test_t07_runtime.T07RuntimeTests.test_partial_bind_failure_closes_previously_bound_sockets) ... ok
+test_powershell_restore_preserves_dhcp_and_refuses_unowned_changes 
+(tests.agent.test_t07_runtime.T07RuntimeTests.test_powershell_restore_preserves_dhcp_and_refuses_unowned_changes) ... 
+skipped 'powershell.exe execution policy blocks .ps1 files; no bypass enabled'
+test_safesearch_cname_and_fail_closed_response 
+(tests.agent.test_t07_runtime.T07RuntimeTests.test_safesearch_cname_and_fail_closed_response) ... ok
+test_tray_renders_metadata_remaining_and_emergency_reason 
+(tests.agent.test_t07_runtime.T07RuntimeTests.test_tray_renders_metadata_remaining_and_emergency_reason) ... FAIL
+test_windows_lease_apply_restore_and_watchdog_eof_are_mocked 
+(tests.agent.test_t07_runtime.T07RuntimeTests.test_windows_lease_apply_restore_and_watchdog_eof_are_mocked) ... 
+2026-12-29 12:19:54,525 INFO Windows DNS lease restored; original backup retained
+2026-12-29 12:19:54,536 INFO Windows DNS lease restored; original backup retained
+ok
+test_wire_block_malformed_and_upstream_failure 
+(tests.agent.test_t07_runtime.T07RuntimeTests.test_wire_block_malformed_and_upstream_failure) ... ok
+test_worker_start_failure_still_stops_started_worker_and_listener 
+(tests.agent.test_t07_runtime.T07RuntimeTests.test_worker_start_failure_still_stops_started_worker_and_listener) ... 
+2026-12-29 12:19:54,635 INFO Agent console started; Pipe ready to connect
+ok
+
+======================================================================
+FAIL: test_tray_renders_metadata_remaining_and_emergency_reason 
+(tests.agent.test_t07_runtime.T07RuntimeTests.test_tray_renders_metadata_remaining_and_emergency_reason)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\OGK-FINAL-QA-RUN\work\tests\agent\test_t07_runtime.py", line 248, in 
+test_tray_renders_metadata_remaining_and_emergency_reason
+    self.assertIn("lab-rule", detail)
+AssertionError: 'lab-rule' not found in 'Bố/Mẹ đã tạm khóa máy.'
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.934s
+
+FAILED (failures=1, skipped=1)
+
+
+=== tests.server.test_demo_hotfix_unblock_and_evidence (EXIT=0 TIME=3.44s) ===
+python.exe : test_bug01_unblock_blacklist_dataset_doh_reject_and_idempotency (tests.server.test_demo_hotfix_unblock_and
+_evidence.DemoHotfixServerTests.test_bug01_unblock_blacklist_dataset_doh_reject_and_idempotency) ... ok
+At line:47 char:10
++   $out = & $py -B -X utf8 -c ($shim + "s = unittest.defaultTestLoader ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_bug01_unbl...potency) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_bug02_legacy_single_pk_migration_preserves_existing_row (tests.server.test_demo_hotfix_unblock_and_evidence.DemoHo
+tfixServerTests.test_bug02_legacy_single_pk_migration_preserves_existing_row) ... ok
+test_bug02_two_same_title_tasks_5_files_vs_1_file_and_6th_rejected (tests.server.test_demo_hotfix_unblock_and_evidence.
+DemoHotfixServerTests.test_bug02_two_same_title_tasks_5_files_vs_1_file_and_6th_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.145s
+
+OK
+

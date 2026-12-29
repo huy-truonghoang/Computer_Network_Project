@@ -1,0 +1,13 @@
+--- a/agent/ogk_agent/network/device_client.py
++++ b/agent/ogk_agent/network/device_client.py
+@@ -187,9 +187,9 @@
+         try:
+             return request_json(url, method, payload, token, **options)
+         except HTTPError as exc:
+-            exc.close()
+             if exc.code != 401:
+                 raise
++            exc.close()
+ 
+         new_token = self.refresh_access_token(failed_token=token)
+         return request_json(url, method, payload, new_token, **options)

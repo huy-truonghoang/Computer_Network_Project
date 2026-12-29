@@ -1,0 +1,1284 @@
+{
+  "version": "2026.12-final-dataset-approved",
+  "total_items": 210,
+  "categories": [
+    "giao_duc",
+    "giai_tri",
+    "mang_xa_hoi",
+    "tro_choi",
+    "khong_phu_hop",
+    "chua_phan_loai"
+  ],
+  "nt6_permanent_allow": [
+    "Cổng thông tin trường học (*.edu.vn)",
+    "Tổng đài quốc gia bảo vệ trẻ em 111",
+    "Dịch vụ cứu hộ khẩn cấp"
+  ],
+  "items": [
+    {
+      "domain": "hcmus.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "vnuhcm.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "hcmut.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "uit.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "hust.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "vnu.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "ctu.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "hcmue.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "hanu.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "ueh.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "mit.edu",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "stanford.edu",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "harvard.edu",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "ox.ac.uk",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "cam.ac.uk",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "khanacademy.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "openstax.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "coursera.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "edx.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "dictionary.cambridge.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hcmussh.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "hcmiu.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "uel.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "uhsvnu.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "agu.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "hcmier.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "ptnk.edu.vn",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": true
+    },
+    {
+      "domain": "duolingo.com",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "cornell.edu",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "instructure.com",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "quizlet.com",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "udemy.com",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "berkeley.edu",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "clever.com",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "ixl.com",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "collegeboard.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "wisc.edu",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "ubc.ca",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "umn.edu",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "asu.edu",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "wordwall.net",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "uci.edu",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "classlink.com",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "padlet.com",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "ucla.edu",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "utoronto.ca",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "columbia.edu",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "kahoot.it",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "psu.edu",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "colorado.edu",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "wayground.com",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "ted.com",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "illinois.edu",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "umich.edu",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "code.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "unesco.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "geeksforgeeks.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "britishcouncil.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "geogebra.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "zearn.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "learningapps.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "cambridgeenglish.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "poets.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "greatschools.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "lausd.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "microbit.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "quill.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "edutopia.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "ielts.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "brilliant.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "raz-kids.com",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "readingrockets.org",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "timeforkids.com",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "getepic.com",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "factmonster.com",
+      "category": "giao_duc",
+      "default_action_6_11": "allow",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "pbskids.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "kids.nationalgeographic.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "storyberries.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "storynory.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "funbrain.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "highlightskids.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "sesamestreet.org",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "scholastic.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "sciencekids.co.nz",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "natgeokids.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "youtube.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "netflix.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "vimeo.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "twitch.tv",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "imdb.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "bilibili.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "dailymotion.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "primevideo.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "disneyplus.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "paramountplus.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "crunchyroll.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hulu.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hbomax.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "plex.tv",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "disney.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "pluto.tv",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "peacocktv.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hotstar.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "itv.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "fptplay.vn",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "iqiyi.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "youku.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "v.qq.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "spotify.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "soundcloud.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "audible.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "pandora.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "deezer.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "shazam.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "tidal.com",
+      "category": "giai_tri",
+      "default_action_6_11": "quota_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "facebook.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "instagram.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "threads.net",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "x.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "tiktok.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "pinterest.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "linkedin.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "snapchat.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "reddit.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "discord.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "tumblr.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "bsky.app",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "weibo.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "vk.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "ok.ru",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "quora.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "flickr.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "medium.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "blogger.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "imgur.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "douyin.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "xiaohongshu.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "nextdoor.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "zhihu.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "pikabu.ru",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mastodon.social",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "minds.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "gettr.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "locals.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mewe.com",
+      "category": "mang_xa_hoi",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chess.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "lichess.org",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "chesskid.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "coolmathgames.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "mathplayground.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "abcya.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "scratch.mit.edu",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "epicgames.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "roblox.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "steampowered.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "nintendo.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "ea.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "itch.io",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "playstation.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "poki.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "xbox.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "crazygames.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "supercell.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "riotgames.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "battle.net",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "rockstargames.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "minecraft.net",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "pokemon.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "blizzard.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "ubisoft.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "gog.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "fortnite.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "hoyoverse.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "activision.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "nexon.com",
+      "category": "tro_choi",
+      "default_action_6_11": "schedule_limited",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-01.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-02.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-03.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-04.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-05.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-06.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-07.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-08.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-09.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "khongphuhop-sim-10.example.org",
+      "category": "khong_phu_hop",
+      "default_action_6_11": "block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "dns.google",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "block_doh",
+      "nt6_exempt": false,
+      "technical_type": "doh_endpoint"
+    },
+    {
+      "domain": "cloudflare-dns.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "block_doh",
+      "nt6_exempt": false,
+      "technical_type": "doh_endpoint"
+    },
+    {
+      "domain": "dns.quad9.net",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "block_doh",
+      "nt6_exempt": false,
+      "technical_type": "doh_endpoint"
+    },
+    {
+      "domain": "doh.opendns.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "block_doh",
+      "nt6_exempt": false,
+      "technical_type": "doh_endpoint"
+    },
+    {
+      "domain": "dns.adguard-dns.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "block_doh",
+      "nt6_exempt": false,
+      "technical_type": "doh_endpoint"
+    },
+    {
+      "domain": "amazon.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "ebay.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "aliexpress.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "etsy.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "alibaba.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "walmart.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "temu.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "target.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "homedepot.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "rakuten.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "bestbuy.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "nike.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "ikea.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "shein.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "taobao.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "flipkart.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "costco.com",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "shop.app",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "shopee.vn",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    },
+    {
+      "domain": "lazada.vn",
+      "category": "chua_phan_loai",
+      "default_action_6_11": "warn_or_block",
+      "nt6_exempt": false
+    }
+  ]
+}

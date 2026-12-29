@@ -1,0 +1,27 @@
+=== agent_functional_2612 ===
+EXIT=0 TIME=2.05s
+--- STDOUT ---
+
+--- STDERR ---
+test_budget_raise_end_to_end_controller_and_policy (tests.agent.test_functional_2612.Functional2612Tests.test_budget_raise_end_to_end_controller_and_policy) ... 2026-12-29 11:29:55,539 INFO FR-01 daily bonus reset to 0 for 2026-12-21 due to quota change
+2026-12-29 11:29:55,551 INFO App enforcement rule=budget:game:0 pid=20001 outcome=terminated
+2026-12-29 11:29:55,572 INFO App enforcement rule=bl-1 pid=20002 outcome=terminated
+ok
+test_budget_raise_preserves_used_and_clears_only_budget (tests.agent.test_functional_2612.Functional2612Tests.test_budget_raise_preserves_used_and_clears_only_budget) ... ok
+test_foreground_60_ticks_batches_single_event_and_midnight_and_purge (tests.agent.test_functional_2612.Functional2612Tests.test_foreground_60_ticks_batches_single_event_and_midnight_and_purge) ... ok
+test_foreground_fraction_switch_restart_and_atomic_outbox (tests.agent.test_functional_2612.Functional2612Tests.test_foreground_fraction_switch_restart_and_atomic_outbox) ... ok
+test_override_expires_and_usage_preserved (tests.agent.test_functional_2612.Functional2612Tests.test_override_expires_and_usage_preserved) ... ok
+test_override_policy_resets_bonus_once_keeps_used_and_unrelated_edits (tests.agent.test_functional_2612.Functional2612Tests.test_override_policy_resets_bonus_once_keeps_used_and_unrelated_edits) ... 2026-12-29 11:29:56,463 INFO FR-01 daily bonus reset to 0 for 2026-12-21 due to quota change
+2026-12-29 11:29:56,510 INFO FR-01 daily bonus reset to 0 for 2026-12-21 due to quota change
+2026-12-29 11:29:56,528 INFO FR-01 daily bonus reset to 0 for 2026-12-21 due to quota change
+2026-12-29 11:29:56,544 INFO FR-01 daily bonus reset to 0 for 2026-12-21 due to quota change
+ok
+test_override_validation (tests.agent.test_functional_2612.Functional2612Tests.test_override_validation) ... ok
+test_pending_error_code_and_dialog_message_and_top20_flag (tests.agent.test_functional_2612.Functional2612Tests.test_pending_error_code_and_dialog_message_and_top20_flag) ... ok
+test_run_counter_flushes_foreground_on_idle_and_stop (tests.agent.test_functional_2612.Functional2612Tests.test_run_counter_flushes_foreground_on_idle_and_stop) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 1.347s
+
+OK
+

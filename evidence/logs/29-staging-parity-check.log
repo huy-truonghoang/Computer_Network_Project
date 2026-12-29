@@ -1,0 +1,19 @@
+=== STAGING PACKAGE PARITY & INTEGRITY CHECK ===
+Staging dir: C:\workspace\OGK-FINAL-QA-RUN\staging\FINAL-DATASET210-STAGING
+Source ZIP files: 203 | size=590680 B | crc_ok=True
+Installer ZIP size=21403669 B | crc_ok=True
+--- SHA256SUMS.txt ---
+809c60fbe8bdaa93e20387b66116371e3f110f783aa1c90a7149763e9e421438  OGK-FINAL-DATASET210-source.zip
+772fe4fc4e2ded643d995b4fdcd0bbec26e930177140da0488b3874491d5d4be  OpenGuardKids-FINAL-DATASET210-win-x64.zip
+8ee5b38b16be9406f327d4b742b0f9d676530548879a2c3aa8d32f2ae8699d5d  docs/OGK_Dataset_210_Sources.csv
+--- Dataset 210 Cross-Artifact Parity ---
+expected domains_classification.json: a6f05c354c676421198fd04fe67acfeb7a86c11e858bb570de353ea542a88f6b
+work:                                 a6f05c354c676421198fd04fe67acfeb7a86c11e858bb570de353ea542a88f6b (match=True)
+source ZIP:                           a6f05c354c676421198fd04fe67acfeb7a86c11e858bb570de353ea542a88f6b (match=True)
+installer ZIP:                        a6f05c354c676421198fd04fe67acfeb7a86c11e858bb570de353ea542a88f6b (match=True)
+installer internal SHA256SUMS:        a6f05c354c676421198fd04fe67acfeb7a86c11e858bb570de353ea542a88f6b (match=True)
+expected test_domains_w2.json:        1c4651e635a918e277cd0ba59c9c7c617f88894c79644dcda5653edd4a638534
+work w2:                              1c4651e635a918e277cd0ba59c9c7c617f88894c79644dcda5653edd4a638534 (match=True)
+source ZIP w2:                        1c4651e635a918e277cd0ba59c9c7c617f88894c79644dcda5653edd4a638534 (match=True)
+Original D:\OGK-Transfer\FINAL VERSION intact: True (7/7 hashes)
+ALL_STAGING_CHECKS_PASSED=True
